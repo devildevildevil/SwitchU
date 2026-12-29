@@ -1,5 +1,7 @@
 name: Make the Switch app
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   nro:
     runs-on: ubuntu-latest
@@ -28,5 +30,19 @@ jobs:
           make -C /tmp/app -j"$(nproc)" 2>&1 | tee build.log || { grep -n -A3 -iE 'error|undefined' build.log | head -60 > short.log; { echo 'Copy this and send it to Claude:'; echo '```'; cat short.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; exit 1; }
           mkdir -p sd/switch/iiswitchu
           cp /tmp/app/iiswitchu.nro sd/switch/iiswitchu/
+          mkdir debug && cp /tmp/app/iiswitchu.elf debug/
       - uses: actions/upload-artifact@v4
         with: { name: iiswitchu-switch, path: sd, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        with: { name: debug, path: debug }
+  publish:
+    needs: nro
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - name: Keep the newest build under Releases
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: |
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Newest build" --notes "Copy iiswitchu.nro to /switch/iiswitchu on the SD card."
+          gh release upload latest out/iiswitchu-switch/switch/iiswitchu/iiswitchu.nro out/debug/iiswitchu.elf --clobber
