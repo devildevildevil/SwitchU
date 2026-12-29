@@ -31,6 +31,24 @@ jobs:
           mkdir -p sd/switch/iiswitchu
           cp /tmp/app/iiswitchu.nro sd/switch/iiswitchu/
           mkdir debug && cp /tmp/app/iiswitchu.elf debug/
+      - name: Build the HOME Menu
+        shell: bash
+        run: |
+          set -o pipefail
+          make -C /tmp/app HOME_MENU=1 -j"$(nproc)" 2>&1 | tee build.log || { grep -n -A3 -iE 'error|undefined' build.log | head -60 >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          build_romfs /tmp/app/romfs romfs.bin
+          m=sd/ulaunch/bin/uMenu; mkdir -p up "$m"
+          cp /tmp/app/iiswitchu-home.elf debug/
+          # the system part: uLaunch 1.2.6 by XorTroll, unchanged
+          curl -fsSL -o ul.zip https://github.com/XorTroll/uLaunch/releases/download/1.2.6/uLaunch.zip
+          echo "f17a3bbf2736611361cd957b2a94e8968d4035183dc7b0b57f6d5ee68fd5fb22  ul.zip" | sha256sum -c
+          command -v unzip >/dev/null || (apt-get update && apt-get install -y unzip)
+          command -v zip >/dev/null || (apt-get update && apt-get install -y zip)
+          unzip -q ul.zip -d up
+          cp -r up/ulaunch/bin/uSystem up/ulaunch/bin/uLoader sd/ulaunch/bin/
+          cp /tmp/app/iiswitchu-home.nso "$m/main"; cp /tmp/app/iiswitchu-home.npdm "$m/main.npdm"; mv romfs.bin "$m/romfs.bin"
+          grep -o '[0-9.]*$' <(grep '^APP_VERSION' /tmp/app/Makefile) > "$m/iiswitchu"
+          (cd sd && zip -qr ../debug/iiSwitchU-sd-card.zip .)
       - uses: actions/upload-artifact@v4
         with: { name: iiswitchu-switch, path: sd, if-no-files-found: error }
       - uses: actions/upload-artifact@v4
@@ -45,4 +63,4 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
         run: |
           gh release view latest >/dev/null 2>&1 || gh release create latest --title "Newest build" --notes "Copy iiswitchu.nro to /switch/iiswitchu on the SD card."
-          gh release upload latest out/iiswitchu-switch/switch/iiswitchu/iiswitchu.nro out/debug/iiswitchu.elf --clobber
+          gh release upload latest out/iiswitchu-switch/switch/iiswitchu/iiswitchu.nro out/debug/iiswitchu.elf out/debug/iiswitchu-home.elf out/debug/iiSwitchU-sd-card.zip --clobber
