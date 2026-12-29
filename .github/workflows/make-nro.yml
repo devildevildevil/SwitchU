@@ -3,7 +3,50 @@ on: [push, workflow_dispatch]
 permissions:
   contents: write
 jobs:
+  system:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the source
+        shell: bash
+        run: |
+          set -e
+          zip=$(find . -name '*source*.zip' -not -path './.git/*' | sort | tail -1)
+          mkdir -p /tmp/src
+          if [ -n "$zip" ]; then
+            command -v unzip >/dev/null || (apt-get update && apt-get install -y unzip)
+            unzip -q "$zip" -d /tmp/src
+          else
+            cp -r . /tmp/src/repo
+          fi
+          mk=$(find /tmp/src -name Makefile | head -1)
+          [ -n "$mk" ] || { echo "::error::Upload iiSwitchU-source.zip to this repository first"; exit 1; }
+          mv "$(dirname "$mk")" /tmp/app
+      - id: patch
+        shell: bash
+        run: echo "sum=$(sha256sum /tmp/app/home/system-part.patch | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - id: kept
+        uses: actions/cache@v4
+        with: { path: part, key: "system-part-1.2.6-${{ steps.patch.outputs.sum }}" }
+      - name: Build the system part (uLaunch 1.2.6 by XorTroll, with our patch)
+        if: steps.kept.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -eo pipefail
+          S=$(command -v sudo || true); $S apt-get update; $S apt-get install -y patch git python3 python3-pip python-is-python3 zip unzip
+          python -m pip install --break-system-packages requests || python -m pip install requests
+          curl -fsSL -o /tmp/dkp-toolchain-vars-1.0.2-1-any.pkg.tar.xz https://wii.leseratte10.de/devkitPro/other-stuff/dkp-toolchain-vars-1.0.2-1-any.pkg.tar.xz; sha256sum /tmp/dkp-toolchain-vars*; $S dkp-pacman --noconfirm -U /tmp/dkp-toolchain-vars-1.0.2-1-any.pkg.tar.xz
+          git config --global --add safe.directory '*'
+          git clone -q --depth 1 --branch 1.2.6 --recurse-submodules --shallow-submodules https://github.com/XorTroll/uLaunch /tmp/ul
+          cd /tmp/ul; [ "$(git rev-parse HEAD)" = 6e0e1de633eec601fb527aadb602abe3bc817541 ]; git apply /tmp/app/home/system-part.patch
+          git clone -q https://github.com/switchbrew/libnx; git -C libnx checkout -q 34f912a; make -C libnx/ -j"$(nproc)" > /dev/null; cp -r libnx/nx/external/bsd/include libnx/nx
+          make -j"$(nproc)" LIBNX=$PWD/libnx/nx/ usystem uloader 2>&1 | tee build.log | tail -40 || { grep -n -A3 -iE 'error|undefined' build.log | head -60 >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          mkdir -p "$GITHUB_WORKSPACE/part"; cp -r SdOut/ulaunch/bin/uSystem "$GITHUB_WORKSPACE/part/"
+      - uses: actions/upload-artifact@v4
+        with: { name: system-part, path: part, if-no-files-found: error }
   nro:
+    needs: system
     runs-on: ubuntu-latest
     container: devkitpro/devkita64:latest
     steps:
@@ -31,6 +74,16 @@ jobs:
           mkdir -p sd/switch/iiswitchu
           cp /tmp/app/iiswitchu.nro sd/switch/iiswitchu/
           mkdir debug && cp /tmp/app/iiswitchu.elf debug/
+      - name: Build the tools
+        shell: bash
+        run: |
+          set -o pipefail
+          for a in ce updates; do
+            make -C /tmp/app APP=$a -j"$(nproc)" 2>&1 | tee build.log || { grep -n -A3 -iE 'error|undefined' build.log | head -60 >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+            mkdir -p sd/switch/iiswitchu-$a; cp /tmp/app/iiswitchu-$a.nro sd/switch/iiswitchu-$a/; cp /tmp/app/iiswitchu-$a.elf debug/
+          done
+      - uses: actions/download-artifact@v4
+        with: { name: system-part, path: system-part }
       - name: Build the HOME Menu
         shell: bash
         run: |
@@ -39,13 +92,13 @@ jobs:
           build_romfs /tmp/app/romfs romfs.bin
           m=sd/ulaunch/bin/uMenu; mkdir -p up "$m"
           cp /tmp/app/iiswitchu-home.elf debug/
-          # the system part: uLaunch 1.2.6 by XorTroll, unchanged
           curl -fsSL -o ul.zip https://github.com/XorTroll/uLaunch/releases/download/1.2.6/uLaunch.zip
           echo "f17a3bbf2736611361cd957b2a94e8968d4035183dc7b0b57f6d5ee68fd5fb22  ul.zip" | sha256sum -c
           command -v unzip >/dev/null || (apt-get update && apt-get install -y unzip)
           command -v zip >/dev/null || (apt-get update && apt-get install -y zip)
           unzip -q ul.zip -d up
-          cp -r up/ulaunch/bin/uSystem up/ulaunch/bin/uLoader sd/ulaunch/bin/
+          cp -r up/ulaunch/bin/uLoader sd/ulaunch/bin/
+          cp -r system-part/uSystem sd/ulaunch/bin/
           cp /tmp/app/iiswitchu-home.nso "$m/main"; cp /tmp/app/iiswitchu-home.npdm "$m/main.npdm"; mv romfs.bin "$m/romfs.bin"
           grep -o '[0-9.]*$' <(grep '^APP_VERSION' /tmp/app/Makefile) > "$m/iiswitchu"
           (cd sd && zip -qr ../debug/iiSwitchU-sd-card.zip .)
@@ -58,9 +111,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
-        with: { path: out }
+        with: { path: out, pattern: '*' }
       - name: Keep the newest build under Releases
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
         run: |
           gh release view latest >/dev/null 2>&1 || gh release create latest --title "Newest build" --notes "Copy iiswitchu.nro to /switch/iiswitchu on the SD card."
-          gh release upload latest out/iiswitchu-switch/switch/iiswitchu/iiswitchu.nro out/debug/iiswitchu.elf out/debug/iiswitchu-home.elf out/debug/iiSwitchU-sd-card.zip --clobber
+          gh release upload latest out/iiswitchu-switch/switch/iiswitchu/iiswitchu.nro out/debug/iiswitchu.elf out/debug/iiswitchu-home.elf out/debug/iiswitchu-ce.elf out/debug/iiswitchu-updates.elf out/debug/iiSwitchU-sd-card.zip --clobber
