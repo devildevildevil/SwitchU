@@ -40,7 +40,7 @@ jobs:
           git config --global --add safe.directory '*'
           git clone -q --depth 1 --branch 1.2.6 --recurse-submodules --shallow-submodules https://github.com/XorTroll/uLaunch /tmp/ul
           cd /tmp/ul; [ "$(git rev-parse HEAD)" = 6e0e1de633eec601fb527aadb602abe3bc817541 ]; git apply /tmp/app/home/system-part.patch
-          git clone -q https://github.com/switchbrew/libnx; git -C libnx checkout -q 34f912a; make -C libnx/ -j"$(nproc)" > /dev/null; cp -r libnx/nx/external/bsd/include libnx/nx
+          git clone -q https://github.com/switchbrew/libnx; git -C libnx checkout -q 846b36e; make -C libnx/ -j"$(nproc)" > /dev/null; cp -r libnx/nx/external/bsd/include libnx/nx
           make -j"$(nproc)" LIBNX=$PWD/libnx/nx/ usystem uloader 2>&1 | tee build.log | tail -40 || { grep -n -A3 -iE 'error|undefined' build.log | head -60 >> "$GITHUB_STEP_SUMMARY"; exit 1; }
           mkdir -p "$GITHUB_WORKSPACE/part"; cp -r SdOut/ulaunch/bin/uSystem "$GITHUB_WORKSPACE/part/"
       - uses: actions/upload-artifact@v4
