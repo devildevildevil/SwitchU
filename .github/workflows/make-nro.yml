@@ -78,7 +78,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          for a in ce updates; do
+          for a in ce updates flipnote; do
             make -C /tmp/app APP=$a -j"$(nproc)" 2>&1 | tee build.log || { grep -n -A3 -iE 'error|undefined' build.log | head -60 >> "$GITHUB_STEP_SUMMARY"; exit 1; }
             mkdir -p sd/switch/iiswitchu-$a; cp /tmp/app/iiswitchu-$a.nro sd/switch/iiswitchu-$a/; cp /tmp/app/iiswitchu-$a.elf debug/
           done
@@ -116,4 +116,4 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
         run: |
           gh release view latest >/dev/null 2>&1 || gh release create latest --title "Newest build" --notes "Copy iiswitchu.nro to /switch/iiswitchu on the SD card."
-          gh release upload latest out/iiswitchu-switch/switch/iiswitchu/iiswitchu.nro out/debug/iiswitchu.elf out/debug/iiswitchu-home.elf out/debug/iiswitchu-ce.elf out/debug/iiswitchu-updates.elf out/debug/iiSwitchU-sd-card.zip --clobber
+          gh release upload latest out/iiswitchu-switch/switch/iiswitchu/iiswitchu.nro out/debug/iiswitchu.elf out/debug/iiswitchu-home.elf out/debug/iiswitchu-ce.elf out/debug/iiswitchu-updates.elf out/debug/iiswitchu-flipnote.elf out/debug/iiSwitchU-sd-card.zip --clobber
