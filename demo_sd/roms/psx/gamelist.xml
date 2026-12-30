@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<gameList>
+<game><path>./Static Island.cue</path><name>Static Island</name><desc>An invented demo game used to show how descriptions from an ES-DE game list appear in Mare &amp; its details page.</desc></game>
+<game><path>./Midnight Courier.cue</path><name>Midnight Courier</name><desc>An invented demo game used to show how descriptions from an ES-DE game list appear in Mare &amp; its details page.</desc></game>
+</gameList>

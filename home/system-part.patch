@@ -1,0 +1,273 @@
+diff --git a/projects/uSystem/source/main.cpp b/projects/uSystem/source/main.cpp
+index 2d6aca3..aeb3464 100644
+--- a/projects/uSystem/source/main.cpp
++++ b/projects/uSystem/source/main.cpp
+@@ -75,6 +75,7 @@ namespace {
+         OpenCabinet,
+         TerminateMenu,
+         OpenControllerKeyRemapping,
++        ResumeApplication,
+     };
+ 
+     struct Action {
+@@ -117,6 +118,20 @@ namespace {
+     bool g_MenuRestartReloadThemeCache = false;
+     bool g_IsLibraryAppletActive = false;
+ 
++    // SwitchU: the menu may only be created once the console has confirmed that we own the screen again.
++    // Creating it earlier races the hand-over and can leave the suspended application stuck.
++    bool g_MenuPending = false;
++    u64 g_MenuPendingTick = 0;
++    constexpr u64 MenuPendingTimeoutNs = 1'500'000'000ul;
++    bool g_WakeToApplication = false;
++    bool g_MenuConfirmed = false;
++
++    // SwitchU: taking the screen from an application that is still starting can hang the console.
++    // HOME is remembered and done as soon as it is safe.
++    u64 g_ApplicationStartTick = 0;
++    bool g_HomeQueued = false;
++    constexpr u64 ApplicationSettleTimeNs = 1'500'000'000ul;
++
+     NX_INLINE bool IsMenuRunning() {
+         return la::IsActive() && !g_LastLibraryAppletLaunchedNotMenu;
+     }
+@@ -331,8 +346,10 @@ namespace {
+     }
+ 
+     void UpdateStatus() {
+-        ul::ScopedLock lock(g_LastAddedApplicationsLock);
++        // SwitchU: same order everywhere (deleted, then added). The other way around, the menu and the event thread
++        // could wait for each other forever when HOME was pressed right after a game started: a black, frozen screen.
+         ul::ScopedLock lock2(g_LastDeletedApplicationsLock);
++        ul::ScopedLock lock(g_LastAddedApplicationsLock);
+         g_CurrentStatus = {
+             .selected_user = g_SelectedUser,
+             .last_menu_index = g_CurrentMenuIndex,
+@@ -363,6 +380,9 @@ namespace {
+     }
+ 
+     void HandleSleep() {
++        // SwitchU: remember who was in front, so that the application gets the screen back after waking up
++        g_WakeToApplication = app::IsActive() && app::HasForeground();
++        g_MenuPending = false;
+         appletStartSleepSequence(true);
+     }
+ 
+@@ -534,6 +554,14 @@ namespace {
+     }
+ 
+     void HandleHomeButton() {
++        if(app::IsActive() && app::HasForeground() && (armTicksToNs(armGetSystemTick() - g_ApplicationStartTick) < ApplicationSettleTimeNs)) {
++            if(!g_HomeQueued) {
++                UL_LOG_INFO("The application is still starting, HOME will be handled in a moment...");
++            }
++            g_HomeQueued = true;
++            return;
++        }
++
+         if(la::IsActive() && !IsMenuRunning()) {
+             // A library applet is opened which is not uMenu, close it and open uMenu
+             UL_RC_ASSERT(la::Terminate());
+@@ -545,6 +573,16 @@ namespace {
+             // Hide the application currently on focus and open uMenu
+             UL_RC_ASSERT(sys::SetForeground());
+ 
++            g_MenuPending = true;
++            g_MenuConfirmed = false;
++            g_MenuPendingTick = armGetSystemTick();
++            UL_LOG_INFO("Waiting for the screen before launching the menu...");
++        }
++        else if(g_MenuPending) {
++            appletRequestToGetForeground();
++        }
++        else if(!la::IsActive() && app::IsActive()) {
++            // The application is suspended but there is no menu: never leave the HOME button dead
+             UL_RC_ASSERT(LaunchMenu(ul::smi::MenuStartMode::MainMenu));
+         }
+         else if(IsMenuRunning()) {
+@@ -663,6 +701,15 @@ namespace {
+         g_OperationMode = static_cast<AppletOperationMode>(raw_mode);
+     }
+ 
++    void LaunchPendingMenu() {
++        // A menu that is still closing would make this one get lost, so wait for it
++        if(g_MenuPending && g_MenuConfirmed && !la::IsActive()) {
++            g_MenuPending = false;
++            UL_LOG_INFO("Launching the pending menu after %lu ms", armTicksToNs(armGetSystemTick() - g_MenuPendingTick) / 1'000'000ul);
++            UL_RC_ASSERT(LaunchMenu(ul::smi::MenuStartMode::MainMenu));
++        }
++    }
++
+     void HandleAppletMessage() {
+         u32 finished_verify_count = 0;
+         for(auto &ctx: *g_ApplicationVerifyContexts) {
+@@ -683,6 +730,8 @@ namespace {
+             switch(static_cast<ul::system::AppletMessage>(raw_msg)) {
+                 case ul::system::AppletMessage::ChangeIntoForeground: {
+                     UL_LOG_INFO("Got AppletMessage: ChangeIntoForeground");
++                    g_MenuConfirmed = g_MenuPending;
++                    LaunchPendingMenu();
+                     break;
+                 }
+                 case ul::system::AppletMessage::ChangeIntoBackground: {
+@@ -705,6 +754,11 @@ namespace {
+                     if(IsMenuRunning()) {
+                         PushSimpleMenuMessage(ul::smi::MenuMessage::FinishedSleep);
+                     }
++                    else if(g_WakeToApplication && app::IsActive()) {
++                        appletUnlockForeground();
++                        app::SetForeground();
++                    }
++                    g_WakeToApplication = false;
+                     break;
+                 }
+                 case ul::system::AppletMessage::AutoPowerDown: {
+@@ -771,7 +825,13 @@ namespace {
+                                 return ul::ResultApplicationNotActive;
+                             }
+ 
++                            // SwitchU: the application takes its place behind the menu now, so nothing black shows when the
++                            // menu closes. Once the menu is gone it is asked again, in case the first time came too early.
++                            appletUnlockForeground();
+                             UL_RC_TRY(app::SetForeground());
++                            g_ActionQueue.push_back({
++                                .type = ActionType::ResumeApplication
++                            });
+                             break;
+                         }
+                         case ul::smi::SystemMessage::TerminateApplication: {
+@@ -1025,12 +1085,13 @@ namespace {
+     }
+ 
+     bool HandleAction(Action &action) {
+-        UL_LOG_INFO("Trying to handle action of type %d in queue", static_cast<u32>(action.type));
+         switch(action.type) {
+             case ActionType::LaunchApplication: {
+                 if(!la::IsActive()) {
+                     UL_LOG_INFO("Launching application 0x%016lX...", action.launch_application.app_id);
+                     UL_RC_ASSERT(app::Start(action.launch_application.app_id, false, g_SelectedUser));
++                    g_ApplicationStartTick = armGetSystemTick();
++                    g_HomeQueued = false;
+     
+                     return true;
+                 }
+@@ -1079,6 +1140,8 @@ namespace {
+                     // Store target input of the launched application
+                     g_LastHomebrewApplicationLaunchTarget = action.launch_homebrew_application.app_target_input;
+ 
++                    g_ApplicationStartTick = armGetSystemTick();
++                    g_HomeQueued = false;
+                     return true;
+                 }
+                 break;
+@@ -1171,6 +1234,25 @@ namespace {
+                 return true;
+                 break;
+             }
++            case ActionType::ResumeApplication: {
++                if(g_MenuPending) {
++                    // HOME was pressed again in the meantime
++                    return true;
++                }
++                if(!la::IsActive()) {
++                    if(app::IsActive()) {
++                        UL_LOG_INFO("Resuming the application...");
++                        appletUnlockForeground();
++                        const auto rc = app::SetForeground();
++                        if(R_FAILED(rc)) {
++                            UL_LOG_WARN("Could not resume: %s", ul::util::FormatResultDisplay(rc).c_str());
++                            UL_RC_ASSERT(LaunchMenu(ul::smi::MenuStartMode::MainMenu));
++                        }
++                    }
++                    return true;
++                }
++                break;
++            }
+             case ActionType::OpenControllerKeyRemapping: {
+                 if(!la::IsActive()) {
+                     UL_LOG_INFO("Launching Controller (KeyRemapping)...");
+@@ -1183,7 +1265,6 @@ namespace {
+             }
+         }
+ 
+-        UL_LOG_INFO("Failed to handle action in queue");
+         return false;
+     }
+ 
+@@ -1192,11 +1273,19 @@ namespace {
+         HandleAppletMessage();
+         HandleMenuMessage();
+ 
++        if(g_MenuPending && !g_MenuConfirmed && (armTicksToNs(armGetSystemTick() - g_MenuPendingTick) > MenuPendingTimeoutNs)) {
++            UL_LOG_WARN("The screen was never confirmed");
++            g_MenuConfirmed = true;
++        }
++        LaunchPendingMenu();
++
++        if(g_HomeQueued && (armTicksToNs(armGetSystemTick() - g_ApplicationStartTick) >= ApplicationSettleTimeNs)) {
++            g_HomeQueued = false;
++            HandleHomeButton();
++        }
++
+         auto consumed_action = false;
+         // Try to consume one action per loop
+-        if(!g_ActionQueue.empty()) {
+-            UL_LOG_INFO("Action queue has %lu actions", g_ActionQueue.size());
+-        }
+         for(u32 i = 0; i < g_ActionQueue.size(); i++) {
+             auto &action = g_ActionQueue.at(i);
+             consumed_action |= HandleAction(action);
+@@ -1257,7 +1346,7 @@ namespace {
+ 
+         const auto prev_applet_active = g_IsLibraryAppletActive;
+         g_IsLibraryAppletActive = la::IsActive();
+-        if(!something_done && !prev_applet_active) {
++        if(!something_done && !prev_applet_active && !g_MenuPending) {
+             // If nothing was done but nothing is active, an application or library applet might have crashed, terminated, failed to launch...
+             if(!app::IsActive() && !la::IsActive()) {
+                 UL_LOG_INFO("No application or library applet is active, checking for application launch failure...");
+@@ -1339,10 +1428,7 @@ namespace {
+             if(R_SUCCEEDED(wait_rc)) {
+                 if(ev_idx == 0) {
+                     ul::ScopedLock lock(g_CurrentRecordsLock);
+-                    ul::ScopedLock lock2(g_LastDeletedApplicationsLock);
+-                    ul::ScopedLock lock3(g_LastAddedApplicationsLock);
+-                    g_LastAddedApplications.clear();
+-                    g_LastDeletedApplications.clear();
++                    // SwitchU: the slow part runs without the locks that the menu needs
+                     UL_LOG_INFO("[EventManager] Application records changed!");
+ 
+                     std::vector<AccountUid> uids;
+@@ -1354,9 +1440,18 @@ namespace {
+                     g_CurrentRecords = ul::os::ListApplicationRecords();
+ 
+                     const auto added_records = ListAddedRecords(old_records, g_CurrentRecords);
++                    {
++                        ul::ScopedLock lock2(g_LastDeletedApplicationsLock);
++                        ul::ScopedLock lock3(g_LastAddedApplicationsLock);
++                        g_LastAddedApplications.clear();
++                        g_LastDeletedApplications.clear();
++                    }
+                     for(const auto &record: added_records) {
+                         UL_LOG_INFO("[EventManager] > Added application 0x%016lX, caching it...", record.id);
+-                        g_LastAddedApplications.push_back(record.id);
++                        {
++                            ul::ScopedLock lock3(g_LastAddedApplicationsLock);
++                            g_LastAddedApplications.push_back(record.id);
++                        }
+                         ul::system::app::RequestCacheApplication(record.id);
+ 
+                         for(const auto &uid: uids) {
+diff --git a/projects/uSystem/source/ul/system/app/app_Application.cpp b/projects/uSystem/source/ul/system/app/app_Application.cpp
+index f178e07..0314b65 100644
+--- a/projects/uSystem/source/ul/system/app/app_Application.cpp
++++ b/projects/uSystem/source/ul/system/app/app_Application.cpp
+@@ -70,7 +70,7 @@ namespace ul::system::app {
+         UL_RC_TRY(appletApplicationTerminateAllLibraryApplets(&g_ApplicationHolder));
+         UL_RC_TRY(appletApplicationRequestExit(&g_ApplicationHolder));
+ 
+-        const auto rc = eventWait(&g_ApplicationHolder.StateChangedEvent, 15'000'000'000ul);
++        const auto rc = eventWait(&g_ApplicationHolder.StateChangedEvent, 5'000'000'000ul);
+         if(rc == KERNELRESULT(TimedOut)) {
+             UL_RC_TRY(appletApplicationTerminate(&g_ApplicationHolder));
+         }

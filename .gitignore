@@ -1,0 +1,7 @@
+build/
+build-pc/
+demo_save/
+*.nro
+*.elf
+*.nacp
+*.map

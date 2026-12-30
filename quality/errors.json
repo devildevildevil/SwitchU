@@ -1,0 +1,676 @@
+{
+ "decisions": [
+  "Everything in the project is in English: the app, documents and tests. No translations.",
+  "Keep the bottom menu from version 0.2: colored line icons, white pill with a gradient ring, plain L and R text.",
+  "The selection glides to the next item in about a tenth of a second and never lags behind the buttons. It doesn't rotate.",
+  "The light theme is the default. Dark uses the same layout.",
+  "It must run well on a Switch 1 without overclock: no live blur, no heavy effects.",
+  "It must be the front end of the console itself: a replacement for the HOME Menu, like a super theme. Replacing only the Homebrew Menu is not enough, and must never be described as if it were the real thing.",
+  "The user chooses features before they are applied.",
+  "Personal use. The name is SwitchU and the GitHub repository stays private.",
+  "Game pictures and iiSU's icons are downloaded by the app, never included in delivered files.",
+  "Deliveries: an app to test on the PC, and the source for GitHub.",
+  "The README starts with a complete installation guide that works without internet and after formatting the card. It is updated with every version, and a copy is on the card and in the install kit.",
+  "Launching a game looks like the console's own: the screen fades to the color of the theme, then the game starts.",
+  "Flipnotchu may stand in the list of recent games, but never takes the Recently played tile.",
+  "The drawing app is called Flipnotchu. It is flat and simple, without drop shadows.",
+  "Boot files: the user wants the tested new package3 put in place with each version (asked for 0.12.0). The original is always kept on the card and in the kit, and the reply says how to put it back.",
+  "The apps are called Cheatchu (\"Cheat Engine for Nintendo Switch Games, based on SwitchU.\") and Flipnotchu (\"Flipnote-based homebrew\").",
+  "X menus go from the shortest to the longest choice; Close it is always first while the game is open.",
+  "Never open a screen of Nintendo for something SwitchU can do itself.",
+  "The guide holds the complete installation, from an empty card to the finished console."
+ ],
+ "errors": [
+  {
+   "id": "E01",
+   "version": "0.4",
+   "title": "Large tiles vanished for a moment",
+   "cause": "Rounding pushed the picture coordinates slightly out of range, and SDL dropped the whole shape.",
+   "rule": "Always keep the coordinates between 0 and 1."
+  },
+  {
+   "id": "E02",
+   "version": "0.5",
+   "title": "A menu used memory that was already freed",
+   "cause": "The menu was rebuilt while its own function was still running.",
+   "rule": "Copy the function before calling it."
+  },
+  {
+   "id": "E03",
+   "version": "0.5",
+   "title": "Bulk save transfer could use someone else's save",
+   "cause": "Copies were used by date, without looking at whose they were.",
+   "rule": "The same user's save always comes first."
+  },
+  {
+   "id": "E04",
+   "version": "0.5",
+   "title": "A failed save write must not lose the previous save",
+   "cause": "Known risk: the card or the system can fail halfway through.",
+   "rule": "Safety copy before, check after, and roll back if anything fails."
+  },
+  {
+   "id": "E05",
+   "version": "0.4",
+   "title": "Drew at 1080p in handheld mode",
+   "cause": "The dock's resolution was always used.",
+   "rule": "720p in handheld. Up to 1080p only on the dock."
+  },
+  {
+   "id": "E06",
+   "version": "0.6",
+   "title": "An SD card failure emptied the library",
+   "cause": "An incomplete read was accepted as if it were the whole library.",
+   "rule": "If reading fails, or the card is missing, the app opens, keeps the old library and tries again."
+  },
+  {
+   "id": "E07",
+   "version": "0.6",
+   "title": "Dots on small i letters vanished",
+   "cause": "Automatic font hinting merged the dot with the letter.",
+   "rule": "Keep hinting off and check every size in use."
+  },
+  {
+   "id": "E08",
+   "version": "0.6",
+   "title": "Names cut off on the System tab",
+   "cause": "The new font is wider than the old one.",
+   "rule": "Names use up to two lines and never end in dots."
+  },
+  {
+   "id": "E09",
+   "version": "0.6",
+   "title": "Text hard to read over game art",
+   "cause": "The layer over the art was too weak: in light with dark covers and, found later by this test, in dark with light covers.",
+   "rule": "At least 4.5 to 1 contrast behind the game's name, in both themes."
+  },
+  {
+   "id": "E10",
+   "version": "0.6",
+   "title": "The iiDB key may only go to iiDB",
+   "cause": "Known risk: the pictures are on another address.",
+   "rule": "Never send the key when downloading pictures."
+  },
+  {
+   "id": "E11",
+   "version": "0.6",
+   "title": "Damaged Starter Pack zip",
+   "cause": "Known risk: a download can stop halfway.",
+   "rule": "Check every file in the zip and refuse damaged ones."
+  },
+  {
+   "id": "E12",
+   "version": "0.6",
+   "title": "Renaming the project must not lose settings",
+   "cause": "The folders changed from Mare to SwitchU.",
+   "rule": "Bring along the old folder, settings and paths."
+  },
+  {
+   "id": "E13",
+   "version": "0.4",
+   "title": "The bottom menu was replaced against the user's wish",
+   "cause": "The icons were redone in iiSU's style, but the previous ones were better.",
+   "rule": "The bottom menu must match the approved picture."
+  },
+  {
+   "id": "E14",
+   "version": "0.3",
+   "title": "The selection glided and rotated",
+   "cause": "An invented animation, unlike iiSU.",
+   "rule": "The selection jumps at once, with a still gradient."
+  },
+  {
+   "id": "E15",
+   "version": "0.6",
+   "title": "The icon generator broke",
+   "cause": "Two functions with the same name in one file.",
+   "rule": "Run the whole generator and compare with the current icons."
+  },
+  {
+   "id": "E16",
+   "version": "0.6",
+   "title": "Settings lost when closing right after a change",
+   "cause": "Known risk: they are now written in the background.",
+   "rule": "Finish writing before closing or opening a game."
+  },
+  {
+   "id": "E17",
+   "version": "0.6",
+   "title": "Delivered files containing things they shouldn't",
+   "cause": "Known risk: keys and other people's pictures sit close to the project files.",
+   "rule": "The zips never contain accounts, iiSU's icons or real game covers."
+  },
+  {
+   "id": "E18",
+   "version": "0.6",
+   "title": "A new feature making the app heavier",
+   "cause": "Version 0.5 painted more per frame than 0.4.",
+   "rule": "Fixed limits for painting and processing per frame, with 6000 games."
+  },
+  {
+   "id": "E19",
+   "version": "0.6",
+   "title": "Old name showing in the app",
+   "cause": "The project used to be called Mare.",
+   "rule": "No text in the app shows the old name."
+  },
+  {
+   "id": "E20",
+   "version": "0.6",
+   "title": "Code that only works on the PC",
+   "cause": "Known risk: the Switch version uses another library.",
+   "rule": "Check all code against the Switch library before delivering."
+  },
+  {
+   "id": "E21",
+   "version": "0.6",
+   "title": "Opened from another folder, the app had no text or icons",
+   "cause": "Fonts were looked for in the folder the app was called from, not beside the app.",
+   "rule": "Look beside the app. If something is missing, say so instead of opening incomplete."
+  },
+  {
+   "id": "E22",
+   "version": "0.6",
+   "title": "A test was approved with an incomplete picture",
+   "cause": "The tests ran without fonts and icons, and nobody looked at the approved picture.",
+   "rule": "Check that the reference picture is complete, and look at it before approving."
+  },
+  {
+   "id": "E23",
+   "version": "0.6.1",
+   "title": "Project files written in Portuguese",
+   "cause": "The language of the chat was mistaken for the language of the project.",
+   "rule": "Chat in the user's language. Everything in the project stays in English."
+  },
+  {
+   "id": "E24",
+   "version": "0.6.1",
+   "title": "The source on GitHub built nothing",
+   "cause": "It had to be extracted before uploading. The user uploaded the closed zip, so no build started. Extracted, its 172 files would also pass the website's limit of 100 at a time.",
+   "rule": "One zip is all the user uploads. The build unpacks it by itself."
+  },
+  {
+   "id": "E25",
+   "version": "0.6.3",
+   "title": "A crash on the console with nothing to go on",
+   "cause": "Known risk: until 0.6.2 the app left no trace of what it was doing.",
+   "rule": "Every start step and the smoothness of each screen go to log.txt, without private details."
+  },
+  {
+   "id": "E26",
+   "version": "0.6.3",
+   "title": "Crash when showing the first game cover on the console",
+   "cause": "The console's old picture library (SDL2_image 2.0.4) jumps to a random address when saving a JPEG fails. The PC has a newer one, so it never showed up there. Also, the icon size reported by the system was trusted.",
+   "rule": "Prepared pictures are written with our own code. Sizes from the system are always checked against the buffer."
+  },
+  {
+   "id": "E27",
+   "version": "0.6.3",
+   "title": "Stuck in a crash loop as the Homebrew Menu",
+   "cause": "The same cover was loaded again at every start, and nothing noticed the crashes.",
+   "rule": "After one crash the app opens without pictures. After two in a row, the original Homebrew Menu opens instead."
+  },
+  {
+   "id": "E28",
+   "version": "0.7.0",
+   "title": "The HOME Menu fails to open and the console is stuck",
+   "cause": "Risk: as the HOME Menu, a failure at the start would repeat forever, with no other menu to go to.",
+   "rule": "Starts are counted before anything can fail. The first failure opens without pictures, the third removes only our file and restarts with Nintendo's menu. Holding L and R while the console starts does the same."
+  },
+  {
+   "id": "E29",
+   "version": "0.7.0",
+   "title": "Turning the HOME Menu on or off damages themes or other files",
+   "cause": "Risk: NXThemes and other mods keep files in the same folder.",
+   "rule": "Only exefs.nsp is ever added or removed. A different one is kept beside it and comes back afterwards."
+  },
+  {
+   "id": "E30",
+   "version": "0.6.4",
+   "title": "Blurry or badly framed pictures on large tiles",
+   "cause": "The console's own icons are 256 pixels wide, and prepared pictures stopped at 512.",
+   "rule": "Each tile asks for as many pixels as it shows. Sharp covers and wide pictures come from the internet, without an account, and never replace the user's own."
+  },
+  {
+   "id": "E31",
+   "version": "0.7.0",
+   "title": "Music that keeps playing or skips",
+   "cause": "Risk: long songs, damaged files, and sound still open while a game starts.",
+   "rule": "Songs are read little by little and loop without a gap. A damaged file is silence. Off means nothing is read or played."
+  },
+  {
+   "id": "E32",
+   "version": "0.7.0",
+   "title": "A suspended game is lost without asking",
+   "cause": "Risk: only one game can be open, so opening another closes the first.",
+   "rule": "Opening another game asks first. Opening the same one goes back to it."
+  },
+  {
+   "id": "E33",
+   "version": "0.7.0",
+   "title": "Menus with a longer text, such as Download artwork, made the console stutter",
+   "cause": "The text was measured again for every row in every frame, and the whole screen behind the menu was painted again too. On the PC nobody notices.",
+   "rule": "Measured text is remembered. While a menu is open, the screen behind it is one kept picture."
+  },
+  {
+   "id": "E34",
+   "version": "0.7.1",
+   "title": "Returning to a game hides the animation or loses the game",
+   "cause": "Risk: the system part brings the game forward the moment it is asked.",
+   "rule": "The game is asked to come forward only after its picture fills the screen. Without a picture of the game, a plain fade is used."
+  },
+  {
+   "id": "E35",
+   "version": "0.7.0",
+   "title": "Games without a cover, and no way to add one without an account",
+   "cause": "Covers were only found when the file name matched exactly.",
+   "rule": "Names are compared by their words. A cover is placed by itself only on a clear match, never a different number of the same series. Everything else is offered by name."
+  },
+  {
+   "id": "E36",
+   "version": "0.8.0",
+   "title": "A game could freeze after going to HOME",
+   "cause": "The system part opened the menu before the console had handed over the screen",
+   "rule": "The menu is opened only after ChangeIntoForeground, and the game comes back only after the menu has closed. The build uses the patched system part"
+  },
+  {
+   "id": "E37",
+   "version": "0.8.0",
+   "title": "Going to HOME and back was slow, and the growing tile was a flat color",
+   "cause": "A long zoom that used a picture which was not loaded yet",
+   "rule": "Only short movements between the game and the menu, a quarter of a second at most, and never with a picture that is not loaded"
+  },
+  {
+   "id": "E38",
+   "version": "0.8.0",
+   "title": "The cheat engine must not invent or damage anything",
+   "cause": "New in 0.8",
+   "rule": "Found on a made-up game: numbers, hidden values, permanent cheats, moved cheats. A failed step keeps the last list"
+  },
+  {
+   "id": "E39",
+   "version": "0.8.0",
+   "title": "An update could leave homebrew half installed",
+   "cause": "New in 0.8",
+   "rule": "Check the contents, write everything next to the old files, swap, and roll back on any failure. Settings, switched-off modules and Atmosphere stay untouched. A new owner needs a yes"
+  },
+  {
+   "id": "E40",
+   "version": "0.8.0",
+   "title": "Tools must work beside a suspended game",
+   "cause": "New in 0.8",
+   "rule": "Cheats opens from the game without closing it. No file in apps/ is called main.cpp: the build would skip it"
+  },
+  {
+   "id": "E41",
+   "version": "0.9.0",
+   "title": "Going back to a game came out of nowhere",
+   "cause": "Only the way to the menu had a movement",
+   "rule": "The same movement both ways: the last picture grows out of the tile. It is drawn plainly near full size, where rounded drawing left a hole"
+  },
+  {
+   "id": "E42",
+   "version": "0.9.0",
+   "title": "Apps showed up as recently played",
+   "cause": "Everything that was opened counted",
+   "rule": "Recently played shows Switch games and emulated games only"
+  },
+  {
+   "id": "E43",
+   "version": "0.9.0",
+   "title": "Making cheats took too long",
+   "cause": "Every cheat had to be found by hand",
+   "rule": "Online cheats for the exact version first, then other versions moved to it. New cheats are always off, and the file stays within the limits of Atmosphere"
+  },
+  {
+   "id": "E44",
+   "version": "0.9.0",
+   "title": "Hekate pictures must be readable by Hekate",
+   "cause": "New in 0.9",
+   "rule": "32 bits, bottom-up, 54 byte header, exact sizes, boot screens turned on their side"
+  },
+  {
+   "id": "E45",
+   "version": "0.10.0",
+   "title": "The console froze on a black screen when HOME was pressed while a game started",
+   "cause": "Two locks of the system part were taken in opposite orders by two threads, which then waited for each other forever",
+   "rule": "One order for all locks, no slow work while holding them, and HOME within 1.5 s of a start is done afterwards"
+  },
+  {
+   "id": "E46",
+   "version": "0.10.0",
+   "title": "The screen flashed when going back to a game",
+   "cause": "The game only got the screen after the menu was completely gone",
+   "rule": "The game takes its place behind the menu before the menu closes"
+  },
+  {
+   "id": "E47",
+   "version": "0.10.0",
+   "title": "A moved icon ended up many pages away",
+   "cause": "Every step over the edge made another page",
+   "rule": "One new page at a time, and only when at least one icon that is not being held stays on the page before"
+  },
+  {
+   "id": "E48",
+   "version": "0.10.0",
+   "title": "A change on Home could not be taken back",
+   "cause": "New in 0.10",
+   "rule": "Undo, then redo, up to three steps, offered for five seconds without moving the other menus"
+  },
+  {
+   "id": "E49",
+   "version": "0.10.0",
+   "title": "The user in the corner could not be used",
+   "cause": "It was only a picture",
+   "rule": "Touch it, or go up from the top row"
+  },
+  {
+   "id": "E50",
+   "version": "0.10.0",
+   "title": "An emulated game opened over a suspended game",
+   "cause": "Only Switch games asked",
+   "rule": "Every kind of game asks and closes the one before. In the X menu, \"Close it\" comes first and does not ask again"
+  },
+  {
+   "id": "E51",
+   "version": "0.10.0",
+   "title": "Flipnote must never lose a drawing",
+   "cause": "New in 0.10",
+   "rule": "Damaged files are refused without a crash, drawings are saved while working and on the way out"
+  },
+  {
+   "id": "E52",
+   "version": "0.10.0",
+   "title": "How to install was forgotten between uses",
+   "cause": "The README began with how to build",
+   "rule": "The installation comes first, in the README and in an offline page"
+  },
+  {
+   "id": "E53",
+   "version": "0.10.0",
+   "title": "Pictures of the pack still showed while starting",
+   "cause": "They are inside package3, compressed",
+   "rule": "Only the two pictures change, checksums are renewed and unpacking is tried before writing"
+  },
+  {
+   "id": "E54",
+   "version": "0.11.0",
+   "title": "The console stopped while starting with our package3",
+   "cause": "The packed picture used runs that overlap their own source. The kernel copies upwards, our own check copied downwards and saw nothing wrong",
+   "rule": "No overlapping runs, exactly the sizes of the original, and a check that copies like the kernel. Tried with the kernel's own function before delivery"
+  },
+  {
+   "id": "E55",
+   "version": "0.11.0",
+   "title": "A PSP game crashed the console",
+   "cause": "RetroArch ran with the small memory of an applet; the PSP emulator needs that of a real game",
+   "rule": "Heavy consoles ask once which game lends its memory, and never start without it"
+  },
+  {
+   "id": "E56",
+   "version": "0.11.0",
+   "title": "A drawing could not be put on Home",
+   "cause": "New in 0.11",
+   "rule": "GIFs from Flipnotchu are listed under Picture and play at their own speed; damaged files are harmless"
+  },
+  {
+   "id": "E57",
+   "version": "0.11.0",
+   "title": "Nintendo's keyboard looked out of place",
+   "cause": "It is a system screen and cannot be themed from here",
+   "rule": "Our own keyboard everywhere: finger or buttons, with accents"
+  },
+  {
+   "id": "E58",
+   "version": "0.11.0",
+   "title": "Collections were plain, with the name cut off",
+   "cause": "They borrowed one still picture and one line",
+   "rule": "The covers of the collection pass slowly from right to left under a pale veil, and names get two lines at every size"
+  },
+  {
+   "id": "E59",
+   "version": "0.11.0",
+   "title": "Flipnotchu had heavy shadows, and layers were hard to work with",
+   "cause": "It used the launcher's look",
+   "rule": "Flat and simple, with layer buttons at the bottom left"
+  },
+  {
+   "id": "E60",
+   "version": "0.12.0",
+   "title": "The names of earlier versions stayed behind",
+   "cause": "The project was renamed twice",
+   "rule": "Settings, folders and apps move over by themselves; an old app goes only once the new one is there; the old name appears nowhere else"
+  },
+  {
+   "id": "E61",
+   "version": "0.12.0",
+   "title": "Changing the user name froze the console",
+   "cause": "Nintendo's user screen crashed inside its own applet (playerSelect, 2003-0008) when opened from another HOME Menu",
+   "rule": "Users are handled on our own screens with the account service; pictures are plain JPEG under 128 KB; removing asks twice"
+  },
+  {
+   "id": "E62",
+   "version": "0.12.0",
+   "title": "Descriptions could not be changed, and the X menu had no order",
+   "cause": "New in 0.12",
+   "rule": "Descriptions sit right below the name and are edited in the carousel; menus go from short to long"
+  },
+  {
+   "id": "E63",
+   "version": "0.12.0",
+   "title": "The time, battery and Wi-Fi were shown twice",
+   "cause": "The tiles and the top right did not know of each other",
+   "rule": "What has a tile on Home is hidden at the top right; the clock has styles of its own"
+  },
+  {
+   "id": "E64",
+   "version": "0.12.0",
+   "title": "Music could only be added by taking the card out",
+   "cause": "New in 0.12",
+   "rule": "A page on the home network takes MP3 files only, with a code in its address; five songs stay, the oldest goes first"
+  },
+  {
+   "id": "E65",
+   "version": "0.12.0",
+   "title": "The keyboard knew only one language",
+   "cause": "New in 0.12",
+   "rule": "Five keyboards, each complete, tested letter by letter; every key gives a small answer"
+  },
+  {
+   "id": "E66",
+   "version": "0.12.0",
+   "title": "Flipnotchu's main menu ignored the finger",
+   "cause": "Touch anywhere in the hints meant Back",
+   "rule": "Hints are buttons, rows have three dots, holding works too; new files are Untitled with the time they were made"
+  },
+  {
+   "id": "E67",
+   "version": "0.12.0",
+   "title": "Lists did not show what was played most",
+   "cause": "New in 0.12",
+   "rule": "Top played sorts by hours"
+  },
+  {
+   "id": "E68",
+   "version": "0.12.0",
+   "title": "The covers of a collection passed side by side",
+   "cause": "It was built as a strip",
+   "rule": "One cover at a time, drifting and fading into the next in random order; one game alone stays still"
+  },
+  {
+   "id": "E69",
+   "version": "0.13.0",
+   "title": "Moving to a game whose picture had not loaded froze and shut down the console",
+   "cause": "The graphics memory was full; refused pictures were used or given up for good, and a driver error ended in the error screen",
+   "rule": "Every refused picture frees memory, waits and comes back; nothing draws a missing one; a fatal error in HOME writes log-crash.txt and restarts only the menu"
+  },
+  {
+   "id": "E70",
+   "version": "0.13.0",
+   "title": "The backgrounds of some games never appeared",
+   "cause": "The first picture was decoded only on arrival, and one refusal marked it as missing",
+   "rule": "Every picture gets its ready copy in the background as soon as the library is known"
+  },
+  {
+   "id": "E71",
+   "version": "0.13.0",
+   "title": "The Quick settings could not be scrolled with a finger",
+   "cause": "Menus moved only with the focus",
+   "rule": "Every menu longer than the screen follows the finger and keeps rolling"
+  },
+  {
+   "id": "E72",
+   "version": "0.13.0",
+   "title": "Clock, battery and Wi-Fi stayed hidden at the top on every page",
+   "cause": "Any tile anywhere hid them",
+   "rule": "Only tiles on the page in view take them away; removing the tile brings them back"
+  },
+  {
+   "id": "E73",
+   "version": "0.13.0",
+   "title": "The Continue tile showed a small icon on top of the same picture",
+   "cause": "It was drawn like the smaller tiles",
+   "rule": "One large picture, with a reflection passing from left to right every 11 seconds"
+  },
+  {
+   "id": "E74",
+   "version": "0.13.0",
+   "title": "Placing a picture in its tile was guesswork",
+   "cause": "Three separate sliders",
+   "rule": "A frame with the exact shape of the tile; drag, pinch or stick, ZL and ZR"
+  },
+  {
+   "id": "E75",
+   "version": "0.13.0",
+   "title": "Text on Home could not be written or formatted",
+   "cause": "There was no such tile",
+   "rule": "Text tiles hold up to six lines, each with its own size, weight, color, side and underline"
+  },
+  {
+   "id": "E76",
+   "version": "0.13.0",
+   "title": "Own files had no simple place on the card",
+   "cause": "Pictures and music lived in folders of SwitchU",
+   "rule": "/custom is made on the first start and offered under Custom: pictures, GIFs and music"
+  },
+  {
+   "id": "E77",
+   "version": "0.13.0",
+   "title": "Collections were filed under Emulation",
+   "cause": "The tab grew out of the emulators",
+   "rule": "Emulated consoles stand among the homebrew; Collections have their own tab with a folder"
+  },
+  {
+   "id": "E78",
+   "version": "0.13.0",
+   "title": "A letter popped up above every touched key",
+   "cause": "It copied phone keyboards",
+   "rule": "A buzz is enough"
+  },
+  {
+   "id": "E79",
+   "version": "0.13.0",
+   "title": "Numbers in the Activity Logbook must be true, and go only after two questions",
+   "cause": "The console keeps its own play log and offers no way to change it",
+   "rule": "Reset stores the moment and the totals, and everything in SwitchU counts from there; never claim that Nintendo's own log was changed"
+  },
+  {
+   "id": "E80",
+   "version": "0.13.0",
+   "title": "My profile only listed games",
+   "cause": "It was a plain list",
+   "rule": "Player, hours and bio on the left, games on the right; a game opens its page in the logbook"
+  },
+  {
+   "id": "E81",
+   "version": "0.13.0",
+   "title": "The System page came up empty",
+   "cause": "A comment at the end of a line swallowed the statement behind it",
+   "rule": "No statement may stand behind a comment"
+  },
+  {
+   "id": "E82",
+   "version": "0.13.0",
+   "title": "Text must stay readable in every theme",
+   "cause": "A new theme changes every color",
+   "rule": "3dee passes the same contrast check as light and dark, in the front end and in the apps"
+  },
+  {
+   "id": "E83",
+   "version": "0.13.0",
+   "title": "Switch games had no achievements",
+   "cause": "RetroAchievements covers no Switch games",
+   "rule": "Own goals from real play time; Greeny's files are only read, with its name and link in view"
+  },
+  {
+   "id": "E84",
+   "version": "0.14.0",
+   "title": "The screen went black during a download",
+   "cause": "The whole file was collected in memory; a failed request for more memory ended the menu from the wrong thread, without a word in the log. The console could also fall asleep meanwhile",
+   "rule": "Large downloads go straight to the SD card; whatever fails inside a task becomes a message; no automatic sleep while it runs; a watchdog writes down a freeze and restarts the menu"
+  },
+  {
+   "id": "E85",
+   "version": "0.14.0",
+   "title": "The split-flap clock only swapped its numbers, and tall clocks stayed wide",
+   "cause": "There was no moving flap, and the shape of the tile was ignored",
+   "rule": "The upper half falls over the middle and shows the new number on its back; from two spaces high, hours stand above minutes"
+  },
+  {
+   "id": "E86",
+   "version": "0.14.0",
+   "title": "Text lines had one typeface and could only move up",
+   "cause": "The menu grew row by row",
+   "rule": "Eight typefaces, italic, up and down; tiles written before keep their look"
+  },
+  {
+   "id": "E87",
+   "version": "0.14.0",
+   "title": "A picture on a tile could not be turned or mirrored",
+   "cause": "The frame only moved and scaled",
+   "rule": "Any angle from -90 to 90 degrees and both mirrors, and the tile never shows an empty corner"
+  },
+  {
+   "id": "E88",
+   "version": "0.14.0",
+   "title": "A song on a tile always repeated, and background music came only from the PC",
+   "cause": "Everything went through the looping background player",
+   "rule": "A tile plays once unless Y turns the loop on, then the usual music returns; the music menu also lists the custom folder"
+  },
+  {
+   "id": "E89",
+   "version": "0.14.0",
+   "title": "A collection could only be made from a game's menu",
+   "cause": "No entry in the Collections tab",
+   "rule": "The last tile makes a new one and opens the list to fill it"
+  },
+  {
+   "id": "E90",
+   "version": "0.14.0",
+   "title": "Homebrew stood between the Switch games",
+   "cause": "Everything was sorted by name alone",
+   "rule": "Games from A to Z, then homemade titles; the user can correct a title"
+  },
+  {
+   "id": "E91",
+   "version": "0.14.0",
+   "title": "The list in the logbook was small and the app closed abruptly",
+   "cause": "Rows ignored the lines of the paper",
+   "rule": "An item fills the space between two lines and leaves the next free; the book closes and fades out"
+  },
+  {
+   "id": "E92",
+   "version": "0.14.0",
+   "title": "A picture tile had to be removed to show another file",
+   "cause": "No such choice in its menu",
+   "rule": "Replace the picture keeps place and size"
+  },
+  {
+   "id": "E93",
+   "version": "0.14.0",
+   "title": "Emulators had to be found and copied by hand",
+   "cause": "SwitchU knew only RetroArch and single apps",
+   "rule": "Connect to TICO fetches them from the project itself, checks each file, and leaves theme, saves and settings alone; TICO is never bundled"
+  }
+ ]
+}

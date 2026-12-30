@@ -1,0 +1,126 @@
+# SwitchU error log
+
+Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Nothing is delivered unless everything passes.
+
+## Decisions that always hold
+- Everything in the project is in English: the app, documents and tests. No translations.
+- Keep the bottom menu from version 0.2: colored line icons, white pill with a gradient ring, plain L and R text.
+- The selection glides to the next item in about a tenth of a second and never lags behind the buttons. It doesn't rotate.
+- The light theme is the default. Dark uses the same layout.
+- It must run well on a Switch 1 without overclock: no live blur, no heavy effects.
+- It must be the front end of the console itself: a replacement for the HOME Menu, like a super theme. Replacing only the Homebrew Menu is not enough, and must never be described as if it were the real thing.
+- The user chooses features before they are applied.
+- Personal use. The name is SwitchU and the GitHub repository stays private.
+- Game pictures and iiSU's icons are downloaded by the app, never included in delivered files.
+- Deliveries: an app to test on the PC, and the source for GitHub.
+- The README starts with a complete installation guide that works without internet and after formatting the card. It is updated with every version, and a copy is on the card and in the install kit.
+- Launching a game looks like the console's own: the screen fades to the color of the theme, then the game starts.
+- Flipnotchu may stand in the list of recent games, but never takes the Recently played tile.
+- The drawing app is called Flipnotchu. It is flat and simple, without drop shadows.
+- Boot files: the user wants the tested new package3 put in place with each version (asked for 0.12.0). The original is always kept on the card and in the kit, and the reply says how to put it back.
+- The apps are called Cheatchu ("Cheat Engine for Nintendo Switch Games, based on SwitchU.") and Flipnotchu ("Flipnote-based homebrew").
+- X menus go from the shortest to the longest choice; Close it is always first while the game is open.
+- Never open a screen of Nintendo for something SwitchU can do itself.
+- The guide holds the complete installation, from an empty card to the finished console.
+
+## Errors and risks
+| No. | Version | What happened | Cause | Rule |
+|---|---|---|---|---|
+| E01 | 0.4 | Large tiles vanished for a moment | Rounding pushed the picture coordinates slightly out of range, and SDL dropped the whole shape. | Always keep the coordinates between 0 and 1. |
+| E02 | 0.5 | A menu used memory that was already freed | The menu was rebuilt while its own function was still running. | Copy the function before calling it. |
+| E03 | 0.5 | Bulk save transfer could use someone else's save | Copies were used by date, without looking at whose they were. | The same user's save always comes first. |
+| E04 | 0.5 | A failed save write must not lose the previous save | Known risk: the card or the system can fail halfway through. | Safety copy before, check after, and roll back if anything fails. |
+| E05 | 0.4 | Drew at 1080p in handheld mode | The dock's resolution was always used. | 720p in handheld. Up to 1080p only on the dock. |
+| E06 | 0.6 | An SD card failure emptied the library | An incomplete read was accepted as if it were the whole library. | If reading fails, or the card is missing, the app opens, keeps the old library and tries again. |
+| E07 | 0.6 | Dots on small i letters vanished | Automatic font hinting merged the dot with the letter. | Keep hinting off and check every size in use. |
+| E08 | 0.6 | Names cut off on the System tab | The new font is wider than the old one. | Names use up to two lines and never end in dots. |
+| E09 | 0.6 | Text hard to read over game art | The layer over the art was too weak: in light with dark covers and, found later by this test, in dark with light covers. | At least 4.5 to 1 contrast behind the game's name, in both themes. |
+| E10 | 0.6 | The iiDB key may only go to iiDB | Known risk: the pictures are on another address. | Never send the key when downloading pictures. |
+| E11 | 0.6 | Damaged Starter Pack zip | Known risk: a download can stop halfway. | Check every file in the zip and refuse damaged ones. |
+| E12 | 0.6 | Renaming the project must not lose settings | The folders changed from Mare to SwitchU. | Bring along the old folder, settings and paths. |
+| E13 | 0.4 | The bottom menu was replaced against the user's wish | The icons were redone in iiSU's style, but the previous ones were better. | The bottom menu must match the approved picture. |
+| E14 | 0.3 | The selection glided and rotated | An invented animation, unlike iiSU. | The selection jumps at once, with a still gradient. |
+| E15 | 0.6 | The icon generator broke | Two functions with the same name in one file. | Run the whole generator and compare with the current icons. |
+| E16 | 0.6 | Settings lost when closing right after a change | Known risk: they are now written in the background. | Finish writing before closing or opening a game. |
+| E17 | 0.6 | Delivered files containing things they shouldn't | Known risk: keys and other people's pictures sit close to the project files. | The zips never contain accounts, iiSU's icons or real game covers. |
+| E18 | 0.6 | A new feature making the app heavier | Version 0.5 painted more per frame than 0.4. | Fixed limits for painting and processing per frame, with 6000 games. |
+| E19 | 0.6 | Old name showing in the app | The project used to be called Mare. | No text in the app shows the old name. |
+| E20 | 0.6 | Code that only works on the PC | Known risk: the Switch version uses another library. | Check all code against the Switch library before delivering. |
+| E21 | 0.6 | Opened from another folder, the app had no text or icons | Fonts were looked for in the folder the app was called from, not beside the app. | Look beside the app. If something is missing, say so instead of opening incomplete. |
+| E22 | 0.6 | A test was approved with an incomplete picture | The tests ran without fonts and icons, and nobody looked at the approved picture. | Check that the reference picture is complete, and look at it before approving. |
+| E23 | 0.6.1 | Project files written in Portuguese | The language of the chat was mistaken for the language of the project. | Chat in the user's language. Everything in the project stays in English. |
+| E24 | 0.6.1 | The source on GitHub built nothing | It had to be extracted before uploading. The user uploaded the closed zip, so no build started. Extracted, its 172 files would also pass the website's limit of 100 at a time. | One zip is all the user uploads. The build unpacks it by itself. |
+| E25 | 0.6.3 | A crash on the console with nothing to go on | Known risk: until 0.6.2 the app left no trace of what it was doing. | Every start step and the smoothness of each screen go to log.txt, without private details. |
+| E26 | 0.6.3 | Crash when showing the first game cover on the console | The console's old picture library (SDL2_image 2.0.4) jumps to a random address when saving a JPEG fails. The PC has a newer one, so it never showed up there. Also, the icon size reported by the system was trusted. | Prepared pictures are written with our own code. Sizes from the system are always checked against the buffer. |
+| E27 | 0.6.3 | Stuck in a crash loop as the Homebrew Menu | The same cover was loaded again at every start, and nothing noticed the crashes. | After one crash the app opens without pictures. After two in a row, the original Homebrew Menu opens instead. |
+| E28 | 0.7.0 | The HOME Menu fails to open and the console is stuck | Risk: as the HOME Menu, a failure at the start would repeat forever, with no other menu to go to. | Starts are counted before anything can fail. The first failure opens without pictures, the third removes only our file and restarts with Nintendo's menu. Holding L and R while the console starts does the same. |
+| E29 | 0.7.0 | Turning the HOME Menu on or off damages themes or other files | Risk: NXThemes and other mods keep files in the same folder. | Only exefs.nsp is ever added or removed. A different one is kept beside it and comes back afterwards. |
+| E30 | 0.6.4 | Blurry or badly framed pictures on large tiles | The console's own icons are 256 pixels wide, and prepared pictures stopped at 512. | Each tile asks for as many pixels as it shows. Sharp covers and wide pictures come from the internet, without an account, and never replace the user's own. |
+| E31 | 0.7.0 | Music that keeps playing or skips | Risk: long songs, damaged files, and sound still open while a game starts. | Songs are read little by little and loop without a gap. A damaged file is silence. Off means nothing is read or played. |
+| E32 | 0.7.0 | A suspended game is lost without asking | Risk: only one game can be open, so opening another closes the first. | Opening another game asks first. Opening the same one goes back to it. |
+| E33 | 0.7.0 | Menus with a longer text, such as Download artwork, made the console stutter | The text was measured again for every row in every frame, and the whole screen behind the menu was painted again too. On the PC nobody notices. | Measured text is remembered. While a menu is open, the screen behind it is one kept picture. |
+| E34 | 0.7.1 | Returning to a game hides the animation or loses the game | Risk: the system part brings the game forward the moment it is asked. | The game is asked to come forward only after its picture fills the screen. Without a picture of the game, a plain fade is used. |
+| E35 | 0.7.0 | Games without a cover, and no way to add one without an account | Covers were only found when the file name matched exactly. | Names are compared by their words. A cover is placed by itself only on a clear match, never a different number of the same series. Everything else is offered by name. |
+| E36 | 0.8.0 | A game could freeze after going to HOME | The system part opened the menu before the console had handed over the screen | The menu is opened only after ChangeIntoForeground, and the game comes back only after the menu has closed. The build uses the patched system part |
+| E37 | 0.8.0 | Going to HOME and back was slow, and the growing tile was a flat color | A long zoom that used a picture which was not loaded yet | Only short movements between the game and the menu, a quarter of a second at most, and never with a picture that is not loaded |
+| E38 | 0.8.0 | The cheat engine must not invent or damage anything | New in 0.8 | Found on a made-up game: numbers, hidden values, permanent cheats, moved cheats. A failed step keeps the last list |
+| E39 | 0.8.0 | An update could leave homebrew half installed | New in 0.8 | Check the contents, write everything next to the old files, swap, and roll back on any failure. Settings, switched-off modules and Atmosphere stay untouched. A new owner needs a yes |
+| E40 | 0.8.0 | Tools must work beside a suspended game | New in 0.8 | Cheats opens from the game without closing it. No file in apps/ is called main.cpp: the build would skip it |
+| E41 | 0.9.0 | Going back to a game came out of nowhere | Only the way to the menu had a movement | The same movement both ways: the last picture grows out of the tile. It is drawn plainly near full size, where rounded drawing left a hole |
+| E42 | 0.9.0 | Apps showed up as recently played | Everything that was opened counted | Recently played shows Switch games and emulated games only |
+| E43 | 0.9.0 | Making cheats took too long | Every cheat had to be found by hand | Online cheats for the exact version first, then other versions moved to it. New cheats are always off, and the file stays within the limits of Atmosphere |
+| E44 | 0.9.0 | Hekate pictures must be readable by Hekate | New in 0.9 | 32 bits, bottom-up, 54 byte header, exact sizes, boot screens turned on their side |
+| E45 | 0.10.0 | The console froze on a black screen when HOME was pressed while a game started | Two locks of the system part were taken in opposite orders by two threads, which then waited for each other forever | One order for all locks, no slow work while holding them, and HOME within 1.5 s of a start is done afterwards |
+| E46 | 0.10.0 | The screen flashed when going back to a game | The game only got the screen after the menu was completely gone | The game takes its place behind the menu before the menu closes |
+| E47 | 0.10.0 | A moved icon ended up many pages away | Every step over the edge made another page | One new page at a time, and only when at least one icon that is not being held stays on the page before |
+| E48 | 0.10.0 | A change on Home could not be taken back | New in 0.10 | Undo, then redo, up to three steps, offered for five seconds without moving the other menus |
+| E49 | 0.10.0 | The user in the corner could not be used | It was only a picture | Touch it, or go up from the top row |
+| E50 | 0.10.0 | An emulated game opened over a suspended game | Only Switch games asked | Every kind of game asks and closes the one before. In the X menu, "Close it" comes first and does not ask again |
+| E51 | 0.10.0 | Flipnote must never lose a drawing | New in 0.10 | Damaged files are refused without a crash, drawings are saved while working and on the way out |
+| E52 | 0.10.0 | How to install was forgotten between uses | The README began with how to build | The installation comes first, in the README and in an offline page |
+| E53 | 0.10.0 | Pictures of the pack still showed while starting | They are inside package3, compressed | Only the two pictures change, checksums are renewed and unpacking is tried before writing |
+| E54 | 0.11.0 | The console stopped while starting with our package3 | The packed picture used runs that overlap their own source. The kernel copies upwards, our own check copied downwards and saw nothing wrong | No overlapping runs, exactly the sizes of the original, and a check that copies like the kernel. Tried with the kernel's own function before delivery |
+| E55 | 0.11.0 | A PSP game crashed the console | RetroArch ran with the small memory of an applet; the PSP emulator needs that of a real game | Heavy consoles ask once which game lends its memory, and never start without it |
+| E56 | 0.11.0 | A drawing could not be put on Home | New in 0.11 | GIFs from Flipnotchu are listed under Picture and play at their own speed; damaged files are harmless |
+| E57 | 0.11.0 | Nintendo's keyboard looked out of place | It is a system screen and cannot be themed from here | Our own keyboard everywhere: finger or buttons, with accents |
+| E58 | 0.11.0 | Collections were plain, with the name cut off | They borrowed one still picture and one line | The covers of the collection pass slowly from right to left under a pale veil, and names get two lines at every size |
+| E59 | 0.11.0 | Flipnotchu had heavy shadows, and layers were hard to work with | It used the launcher's look | Flat and simple, with layer buttons at the bottom left |
+| E60 | 0.12.0 | The names of earlier versions stayed behind | The project was renamed twice | Settings, folders and apps move over by themselves; an old app goes only once the new one is there; the old name appears nowhere else |
+| E61 | 0.12.0 | Changing the user name froze the console | Nintendo's user screen crashed inside its own applet (playerSelect, 2003-0008) when opened from another HOME Menu | Users are handled on our own screens with the account service; pictures are plain JPEG under 128 KB; removing asks twice |
+| E62 | 0.12.0 | Descriptions could not be changed, and the X menu had no order | New in 0.12 | Descriptions sit right below the name and are edited in the carousel; menus go from short to long |
+| E63 | 0.12.0 | The time, battery and Wi-Fi were shown twice | The tiles and the top right did not know of each other | What has a tile on Home is hidden at the top right; the clock has styles of its own |
+| E64 | 0.12.0 | Music could only be added by taking the card out | New in 0.12 | A page on the home network takes MP3 files only, with a code in its address; five songs stay, the oldest goes first |
+| E65 | 0.12.0 | The keyboard knew only one language | New in 0.12 | Five keyboards, each complete, tested letter by letter; every key gives a small answer |
+| E66 | 0.12.0 | Flipnotchu's main menu ignored the finger | Touch anywhere in the hints meant Back | Hints are buttons, rows have three dots, holding works too; new files are Untitled with the time they were made |
+| E67 | 0.12.0 | Lists did not show what was played most | New in 0.12 | Top played sorts by hours |
+| E68 | 0.12.0 | The covers of a collection passed side by side | It was built as a strip | One cover at a time, drifting and fading into the next in random order; one game alone stays still |
+| E69 | 0.13.0 | Moving to a game whose picture had not loaded froze and shut down the console | The graphics memory was full; refused pictures were used or given up for good, and a driver error ended in the error screen | Every refused picture frees memory, waits and comes back; nothing draws a missing one; a fatal error in HOME writes log-crash.txt and restarts only the menu |
+| E70 | 0.13.0 | The backgrounds of some games never appeared | The first picture was decoded only on arrival, and one refusal marked it as missing | Every picture gets its ready copy in the background as soon as the library is known |
+| E71 | 0.13.0 | The Quick settings could not be scrolled with a finger | Menus moved only with the focus | Every menu longer than the screen follows the finger and keeps rolling |
+| E72 | 0.13.0 | Clock, battery and Wi-Fi stayed hidden at the top on every page | Any tile anywhere hid them | Only tiles on the page in view take them away; removing the tile brings them back |
+| E73 | 0.13.0 | The Continue tile showed a small icon on top of the same picture | It was drawn like the smaller tiles | One large picture, with a reflection passing from left to right every 11 seconds |
+| E74 | 0.13.0 | Placing a picture in its tile was guesswork | Three separate sliders | A frame with the exact shape of the tile; drag, pinch or stick, ZL and ZR |
+| E75 | 0.13.0 | Text on Home could not be written or formatted | There was no such tile | Text tiles hold up to six lines, each with its own size, weight, color, side and underline |
+| E76 | 0.13.0 | Own files had no simple place on the card | Pictures and music lived in folders of SwitchU | /custom is made on the first start and offered under Custom: pictures, GIFs and music |
+| E77 | 0.13.0 | Collections were filed under Emulation | The tab grew out of the emulators | Emulated consoles stand among the homebrew; Collections have their own tab with a folder |
+| E78 | 0.13.0 | A letter popped up above every touched key | It copied phone keyboards | A buzz is enough |
+| E79 | 0.13.0 | Numbers in the Activity Logbook must be true, and go only after two questions | The console keeps its own play log and offers no way to change it | Reset stores the moment and the totals, and everything in SwitchU counts from there; never claim that Nintendo's own log was changed |
+| E80 | 0.13.0 | My profile only listed games | It was a plain list | Player, hours and bio on the left, games on the right; a game opens its page in the logbook |
+| E81 | 0.13.0 | The System page came up empty | A comment at the end of a line swallowed the statement behind it | No statement may stand behind a comment |
+| E82 | 0.13.0 | Text must stay readable in every theme | A new theme changes every color | 3dee passes the same contrast check as light and dark, in the front end and in the apps |
+| E83 | 0.13.0 | Switch games had no achievements | RetroAchievements covers no Switch games | Own goals from real play time; Greeny's files are only read, with its name and link in view |
+| E84 | 0.14.0 | The screen went black during a download | The whole file was collected in memory; a failed request for more memory ended the menu from the wrong thread, without a word in the log. The console could also fall asleep meanwhile | Large downloads go straight to the SD card; whatever fails inside a task becomes a message; no automatic sleep while it runs; a watchdog writes down a freeze and restarts the menu |
+| E85 | 0.14.0 | The split-flap clock only swapped its numbers, and tall clocks stayed wide | There was no moving flap, and the shape of the tile was ignored | The upper half falls over the middle and shows the new number on its back; from two spaces high, hours stand above minutes |
+| E86 | 0.14.0 | Text lines had one typeface and could only move up | The menu grew row by row | Eight typefaces, italic, up and down; tiles written before keep their look |
+| E87 | 0.14.0 | A picture on a tile could not be turned or mirrored | The frame only moved and scaled | Any angle from -90 to 90 degrees and both mirrors, and the tile never shows an empty corner |
+| E88 | 0.14.0 | A song on a tile always repeated, and background music came only from the PC | Everything went through the looping background player | A tile plays once unless Y turns the loop on, then the usual music returns; the music menu also lists the custom folder |
+| E89 | 0.14.0 | A collection could only be made from a game's menu | No entry in the Collections tab | The last tile makes a new one and opens the list to fill it |
+| E90 | 0.14.0 | Homebrew stood between the Switch games | Everything was sorted by name alone | Games from A to Z, then homemade titles; the user can correct a title |
+| E91 | 0.14.0 | The list in the logbook was small and the app closed abruptly | Rows ignored the lines of the paper | An item fills the space between two lines and leaves the next free; the book closes and fades out |
+| E92 | 0.14.0 | A picture tile had to be removed to show another file | No such choice in its menu | Replace the picture keeps place and size |
+| E93 | 0.14.0 | Emulators had to be found and copied by hand | SwitchU knew only RetroArch and single apps | Connect to TICO fetches them from the project itself, checks each file, and leaves theme, saves and settings alone; TICO is never bundled |
+
+## Adding an error
+1. Write a test in `check.py` or `unit.cpp` that fails while the error is there.
+2. Fix the error and see the test pass.
+3. Add the entry to `errors.json`. An error without a test makes the check fail.

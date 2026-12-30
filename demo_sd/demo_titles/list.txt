@@ -1,0 +1,9 @@
+0100D0000000A000|Lantern Coast|Tidewell|2310
+0100D0000000B000|Orbit Gardeners|Moss Room|845
+0100D0000000C000|Brass Meridian|Ninth Gear|1270
+0100D0000000D000|Hollow Pines|Quiet Fern|3120
+0100D0000000E000|Paper Comets|Foldware|95
+0100D0000000F000|Sunset Relay|Ninth Gear|410
+0100D00000010000|Glasswing|Quiet Fern|620
+0100D00000011000|Harbor Nine|Tidewell|1505
+0100D00000012000|Tin Astronaut|Foldware|60

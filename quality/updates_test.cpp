@@ -1,0 +1,25 @@
+// The updater's rules, on the card and packages that updates.py makes. Usage: updates_test <package folder>
+#include "../apps/updates/core.hpp"
+#include "../source/library.hpp"
+#include <cstdio>
+#include <cstring>
+#include <sys/stat.h>
+#include <unistd.h>
+#undef main
+static int bad = 0; static void ok(bool b, const char* w) { if (!b) { printf("FAIL %s\n", w); bad++; } }
+static std::string text(const std::string& p) { std::vector<uint8_t> b; readFile(p, b); return std::string(b.begin(), b.end()); }
+static size_t pick(const char* id) { for (size_t i = 0; i < kItems.size(); i++) if (!strcmp(kItems[i].id, id)) return i; return 0; }
+int main(int, char** v) {
+    std::string d = v[1], sd = plat::sd(), mc = sd + "/atmosphere/contents/010000000000bd00/", sc = sd + "/atmosphere/contents/690000000000000D/"; Job j; bool re = false; std::vector<Release> r(kItems.size()); auto body = [&](size_t i) { std::vector<uint8_t> b; readFile(d + "/" + r[i].file, b); return b; };
+    for (size_t i = 0; i < kItems.size(); i++) { std::string repo = kItems[i].repo, s = text(d + "/" + repo.substr(repo.find('/') + 1) + ".json"); if (!s.empty()) { ok(up::parse(s, kItems[i], r[i]), "parse"); r[i].url = "x"; std::string f = s.substr(s.find("source-notes")); f = f.substr(f.find("\"name\": \"") + 9); r[i].file = f.substr(0, f.find('"')); f = f.substr(f.find("sha256:") + 7); r[i].sha = f.substr(0, 64); } }
+    ok(up::sha256({}) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" && up::sha256(std::vector<uint8_t>(119, 'a')) == "31eba51c313a5c08226adf18d4a359cfdfd8d2e816b13f4af952f7ea6584dcfb" && up::sha256({'a', 'b', 'c'}) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "sha256");
+    size_t m = pick("missioncontrol"), c = pick("syscon"), s = pick("sphaira"), k = pick("jksv"), b = pick("breeze"), a = pick("atmosphere"), l = pick("moonlight"); for (size_t i : {m, c, s, k, b}) ok(up::state(kItems[i], r[i]) == Outdated, kItems[i].name); ok(up::state(kItems[l], r[l]) == Fresh && up::state(kItems[pick("goldleaf")], r[0]) == Missing, "states");
+    ok(up::apply(kItems[m], r[m], body(m), &j, re).empty() && re, "module"); ok(text(mc + "exefs.nsp") == "new module" && text(sd + "/config/MissionControl/missioncontrol.ini") == "my settings" && text(sd + "/atmosphere/package3") == "fusee" && !exists(sd + "/atmosphere/config/system_settings.ini") && !exists(sd + "/../escape.txt") && !exists(sd + "/README.md"), "only the right files"); ok(up::state(kItems[m], r[m]) == Fresh, "fresh"); ok(up::canUndo(kItems[m]) && up::undo(kItems[m]).empty() && text(mc + "exefs.nsp") == "old module" && exists(mc + "flags/boot2.flag") && up::installed(kItems[m]) == "0.15.0", "undo");
+    ok(up::apply(kItems[c], r[c], body(c), &j, re).empty() && text(sc + "exefs.nsp") == "new usb" && !exists(sc + "flags/boot2.flag"), "a module that was turned off stays off, packages with a root folder");
+    auto w = body(k); ok(up::apply(kItems[k], r[k], w, &j, re).find("match") != std::string::npos && up::installed(kItems[k]) == "11.20.2025", "wrong contents are refused"); Release z = r[k]; z.sha.clear(); ok(!up::apply(kItems[k], z, {'<', 'h', 't'}, &j, re).empty(), "a web page is not an app");
+    ok(!up::trusted(kItems[s], r[s]) && up::trusted(kItems[m], r[m]), "new owner"); up::trust(r[s], kItems[s]); ok(up::trusted(kItems[s], r[s]), "trusted"); ok(up::apply(kItems[s], r[s], body(s), &j, re).empty() && !re && up::installed(kItems[s]) == "1.1.7" && text(sd + "/hbmenu.nro") == text(sd + "/switch/sphaira/sphaira.nro") && !exists(sd + "/nx2"), "sphaira and its copy");
+    ok(up::apply(kItems[b], r[b], body(b), &j, re).empty() && !exists(sd + "/atmosphere/contents/420000000000000F") && up::installed(kItems[b]) == "beta108", "no extras"); ok(!up::apply(kItems[a], r[a], {}, &j, re).empty(), "Atmosphere is left alone");
+    mkdir((sd + "/config/switchu/updates/previous/missioncontrol").c_str(), 0777); std::string flags = mc + "toolbox.json.iinew"; mkdir(flags.c_str(), 0777); mkdir((flags + "/x").c_str(), 0777); ok(!up::apply(kItems[m], r[m], body(m), &j, re).empty() && text(mc + "exefs.nsp") == "old module" && up::installed(kItems[m]) == "0.15.0" && !exists(mc + "exefs.nsp.iinew"), "a failure changes nothing"); rmdir((flags + "/x").c_str()); rmdir(flags.c_str());
+    remove((mc + "toolbox.json").c_str()); mkdir((mc + "toolbox.json").c_str(), 0777); mkdir((mc + "toolbox.json/x").c_str(), 0777); std::string was = sd + "/config/switchu/updates/previous/missioncontrol/" + mediaKey("/atmosphere/contents/010000000000bd00/toolbox.json"); mkdir(was.c_str(), 0777); mkdir((was + "/x").c_str(), 0777); ok(!up::apply(kItems[m], r[m], body(m), &j, re).empty() && text(mc + "exefs.nsp") == "old module", "half-way failure is rolled back");
+    auto broken = body(b); broken[60] ^= 0x55; Release q = r[b]; q.sha.clear(); ok(!up::apply(kItems[b], q, broken, &j, re).empty(), "damaged zip"); up::remember(r); std::vector<Release> n; ok(up::recall(n) && n[m].tag == r[m].tag && n[s].owner == "SomeoneNew", "remember"); puts(bad ? "" : "all passed"); return bad;
+}

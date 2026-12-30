@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<gameList>
+<game><path>./Crystal Ferry.sfc</path><name>Crystal Ferry</name><desc>An invented demo game used to show how descriptions from an ES-DE game list appear in Mare &amp; its details page.</desc></game>
+<game><path>./Moss Knight.sfc</path><name>Moss Knight</name><desc>An invented demo game used to show how descriptions from an ES-DE game list appear in Mare &amp; its details page.</desc></game>
+<game><path>./Rocket Bakery.sfc</path><name>Rocket Bakery</name><desc>An invented demo game used to show how descriptions from an ES-DE game list appear in Mare &amp; its details page.</desc></game>
+<game><path>./Desert Signal (USA).sfc</path><name>Desert Signal</name><desc>An invented demo game used to show how descriptions from an ES-DE game list appear in Mare &amp; its details page.</desc></game>
+</gameList>
