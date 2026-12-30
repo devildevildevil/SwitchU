@@ -23,7 +23,8 @@ static int reports() { int n = 0; for (auto d : {"/atmosphere/crash_reports", "/
 bool alive() { if (R_FAILED(pmdmntInitialize())) return false; u64 p = 0; bool ok = R_SUCCEEDED(pmdmntGetProcessId(&p, kProgram)) && p; pmdmntExit(); return ok; }
 std::string stopRival() { remove((plat::sd() + kOther).c_str()); if (R_SUCCEEDED(pmshellInitialize())) { pmshellTerminateProgram(0x00FF0000636C6BFFULL); pmshellExit(); } return rival() ? "sys-clk could not be turned off." : ""; }
 static std::string begin() {
-    for (int i = 0; i < 15 && alive(); i++) { int p = state().phase; if (p == Idle || p == Running) return ""; svcSleepThread(200000000); } if (alive()) return ""; // the last one may be on its way out Result r = pmshellInitialize(); if (R_FAILED(r)) return "Boost could not be started."; NcmProgramLocation l = {}; l.program_id = kProgram; l.storageID = NcmStorageId_None; u64 p = 0; r = pmshellLaunchProgram(0, &l, &p); pmshellExit(); char b[80]; snprintf(b, sizeof b, "Boost could not be started (%04d-%04d).", 2000 + R_MODULE(r), R_DESCRIPTION(r)); if (R_FAILED(r)) note(b); return R_FAILED(r) ? b : "";
+    for (int i = 0; i < 15 && alive(); i++) { int p = state().phase; if (p == Idle || p == Running) return ""; svcSleepThread(200000000); } if (alive()) return ""; // the last one may be on its way out
+    Result r = pmshellInitialize(); if (R_FAILED(r)) return "Boost could not be started."; NcmProgramLocation l = {}; l.program_id = kProgram; l.storageID = NcmStorageId_None; u64 p = 0; r = pmshellLaunchProgram(0, &l, &p); pmshellExit(); char b[80]; snprintf(b, sizeof b, "Boost could not be started (%04d-%04d).", 2000 + R_MODULE(r), R_DESCRIPTION(r)); if (R_FAILED(r)) note(b); return R_FAILED(r) ? b : "";
 }
 static void normal() { hw::open(); hw::normal(); hw::close(); }
 Live live() {
