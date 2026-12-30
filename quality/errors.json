@@ -671,6 +671,62 @@
    "title": "Emulators had to be found and copied by hand",
    "cause": "SwitchU knew only RetroArch and single apps",
    "rule": "Connect to TICO fetches them from the project itself, checks each file, and leaves theme, saves and settings alone; TICO is never bundled"
+  },
+  {
+   "id": "E94",
+   "version": "Beta 1",
+   "title": "An overclock can harm the console when nobody watches it",
+   "cause": "Speeds stay up when a game crashes, the battery runs low or the chip gets hot",
+   "rule": "One background part both sets the speeds and watches: normal speeds first, then the reason; never above sys-clk's limits; it only runs while Boost is on"
+  },
+  {
+   "id": "E95",
+   "version": "Beta 1",
+   "title": "Boost could stop, or be needed, without the user knowing",
+   "cause": "Only the background part knew",
+   "rule": "SwitchU explains every automatic stop once, turns Boost off, and asks before a game that needs it"
+  },
+  {
+   "id": "E96",
+   "version": "Beta 1",
+   "title": "SwitchU could only be updated by taking the card out",
+   "cause": "The updater knew only other projects",
+   "rule": "It compares every file with the newest release, checks all downloads before replacing anything, finishes what was cut short, and never sends the key anywhere but GitHub"
+  },
+  {
+   "id": "E97",
+   "version": "Beta 1",
+   "title": "The X button at the bottom of the logbook did nothing under a finger",
+   "cause": "The same touch opened the menu and closed it again",
+   "rule": "A touch that opened a menu on an own screen never lands on that menu"
+  },
+  {
+   "id": "E98",
+   "version": "Beta 1",
+   "title": "Light stuck out of the round ends in the 3dee theme",
+   "cause": "A low strip can't be as round as the shape under it",
+   "rule": "Strips of light start where the curve allows it"
+  },
+  {
+   "id": "E99",
+   "version": "Beta 1",
+   "title": "A collection could only be changed game by game",
+   "cause": "No way to its list from inside, and one layout for all tabs",
+   "rule": "The last tile inside edits it; the Collections tab has its own grid, carousel or list"
+  },
+  {
+   "id": "E100",
+   "version": "Beta 1",
+   "title": "The profile had one look",
+   "cause": "Fixed circle and hours",
+   "rule": "Points, picture shape and one link, made from the user name alone"
+  },
+  {
+   "id": "E101",
+   "version": "Beta 1",
+   "title": "An app of ours could be forgotten in a build, on Home or in an update",
+   "cause": "Names stand in several places",
+   "rule": "One test compares them all"
   }
  ]
 }

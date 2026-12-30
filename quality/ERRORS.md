@@ -119,6 +119,14 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 | E91 | 0.14.0 | The list in the logbook was small and the app closed abruptly | Rows ignored the lines of the paper | An item fills the space between two lines and leaves the next free; the book closes and fades out |
 | E92 | 0.14.0 | A picture tile had to be removed to show another file | No such choice in its menu | Replace the picture keeps place and size |
 | E93 | 0.14.0 | Emulators had to be found and copied by hand | SwitchU knew only RetroArch and single apps | Connect to TICO fetches them from the project itself, checks each file, and leaves theme, saves and settings alone; TICO is never bundled |
+| E94 | Beta 1 | An overclock can harm the console when nobody watches it | Speeds stay up when a game crashes, the battery runs low or the chip gets hot | One background part both sets the speeds and watches: normal speeds first, then the reason; never above sys-clk's limits; it only runs while Boost is on |
+| E95 | Beta 1 | Boost could stop, or be needed, without the user knowing | Only the background part knew | SwitchU explains every automatic stop once, turns Boost off, and asks before a game that needs it |
+| E96 | Beta 1 | SwitchU could only be updated by taking the card out | The updater knew only other projects | It compares every file with the newest release, checks all downloads before replacing anything, finishes what was cut short, and never sends the key anywhere but GitHub |
+| E97 | Beta 1 | The X button at the bottom of the logbook did nothing under a finger | The same touch opened the menu and closed it again | A touch that opened a menu on an own screen never lands on that menu |
+| E98 | Beta 1 | Light stuck out of the round ends in the 3dee theme | A low strip can't be as round as the shape under it | Strips of light start where the curve allows it |
+| E99 | Beta 1 | A collection could only be changed game by game | No way to its list from inside, and one layout for all tabs | The last tile inside edits it; the Collections tab has its own grid, carousel or list |
+| E100 | Beta 1 | The profile had one look | Fixed circle and hours | Points, picture shape and one link, made from the user name alone |
+| E101 | Beta 1 | An app of ours could be forgotten in a build, on Home or in an update | Names stand in several places | One test compares them all |
 
 ## Adding an error
 1. Write a test in `check.py` or `unit.cpp` that fails while the error is there.
