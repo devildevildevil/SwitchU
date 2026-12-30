@@ -21,7 +21,7 @@ jobs:
             cp -r . /tmp/src/repo
           fi
           mk=$(find /tmp/src -name Makefile | head -1)
-          [ -n "$mk" ] || { echo "::error::Upload iiSwitchU-source.zip to this repository first"; exit 1; }
+          [ -n "$mk" ] || { echo "::error::Upload SwitchU-source.zip to this repository first"; exit 1; }
           mv "$(dirname "$mk")" /tmp/app
       - id: patch
         shell: bash
@@ -64,23 +64,23 @@ jobs:
             cp -r . /tmp/src/repo
           fi
           mk=$(find /tmp/src -name Makefile | head -1)
-          [ -n "$mk" ] || { echo "::error::Upload iiSwitchU-source.zip to this repository first"; exit 1; }
+          [ -n "$mk" ] || { echo "::error::Upload SwitchU-source.zip to this repository first"; exit 1; }
           mv "$(dirname "$mk")" /tmp/app
       - name: Build
         shell: bash
         run: |
           set -o pipefail
           make -C /tmp/app -j"$(nproc)" 2>&1 | tee build.log || { grep -n -A3 -iE 'error|undefined' build.log | head -60 > short.log; { echo 'Copy this and send it to Claude:'; echo '```'; cat short.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; exit 1; }
-          mkdir -p sd/switch/iiswitchu
-          cp /tmp/app/iiswitchu.nro sd/switch/iiswitchu/
-          mkdir debug && cp /tmp/app/iiswitchu.elf debug/
+          mkdir -p sd/switch/switchu
+          cp /tmp/app/switchu.nro sd/switch/switchu/
+          mkdir debug && cp /tmp/app/switchu.elf debug/
       - name: Build the tools
         shell: bash
         run: |
           set -o pipefail
-          for a in ce updates flipnote; do
+          for a in cheatchu updates flipnotchu; do n=$a; [ $a = updates ] && n=switchu-updates
             make -C /tmp/app APP=$a -j"$(nproc)" 2>&1 | tee build.log || { grep -n -A3 -iE 'error|undefined' build.log | head -60 >> "$GITHUB_STEP_SUMMARY"; exit 1; }
-            mkdir -p sd/switch/iiswitchu-$a; cp /tmp/app/iiswitchu-$a.nro sd/switch/iiswitchu-$a/; cp /tmp/app/iiswitchu-$a.elf debug/
+            mkdir -p sd/switch/$n; cp /tmp/app/$n.nro sd/switch/$n/; cp /tmp/app/$n.elf debug/
           done
       - uses: actions/download-artifact@v4
         with: { name: system-part, path: system-part }
@@ -91,7 +91,7 @@ jobs:
           make -C /tmp/app HOME_MENU=1 -j"$(nproc)" 2>&1 | tee build.log || { grep -n -A3 -iE 'error|undefined' build.log | head -60 >> "$GITHUB_STEP_SUMMARY"; exit 1; }
           build_romfs /tmp/app/romfs romfs.bin
           m=sd/ulaunch/bin/uMenu; mkdir -p up "$m"
-          cp /tmp/app/iiswitchu-home.elf debug/
+          cp /tmp/app/switchu-home.elf debug/
           curl -fsSL -o ul.zip https://github.com/XorTroll/uLaunch/releases/download/1.2.6/uLaunch.zip
           echo "f17a3bbf2736611361cd957b2a94e8968d4035183dc7b0b57f6d5ee68fd5fb22  ul.zip" | sha256sum -c
           command -v unzip >/dev/null || (apt-get update && apt-get install -y unzip)
@@ -99,11 +99,11 @@ jobs:
           unzip -q ul.zip -d up
           cp -r up/ulaunch/bin/uLoader sd/ulaunch/bin/
           cp -r system-part/uSystem sd/ulaunch/bin/
-          cp /tmp/app/iiswitchu-home.nso "$m/main"; cp /tmp/app/iiswitchu-home.npdm "$m/main.npdm"; mv romfs.bin "$m/romfs.bin"
-          grep -o '[0-9.]*$' <(grep '^APP_VERSION' /tmp/app/Makefile) > "$m/iiswitchu"
-          (cd sd && zip -qr ../debug/iiSwitchU-sd-card.zip .)
+          cp /tmp/app/switchu-home.nso "$m/main"; cp /tmp/app/switchu-home.npdm "$m/main.npdm"; mv romfs.bin "$m/romfs.bin"
+          grep -o '[0-9.]*$' <(grep '^APP_VERSION' /tmp/app/Makefile) > "$m/switchu"
+          (cd sd && zip -qr ../debug/SwitchU-sd-card.zip .)
       - uses: actions/upload-artifact@v4
-        with: { name: iiswitchu-switch, path: sd, if-no-files-found: error }
+        with: { name: switchu-switch, path: sd, if-no-files-found: error }
       - uses: actions/upload-artifact@v4
         with: { name: debug, path: debug }
   publish:
@@ -115,5 +115,7 @@ jobs:
       - name: Keep the newest build under Releases
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
         run: |
-          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Newest build" --notes "Copy iiswitchu.nro to /switch/iiswitchu on the SD card."
-          gh release upload latest out/iiswitchu-switch/switch/iiswitchu/iiswitchu.nro out/debug/iiswitchu.elf out/debug/iiswitchu-home.elf out/debug/iiswitchu-ce.elf out/debug/iiswitchu-updates.elf out/debug/iiswitchu-flipnote.elf out/debug/iiSwitchU-sd-card.zip --clobber
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Newest build" --notes "Copy switchu.nro to /switch/switchu on the SD card."
+          gh release upload latest out/switchu-switch/switch/switchu/switchu.nro out/debug/switchu.elf out/debug/switchu-home.elf out/debug/cheatchu.elf out/debug/switchu-updates.elf out/debug/flipnotchu.elf out/debug/SwitchU-sd-card.zip --clobber
+          gh release edit latest --title "Newest build" --notes "Copy the contents of SwitchU-sd-card.zip to the SD card."
+          for a in $(gh release view latest --json assets --jq '.assets[].name'); do case "$a" in ii[sS]w*) gh release delete-asset latest "$a" --yes;; esac; done # files of versions with the old name
