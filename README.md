@@ -1,15 +1,17 @@
 # SwitchU
-The front end of a Nintendo Switch running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Version 0.14.0.** Its five apps are Cheatchu (cheats), Flipnotchu (drawing), Activity Logbook, Connect to TICO (emulators) and Updates.
+The front end of a Nintendo Switch running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Version: Beta 1.** Its six apps are Boostchu (overclock), Cheatchu (cheats), Flipnotchu (drawing), Activity Logbook, tico-nect (emulators) and SwitchU Updater.
 
 | Works with | |
 |---|---|
-| Console | Nintendo Switch 1, not overclocked |
+| Console | Nintendo Switch 1 |
 | Firmware | 23.0.1 |
 | Atmosphère | 1.12.2, from the CNX pack 23.5.0-2, with emuMMC |
 
 A personal project modeled on iiSU, the Android launcher. It has no connection to iiSU, contains none of its code, and does not include its artwork. No games, emulators, keys or firmware are included.
 
 ## Install
+**The published files and their step-by-step guide are on the branch `main`** (`docs/COMO INSTALAR.md` here). The steps below also cover the optional start-up pictures, which are not part of the published files.
+
 The whole way, from an empty SD card to the finished console. **To update from an older version, go straight to step 5.**
 
 Everything of SwitchU is in **`SwitchU-install-kit-1.zip`** and **`SwitchU-install-kit-2.zip`**, kept on the PC. Extract both **into the same folder**. Nothing in these steps needs internet. Allow about an hour for a new card (most of it is waiting for copies), or ten minutes for an update.
@@ -142,7 +144,7 @@ Then send `/config/switchu/log.txt`, `log-previous.txt` and, if it exists, `log-
 ### Users
 Touch the name at the top left, or go up from the top row and press **A**. Everything happens on SwitchU's own screens:
 - switch user, change the name (up to 10 characters) or the picture, add a user, remove one;
-- **My profile** (also in System) shows your picture, all hours together and a short text about you (**X** changes it), with your games by hours beside them. **A** on a game opens its page in the Activity Logbook;
+- **My profile** (also in System) shows your picture, your experience points (one for every minute played) and a short text about you (**X** changes it). **Y** also changes the shape of the picture and adds one social network: choose it, type your user name, and the link is made for you, with your games by hours beside them. **A** on a game opens its page in the Activity Logbook;
 - pictures come from ready-made shapes, your games, `/config/switchu/pictures`, or a GIF from Flipnotchu.
 
 Removing a user asks twice, and its saves can't be opened afterwards. The one playing can't be removed. Friends, online status and linking a Nintendo account need Nintendo's servers and stay in Nintendo's own menu.
@@ -167,6 +169,21 @@ Cheats for the game that is open. Start a game, load your save, press **HOME**, 
 - **Y**, *Make one yourself*, works without internet. Money, items, points: type the number, let it change, type the new one. Health, energy, time: say whether it went up or down (needs up to 1.8 GB on the SD card for a short time).
 - Cheats are saved in Atmosphere's own format in `/atmosphere/contents/<title id>/cheats`.
 
+## Boostchu
+Overclock on and off. **System > Boostchu**, or the *Boost* tile on Home, where **A** changes the mode.
+| Mode | On the dock | Handheld |
+|---|---|---|
+| Off | Nintendo's speeds | Nintendo's speeds |
+| Boost | 1785 / 921 / 1600 MHz | 1581 / 460 / 1600 MHz (614 for graphics on newer models), 1785 / 768 / 1600 while charging |
+| Battery saver | 816 / 384 / 1331 MHz | 816 / 230 / 1065 MHz |
+
+- A small background part in `/atmosphere/contents/00FF0000B0057C10` sets the speeds, only while a game or emulator is open. With Boost off it isn't running at all, and after a restart it is off unless you choose *After a restart*.
+- **It stops by itself** when the chip is at 78 °C for five seconds or at 84 °C once, the battery is at 15% or the console reports too little power, a game or app crashes, the speed isn't accepted five times, or the temperature or the SD card can't be read. The normal speeds come back first; then SwitchU explains why, as soon as you are on Home.
+- **Games:** each one can always, or never, use Boost (**X** on a game > *Boost*, or *Games* in Boostchu). Those that need it carry a bolt, and SwitchU asks before they open. How steady a game runs with Boost is a rough guide from what people report.
+- TICO's GameCube and Wii emulator raises the speed by itself; *watched by Boost* then only looks after the console.
+- sys-clk also sets speeds, so Boostchu asks to turn it off. The way speeds are set follows sys-clk, by the RetroNX team ("beer-ware" license).
+- Every overclock is at your own risk.
+
 ## Hekate pictures
 `python3 tools/make_boot_art.py <folder>` draws the menu icons, the background and the boot screens in SwitchU's look. They go to `/bootloader/res`; the install kit has them ready.
 Two more pictures of the pack are hidden inside `/atmosphere/package3`. `python3 tools/boot_pictures.py <package3> <new package3>` replaces only those two, keeps every size as it was, and unpacks the result the way the console's kernel does.
@@ -178,10 +195,10 @@ A spiral notebook about what you play, in the spirit of the Nintendo 3DS's Activ
 - **X** sets the numbers of one item to zero, after two questions. SwitchU then counts from zero everywhere. Nintendo's system offers no way to change its own log, so the total on Nintendo's profile page stays as it was. To undo a reset, delete its line in `/config/switchu/activity-reset.txt`.
 - Switch games come from the console's own log, so their past is there from the start. Emulated games and apps are counted from version 0.13.0 on; hours from before stay in the total, without days in the diagram.
 
-- **+** changes the colors of the cover, the pages and the accent. **B** closes the book.
+- **+** changes the colors of the cover, the pages, the accent and the two bookmarks. **B** closes the book.
 
-## Connect to TICO
-[TICO](https://github.com/ticohq/tico) is a separate emulation launcher by ticohq. Its emulators can start games right from SwitchU. **System > Connect to TICO** (also a step of the setup guide) downloads them from the project's own GitHub pages; nothing of TICO is inside this kit.
+## tico-nect
+[TICO](https://github.com/ticohq/tico) is a separate emulation launcher by ticohq. Its emulators can start games right from SwitchU. **System > tico-nect** (also a step of the setup guide) downloads them from the project's own GitHub pages; nothing of TICO is inside this kit.
 1. Choose your consoles. Those you have games for are already selected.
 2. **Download and install.** Each emulator is 10 to 60 MB and is checked before it is put in `/tico/modules`.
 3. Play. A console without a RetroArch core uses the new emulator by itself; for the others, press **X** on a game > *Choose emulator*.
@@ -200,9 +217,11 @@ A spiral notebook about what you play, in the spirit of the Nintendo 3DS's Activ
 - Leaving a game through the emulator's own menu opens TICO, if it is installed. **HOME** always comes back to SwitchU.
 - *Your emulators* updates or removes them.
 
-## SwitchU Updates
-**System > Updates** compares the homebrew on the card with the newest release on each project's own GitHub page, checks the download, and installs it. Your settings and switched-off modules stay as they are. *Put the previous version back* undoes an update. When a project has a new owner it asks first.
-Atmosphere itself is only shown: its files are in use while the console runs, so the app that manages your pack (CNX Updater or AIO Switch Updater) is opened for it. SwitchU itself is updated from the PC.
+## SwitchU Updater
+**SwitchU and its apps** come from the releases of this project. Its page is private, so the console needs a key once: a fine-grained token for this repository only, with *Contents: Read-only*. *Connect with a PC or phone* shows an address with the steps; the key is kept in `/config/switchu/updates/github.txt` and is only ever sent to GitHub. Every file on the card is compared with the newest release, only what differs is downloaded, and nothing is replaced before everything has arrived and was checked. *Put the previous version back* undoes it, and an update that was cut short is finished at the next start.
+
+For other homebrew it compares the homebrew on the card with the newest release on each project's own GitHub page, checks the download, and installs it. Your settings and switched-off modules stay as they are. *Put the previous version back* undoes an update. When a project has a new owner it asks first.
+Atmosphere itself is only shown: its files are in use while the console runs, so the app that manages your pack (CNX Updater or AIO Switch Updater) is opened for it.
 
 ## Controllers
 DualSense, DualShock 4 and Xbox One/Elite 2 controllers work over Bluetooth through [MissionControl](https://github.com/ndeadly/MissionControl). **System > Controllers** shows whether it is on and how to pair.
@@ -237,7 +256,7 @@ Pages of 7 x 3 spaces, empty until you fill them.
 - Starting a game fades the screen to the theme's color, like the console does. Going to Home shrinks the game into its tile; going back fades into the game's last picture.
 - **Tabs:** Home, Switch, Homebrew (emulated consoles first, then apps), Collections, Achievements, System.
 - In the **Switch** tab, games come first from A to Z, then homemade titles. If one is in the wrong part: **X** > *Sorted as*.
-- The last tile in **Collections** makes a new one and lets you fill it.
+- The last tile in **Collections** makes a new one and lets you fill it. Inside a collection, the last tile edits its games. **Right stick** changes the layout of this tab only: grid, carousel or list.
 - Recently played shows Switch and emulated games only.
 - A **collection** with more than one game shows their covers one after the other, in random order: each drifts a little and fades into the next. *Resize and adjust* can remove the background behind its name.
 - **Pictures** on tiles can be .jpg, .png or .gif; a GIF moves. Your own go in `/config/switchu/pictures`.
@@ -340,7 +359,7 @@ Send `/config/switchu/log.txt` (and `log-previous.txt`). They show each start st
 | `source/clip.cpp` | Sound clips |
 | `source/platform_pc.cpp` | PC stand-in |
 | `source/kit.hpp` | The shared look of the five apps |
-| `apps/cheatchu`, `apps/updates`, `apps/flipnotchu`, `apps/logbook`, `apps/tico` | Cheatchu, Updates, Flipnotchu, Activity Logbook and Connect to TICO (`make APP=cheatchu` and so on) |
+| `apps/cheatchu`, `apps/updates`, `apps/flipnotchu`, `apps/logbook`, `apps/tico` | Cheatchu, Updates, Flipnotchu, Activity Logbook and tico-nect (`make APP=cheatchu` and so on) |
 
 ## Build it again
 Uploading `SwitchU-source.zip` to the private GitHub repository starts the build by itself (`.github/workflows/make-nro.yml`); the result is `SwitchU-sd-card.zip` under Releases. With devkitPro installed, `make` works too. `tools/make_kit.py` puts the install kit together, and `tools/make_guide.py` turns this file into the offline guide.

@@ -61,7 +61,7 @@ def _():
     g = '/0100D0000000A000/'; a = tree(n + 'sys' + g + 'AAAA000000000000AAAA000000000001'); e = tree(n + 'emuRAW1' + g + 'BBBB000000000000BBBB000000000001'); need(a and a == e, "Ana's save did not arrive intact")
 @test('E04')
 def _():
-    b = Box(); r = sp.run([build('saves', [Q + '/saves_test.cpp', *[f'{R}/source/{f}.cpp' for f in ('saves', 'library', 'activity', 'platform_pc', 'pack', 'unzip', 'tico', 'net')]], ['-O1', '-Wno-unused-result'])], env=dict(os.environ, SWU_RES=R + '/romfs', SWU_SD=b.sd, SWU_SAVE=b.cf, SWU_NANDS=b.sd + '/demo_nands'), capture_output=True, text=True, timeout=120); need(r.returncode == 0 and 'all passed' in r.stdout, ' '.join(l for l in r.stdout.splitlines() if 'FAIL' in l)[:300])
+    b = Box(); r = sp.run([build('saves', [Q + '/saves_test.cpp', *[f'{R}/source/{f}.cpp' for f in ('saves', 'library', 'activity', 'platform_pc', 'pack', 'unzip', 'tico', 'net', 'home_menu')]], ['-O1', '-Wno-unused-result'])], env=dict(os.environ, SWU_RES=R + '/romfs', SWU_SD=b.sd, SWU_SAVE=b.cf, SWU_NANDS=b.sd + '/demo_nands'), capture_output=True, text=True, timeout=120); need(r.returncode == 0 and 'all passed' in r.stdout, ' '.join(l for l in r.stdout.splitlines() if 'FAIL' in l)[:300])
 @test('E05')
 def _():
     s = open(R + '/source/platform_switch.cpp').read(); need(re.search(r'int outputWidth\(\) \{ return appletGetOperationMode\(\) == AppletOperationMode_Console \? 1920 : 1280; \}', s), 'the handheld resolution changed')
@@ -137,7 +137,7 @@ def _():  # the tests themselves must look at a complete screen
 
 @test('E25')
 def _():
-    b = Box(); b.run('r,wait:60,right,a,wait:60'); s = open(b.cf + '/log.txt').read(); need(all(x in s for x in ('SwitchU 0.', 'services ready', 'screen ready', 'interface ready', 'scan done', 'opened a' if 'opened a' in s else 'could not open', 'closed normally')), 'the log misses a step'); need(not re.search('iikey|Ana|Player|Meridian|/roms/', s), 'the log holds private details'); b.run('wait:5'); need(os.path.exists(b.cf + '/log-previous.txt'), 'the previous log was not kept')
+    b = Box(); b.run('r,wait:60,right,a,wait:60'); s = open(b.cf + '/log.txt').read(); need(all(x in s for x in ('SwitchU Beta', 'services ready', 'screen ready', 'interface ready', 'scan done', 'opened a' if 'opened a' in s else 'could not open', 'closed normally')), 'the log misses a step'); need(not re.search('iikey|Ana|Player|Meridian|/roms/', s), 'the log holds private details'); b.run('wait:5'); need(os.path.exists(b.cf + '/log-previous.txt'), 'the previous log was not kept')
 
 @test('E26')
 def _():
@@ -267,8 +267,8 @@ def _():
     import importlib; sys.path.insert(0, Q); U = importlib.import_module('updates'); U.put(b.sd, {'/switch/flipnotchu/flipnotchu.nro': U.nro('0.1.0')}); b.run('wait:20'); c = open(b.cf + '/switchu.cfg').read(); open(b.cf + '/switchu.cfg', 'w').write('recent=1899999999\th:/switch/flipnotchu/flipnotchu.nro\n' + c); b.run('wait:60,shot:p.png'); open(b.cf + '/switchu.cfg', 'w').write(c); b.run('wait:60,shot:q.png'); need(diff(b.pic('p').crop((60, 100, 560, 440)), b.pic('q').crop((60, 100, 560, 440))) < 1, 'Flipnotchu took the recently played tile')
 @test('E52')
 def _():
-    t = open(R + '/README.md').read(); need(t.index('## Install') < 2500, 'the installation is not at the top of the README'); need(all(x in t for x in ('Format the card', 'package3', 'L and R', 'needs internet', 'Hekate', 'Create emuMMC', 'BOOT0', 'CNX pack', 'Turn on and restart', 'Before you format')), 'a step is missing from the installation'); v = re.search(r'APP_VERSION\s*:=\s*(\S+)', open(R + '/Makefile').read())[1]
-    for f in ('README.md', 'source/main.cpp', 'dist/SwitchU/README.txt'): need(v in open(f'{R}/{f}').read(), f'{f} does not name version {v}')
+    t = open(R + '/README.md').read(); need(t.index('## Install') < 2500, 'the installation is not at the top of the README'); need(all(x in t for x in ('Format the card', 'package3', 'L and R', 'needs internet', 'Hekate', 'Create emuMMC', 'BOOT0', 'CNX pack', 'Turn on and restart', 'Before you format')), 'a step is missing from the installation'); v = re.search(r'SWU_VERSION "(.+?)"', open(R + '/source/version.hpp').read())[1]; need(v.lower().replace(' ', '.') in open(R + '/Makefile').read(), 'the Makefile has another version'); need('SWU_VERSION' in open(R + '/source/main.cpp').read(), 'SwitchU does not show its version'); d = open(R + '/docs/COMO INSTALAR.md').read(); need(all(x in d for x in (v, 'Download ZIP', 'switchu-updates.nro', 'Read-only', 'Turn on and restart', 'exefs.nsp')), 'a step is missing from the published guide')
+    for f in ('README.md', 'dist/SwitchU/README.txt', 'docs/README.md'): need(v in open(f'{R}/{f}').read(), f'{f} does not name version {v}')
     o = T + '/guide.html'; r = sp.run([sys.executable, R + '/tools/make_guide.py', o], capture_output=True, text=True); need(r.returncode == 0, r.stderr[-300:]); h = open(o).read(); need(v in h and 'Install' in h and not re.search(r'(src|href)="https?://[^"]+\.(css|js|png|woff2?)', h) and '@import' not in h, 'the guide needs internet')
 @test('E53')
 def _():
@@ -326,7 +326,7 @@ def _():  # the names of earlier versions: everything moves over, and nothing in
         ds[:] = [x for x in ds if x not in ('build-pc', '__pycache__', 'third_party', 'demo_save', 'out')]
         for f in fs:
             need(old not in f.lower(), 'old name in a file name: ' + f)
-            if f.endswith(('.cpp', '.hpp', '.inl', '.py', '.md', '.json', '.yml', '.txt', '.cfg', '.patch')) or f == 'Makefile': t = open(f'{d}/{f}', encoding='utf-8', errors='ignore').read().lower(); need(old not in t or f == 'library.cpp', 'old name in ' + f)
+            if f.endswith(('.cpp', '.hpp', '.inl', '.py', '.md', '.json', '.yml', '.txt', '.cfg', '.patch')) or f == 'Makefile': t = open(f'{d}/{f}', encoding='utf-8', errors='ignore').read().lower(); need(old not in t or f in ('library.cpp', 'receive.cpp', 'self.cpp', 'updates.cpp', 'COMO INSTALAR.md') or d.endswith('/docs'), 'old name in ' + f) # the page on GitHub keeps its name
 @test('E61')
 def _():
     b = Box(); f = T + '/face.jpg'; b.run('up,wait:10,a,wait:10,down,down,down,wait:5,a,wait:60,right,a,wait:60,shot:a.png', SWU_FACE=f); im = Image.open(f); need(im.size == (256, 256) and not im.info.get('progressive') and os.path.getsize(f) < 128 * 1024, 'the picture would be refused by the console'); need('a user was changed' in open(b.cf + '/log.txt').read(), 'nothing was changed')
@@ -516,7 +516,8 @@ def _():
     b.run('wait:60'); state(phase=0, why=1, seq=3, soc=81); b.run('wait:300,shot:n.png', asan(), SWU_ASHOME='3'); w = open(d + 'wants.txt').read(); need('mode=0' in w and open(d + 'told.txt').read().strip() == '3', 'the user was not told why it stopped, or it stayed on'); b.run('wait:300,shot:o.png', SWU_ASHOME='3'); need(diff(b.pic('n'), b.pic('o')) > 5, 'told twice')
     state(phase=2, seq=3); b.run('wait:300,shot:p.png', SWU_ASHOME='3', SWU_BOOSTDEAD='1'); s = open(d + 'state.txt').read(); need('why=8' in s and 'phase=0' in s, 'an unexpected restart was not noticed'); need(all(t in open(R + '/source/boost_core.hpp').read() for t in ('too hot', 'battery', 'crash')), 'reasons')
     need('boost::leaving(); plat::power(false)' in open(R + '/source/main.cpp').read(), 'a normal power off would look like a freeze')
-    g = Box('bg=0\ncarousel=0\n'); dg = boosted(g); os.makedirs(g.sd + '/roms/gc', exist_ok=True); open(g.sd + '/roms/gc/Test Ride.iso', 'w').write('x'); g.run('wait:60,minus,wait:60,shot:q.png,a,wait:60,shot:r.png,down,down,down,a,wait:60', asan(), SWU_TYPE='test ride', SWU_ASHOME='3'); need(os.path.exists(dg + 'games.txt') and open(dg + 'games.txt').read().startswith('0\t'), 'no question before a game that needs Boost')
+    r = b.sd + '/atmosphere/contents/00FF0000636C6BFF/flags/boot2.flag'; os.makedirs(os.path.dirname(r)); open(r, 'w'); b.run('wait:60,down,a,wait:20,shot:s.png,b,b', x); need(os.path.exists(r) and 'mode=0' in open(d + 'wants.txt').read(), 'two programs set the speed'); b.run('wait:60,down,a,wait:10,down,a,wait:60,b', x); need(not os.path.exists(r) and 'mode=1' in open(d + 'wants.txt').read(), 'sys-clk was not turned off')
+    g = Box('bg=0\ncarousel=0\nemu=gc\t/switch/clocktune.nro\n'); dg = boosted(g); os.makedirs(g.sd + '/roms/gc', exist_ok=True); open(g.sd + '/roms/gc/Test Ride.iso', 'w').write('x'); g.run('wait:60,minus,wait:60,shot:q.png,a,wait:60,shot:r.png,down,down,down,a,wait:60', asan(), SWU_TYPE='test ride', SWU_ASHOME='3'); need(os.path.exists(dg + 'games.txt') and open(dg + 'games.txt').read().startswith('0\t'), 'no question before a game that needs Boost')
 @test('E96')
 def _():
     import release; x = tool('updates', '-O1', '-g', '-fsanitize=address,undefined'); new = lambda n: (b'new ' + n.encode()) * 5000; F = {'/switch/switchu/switchu.nro': new('app'), '/switch/boostchu/boostchu.nro': new('boost'), '/switch/switchu-updates/switchu-updates.nro': new('updater'), '/ulaunch/bin/uMenu/main': new('menu'), '/ulaunch/bin/uMenu/romfs.bin': new('pictures'), '/ulaunch/bin/uSystem/exefs.nsp': b'the same', '/atmosphere/contents/00FF0000B0057C10/exefs.nsp': new('part')}

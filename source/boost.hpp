@@ -4,7 +4,7 @@
 #include "library.hpp"
 namespace boost {
 extern const char* kApp; extern const char* kPart; // the app Boostchu, and the background part
-bool installed();
+bool installed(); bool rival(); std::string stopRival(); // sys-clk also sets speeds: only one of the two may run
 Config config();
 std::string turn(Mode m);                       // Off, Fast or Saver, for everything. "" or a message
 bool keeps(); std::string keep(bool on);        // still on after a restart

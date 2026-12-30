@@ -322,7 +322,7 @@ std::vector<Emu> emulatorsFor(const SystemDef& s, const Library& l) {
         if (exists(plat::sd() + path)) v.push_back({"RetroArch: " + n, path});
     }
     for (auto& m : tico::modules()) for (auto& k : m.systems) if (k.sys == s.id) { v.push_back({m.name + " (TICO)", m.nro}); break; }
-    size_t top = v.size(); for (auto& h : l.homebrew) { std::string w = lower(h.name); w = w.substr(0, w.find(' ')); Emu e{h.name, h.path}; if (w.size() > 3 && c.find(w) != std::string::npos) v.insert(v.begin() + top++, e); else v.push_back(e); } // standalone emulators are ordinary homebrew; the ones made for this console come first
+    size_t top = v.size(); for (auto& h : l.homebrew) { if (homeTool(h.path) || h.path == "/switch/flipnotchu/flipnotchu.nro") continue; std::string w = lower(h.name); w = w.substr(0, w.find(' ')); Emu e{h.name, h.path}; if (w.size() > 3 && c.find(w) != std::string::npos) v.insert(v.begin() + top++, e); else v.push_back(e); } // standalone emulators are ordinary homebrew; the ones made for this console come first
     return v;
 }
 

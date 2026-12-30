@@ -12,6 +12,7 @@ namespace boost {
 const char* kApp = "/switch/boostchu/boostchu.nro"; const char* kPart = "/atmosphere/contents/00FF0000B0057C10";
 static std::string dir() { return plat::sd() + "/config/switchu/boost"; }
 static bool text(const std::string& f, std::string& o) { std::vector<uint8_t> b; if (!readFile(f, b)) return false; o.assign(b.begin(), b.end()); return true; }
+static const char* kOther = "/atmosphere/contents/00FF0000636C6BFF/flags/boot2.flag"; bool rival() { return exists(plat::sd() + kOther); }
 bool installed() { return exists(plat::sd() + kPart + "/exefs.nsp"); }
 Config config() { Config c; std::string s; if (text(dir() + "/wants.txt", s)) parse(s.c_str(), c); return c; }
 static bool save(const Config& c) { char b[256]; print(c, b, sizeof b); makeDirs(dir()); std::vector<uint8_t> v(b, b + strlen(b)); return writeFile(dir() + "/wants.txt", v); } // written in place: the background part reads it again within a second
@@ -20,6 +21,7 @@ State state() { State s; std::string t; if (text(dir() + "/state.txt", t)) parse
 static int reports() { int n = 0; for (auto d : {"/atmosphere/crash_reports", "/atmosphere/fatal_errors"}) if (exists(plat::sd() + d)) for (auto& i : listDir(plat::sd() + d)) n += !i.dir; return n; }
 #ifdef __SWITCH__
 bool alive() { if (R_FAILED(pmdmntInitialize())) return false; u64 p = 0; bool ok = R_SUCCEEDED(pmdmntGetProcessId(&p, kProgram)) && p; pmdmntExit(); return ok; }
+std::string stopRival() { remove((plat::sd() + kOther).c_str()); if (R_SUCCEEDED(pmshellInitialize())) { pmshellTerminateProgram(0x00FF0000636C6BFFULL); pmshellExit(); } return rival() ? "sys-clk could not be turned off." : ""; }
 static std::string begin() {
     for (int i = 0; i < 15 && alive(); i++) { int p = state().phase; if (p == Idle || p == Running) return ""; svcSleepThread(200000000); } if (alive()) return ""; // the last one may be on its way out Result r = pmshellInitialize(); if (R_FAILED(r)) return "Boost could not be started."; NcmProgramLocation l = {}; l.program_id = kProgram; l.storageID = NcmStorageId_None; u64 p = 0; r = pmshellLaunchProgram(0, &l, &p); pmshellExit(); char b[80]; snprintf(b, sizeof b, "Boost could not be started (%04d-%04d).", 2000 + R_MODULE(r), R_DESCRIPTION(r)); if (R_FAILED(r)) note(b); return R_FAILED(r) ? b : "";
 }
@@ -29,6 +31,7 @@ Live live() {
 }
 #else // the PC preview pretends: the file says "running" as the background part would
 bool alive() { return !getenv("SWU_BOOSTDEAD") && state().phase != Stopped; }
+std::string stopRival() { remove((plat::sd() + kOther).c_str()); return rival() ? "sys-clk could not be turned off." : ""; }
 static std::string begin() { State s = state(); s.phase = Running; s.why = None; s.newer = 0; s.reports = reports(); put(s); return ""; }
 static void normal() {}
 Live live() {
@@ -39,7 +42,7 @@ static bool flag(bool on) { std::string f = plat::sd() + kPart + "/flags"; if (!
 bool keeps() { return config().keep; }
 std::string keep(bool on) { Config c = config(); c.keep = on; if (!save(c) || !flag(on && c.mode != Off)) return "The change could not be saved."; return ""; }
 std::string turn(Mode m) {
-    if (!installed()) return "Boost's background part is not on the SD card. Install SwitchU again, or update it."; Config c = config(); c.mode = m; c.now = -1; c.tid = 0; if (m != Off) c.serial++; if (!save(c)) return "The change could not be saved."; flag(c.keep && m != Off); note(std::string("Boost: ") + name(m));
+    if (!installed()) return "Boost's background part is not on the SD card. Install SwitchU again, or update it."; if (m != Off && rival()) return "sys-clk is on as well, and two programs would fight over the speed. Open Boostchu to turn sys-clk off."; Config c = config(); c.mode = m; c.now = -1; c.tid = 0; if (m != Off) c.serial++; if (!save(c)) return "The change could not be saved."; flag(c.keep && m != Off); note(std::string("Boost: ") + name(m));
     if (m == Off) {
 #ifndef __SWITCH__
         State s = state(); s.phase = Stopped; s.mode = Off; put(s);
@@ -51,7 +54,7 @@ static std::map<std::string, int>& chosen() { static std::map<std::string, int> 
 int choice(const std::string& id) { auto& m = chosen(); auto i = m.find(id); return i == m.end() ? -1 : i->second; }
 void choose(const std::string& id, int mode) { auto& m = chosen(); if (mode < 0) m.erase(id); else m[id] = mode; std::string s; for (auto& i : m) s += std::to_string(i.second) + "\t" + i.first + "\n"; makeDirs(dir()); writeSafe(dir() + "/games.txt", s); }
 void prepare(const Entry& e, uint64_t tid, int once) {
-    if (!installed()) return; Config c = config(); int own = once >= 0 ? once : choice(e.id); if (own < 0 && c.mode == Off && c.now < 0) return; c.now = own; c.tid = own < 0 ? 0 : tid; if (own > Off) c.serial++; save(c); if (own > Off || c.mode != Off) begin();
+    if (!installed() || rival()) return; Config c = config(); int own = once >= 0 ? once : choice(e.id); if (own < 0 && c.mode == Off && c.now < 0) return; c.now = own; c.tid = own < 0 ? 0 : tid; if (own > Off) c.serial++; save(c); if (own > Off || c.mode != Off) begin();
 }
 void settle() {
     if (!installed()) return; State s = state(); if (s.phase == Stopped || alive()) return; Why w = leftover(s, reports()); s.phase = Stopped; s.why = w; if (w) { s.seq++; note(std::string("Boost: ") + title(w)); normal(); } put(s); Config c = config(); if (w || !c.keep) { c.mode = Off; c.now = -1; c.tid = 0; save(c); flag(false); } // its last note was never finished
