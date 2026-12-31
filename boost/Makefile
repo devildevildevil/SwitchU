@@ -18,6 +18,7 @@ export TOPDIR := $(CURDIR)
 export VPATH := $(CURDIR)
 export DEPSDIR := $(CURDIR)/$(BUILD)
 export LD := $(CXX)
+export OFILES := main.o
 export APP_JSON := $(CURDIR)/boostchu.json
 .PHONY: all
 all:
