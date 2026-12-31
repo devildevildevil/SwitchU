@@ -130,3 +130,10 @@ jobs:
           gh release view "$tag" >/dev/null 2>&1 && gh release delete "$tag" --yes --cleanup-tag
           gh release create "$tag" --draft --prerelease --target "$GITHUB_SHA" --title "SwitchU $name" --notes-file tools/release_note.txt out/*
           gh release edit "$tag" --draft=false --prerelease
+      - uses: actions/download-artifact@v4
+        with: { name: debug, path: debug }
+      - name: Keep what is needed to read a crash log, on a branch of its own
+        run: |
+          rm -f debug/*.zip; mkdir /tmp/d; tar -cJf /tmp/d/debug.tar.xz debug; cp out/update.json /tmp/d/; cd /tmp/d
+          git init -q -b debug; git add -A; git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "For $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" debug
