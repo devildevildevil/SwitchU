@@ -42,6 +42,6 @@ The project's source is on the branch `source`.
 ## Credits
 - The part behind the HOME Menu is [uLaunch](https://github.com/XorTroll/uLaunch) 1.2.6 by XorTroll (GPL-2.0), built with a patch that is on the branch `source`.
 - Boostchu follows the way [sys-clk](https://github.com/retronx-team/sys-clk) by the RetroNX team sets speeds ("beer-ware").
-- Emulators come from [TICO](https://github.com/ticohq/tico) by ticohq, cheats from [switch-cheats-db](https://github.com/HamletDuFromage/switch-cheats-db).
+- Emulators come from [TICO](https://github.com/ticohq/tico) by danfromtico, cheats from [switch-cheats-db](https://github.com/HamletDuFromage/switch-cheats-db).
 
-A personal project modeled on iiSU. It has no connection to iiSU, and includes no games, emulators, keys or firmware.
+A personal project inspired on iiSU visuals. It has no connection to iiSU, and includes no games, emulators, keys or firmware.
