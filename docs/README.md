@@ -1,5 +1,5 @@
 # SwitchU
-A front end for a Nintendo Switch 1 running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Beta 1.**
+A front end for a Nintendo Switch 1 running Atmosphère inspired by iisu: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Beta 1.1.**
 
 Step-by-step installation, in Portuguese: **[COMO INSTALAR.md](COMO%20INSTALAR.md)**
 
@@ -25,8 +25,9 @@ The project's source is on the branch `source`.
 | **Cheatchu** | Cheats for the open game, offline only |
 | **Flipnotchu** | Drawing and animation |
 | **Activity Logbook** | What you played, when and for how long |
-| **tico-nect** | Downloads TICO's emulators from their own page and connects them |
+| **tico-nect** | Downloads TICO's emulators from their own page and connects them for easy access |
 | **SwitchU Updater** | Updates SwitchU, its apps and your other homebrew over the internet |
+| **Achievements and RetroAchievements ready** | connect your account and track your own progress |
 
 ## Boostchu
 - **Off, Boost, Battery saver.** Boost never goes above 1785 MHz for the processor and 921 MHz for graphics, and less in handheld.
@@ -36,11 +37,11 @@ The project's source is on the branch `source`.
 - Every overclock is at your own risk.
 
 ## Updating
-**System > SwitchU Updater > SwitchU and its apps.** This page is private, so the console needs a key once: a fine-grained token for this repository only, with *Contents: Read-only*. The app shows how. Every file is compared and checked, only what changed is downloaded, and *Put the previous version back* undoes it.
+**System > SwitchU Updater > SwitchU and its apps.** Every file is compared and checked, only what changed is downloaded, and *Put the previous version back* undoes it.
 
 ## Credits
 - The part behind the HOME Menu is [uLaunch](https://github.com/XorTroll/uLaunch) 1.2.6 by XorTroll (GPL-2.0), built with a patch that is on the branch `source`.
 - Boostchu follows the way [sys-clk](https://github.com/retronx-team/sys-clk) by the RetroNX team sets speeds ("beer-ware").
-- Emulators come from [TICO](https://github.com/ticohq/tico) by ticohq, cheats from [switch-cheats-db](https://github.com/HamletDuFromage/switch-cheats-db).
+- Emulators come from [TICO](https://github.com/ticohq/tico) by danfromtico, cheats from [switch-cheats-db](https://github.com/HamletDuFromage/switch-cheats-db).
 
-A personal project modeled on iiSU. It has no connection to iiSU, and includes no games, emulators, keys or firmware.
+A personal project inspired on iiSU visuals. It has no connection to iiSU, and includes no games, emulators, keys or firmware.

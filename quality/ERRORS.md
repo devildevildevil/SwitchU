@@ -127,6 +127,8 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 | E99 | Beta 1 | A collection could only be changed game by game | No way to its list from inside, and one layout for all tabs | The last tile inside edits it; the Collections tab has its own grid, carousel or list |
 | E100 | Beta 1 | The profile had one look | Fixed circle and hours | Points, picture shape and one link, made from the user name alone |
 | E101 | Beta 1 | An app of ours could be forgotten in a build, on Home or in an update | Names stand in several places | One test compares them all |
+| E102 | Beta 1.1 | The updater stopped halfway: GitHub answers only 60 questions an hour without a key | Every file of an update counted as a question to GitHub's API | Updates come from the public download page; the API and a key are only the second way |
+| E103 | Beta 1.1 | SwitchU closed by itself: GAVE UP, 214 of 294 MB in use | An allocation failed on the picture thread, and nothing caught it | Memory is kept aside and given back when an allocation fails; a picture that doesn't fit waits and is asked for again |
 
 ## Adding an error
 1. Write a test in `check.py` or `unit.cpp` that fails while the error is there.

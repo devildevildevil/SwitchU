@@ -727,6 +727,20 @@
    "title": "An app of ours could be forgotten in a build, on Home or in an update",
    "cause": "Names stand in several places",
    "rule": "One test compares them all"
+  },
+  {
+   "id": "E102",
+   "version": "Beta 1.1",
+   "title": "The updater stopped halfway: GitHub answers only 60 questions an hour without a key",
+   "cause": "Every file of an update counted as a question to GitHub's API",
+   "rule": "Updates come from the public download page; the API and a key are only the second way"
+  },
+  {
+   "id": "E103",
+   "version": "Beta 1.1",
+   "title": "SwitchU closed by itself: GAVE UP, 214 of 294 MB in use",
+   "cause": "An allocation failed on the picture thread, and nothing caught it",
+   "rule": "Memory is kept aside and given back when an allocation fails; a picture that doesn't fit waits and is asked for again"
   }
  ]
 }

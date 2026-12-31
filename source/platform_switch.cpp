@@ -43,7 +43,8 @@ void __real_fatalThrow(Result r); void __wrap_fatalThrow(Result r) {
 namespace plat {
 // ---- nothing may end in a black screen without a word ----
 static std::atomic<u32> beats{0}; static std::atomic<bool> watching{false}; static Thread dog;
-static void gaveUp() { static bool again = false; if (again) { svcExitThread(); return; } again = true; if (FILE* f = fopen(CRASHLOG, "a")) { struct mallinfo m = mallinfo(); fprintf(f, "GAVE UP: %s, %d of %d MB in use, picture worker: %s\n", std::current_exception() ? "out of memory or an unexpected error" : "stopped by a library", int(m.uordblks >> 20), int(m.arena >> 20), lastStep); fclose(f); } bail(); svcExitProcess(); } // the usual way out runs on whichever thread failed, and hangs there with a black screen
+static std::string whatWentWrong() { auto p = std::current_exception(); if (!p) return "stopped by a library"; try { std::rethrow_exception(p); } catch (const std::exception& e) { return e.what(); } catch (...) { return "an unexpected error"; } }
+static void gaveUp() { static bool again = false; if (again) { svcExitThread(); return; } again = true; if (FILE* f = fopen(CRASHLOG, "a")) { struct mallinfo m = mallinfo(); fprintf(f, "GAVE UP: %s, %d of %d MB in use, picture worker: %s\n", whatWentWrong().c_str(), int(m.uordblks >> 20), int(m.arena >> 20), lastStep); fclose(f); } bail(); svcExitProcess(); } // the usual way out runs on whichever thread failed, and hangs there with a black screen
 #ifdef SWU_HOME
 static void watch(void*) { // counts its own seconds, so sleep mode doesn't look like a freeze
     u32 seen = 0; int still = 0; while (watching) { svcSleepThread(1000000000ULL); u32 b = beats; if (b != seen || b < 60) { seen = b; still = 0; continue; } if (++still == 20) if (FILE* f = fopen(CRASHLOG, "a")) { fprintf(f, "STUCK for 20 seconds, picture worker: %s\n", lastStep); fclose(f); } if (still >= 45) { bail(); svcExitProcess(); } }

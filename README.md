@@ -1,5 +1,5 @@
 # SwitchU
-The front end of a Nintendo Switch running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Version: Beta 1.** Its six apps are Boostchu (overclock), Cheatchu (cheats), Flipnotchu (drawing), Activity Logbook, tico-nect (emulators) and SwitchU Updater.
+The front end of a Nintendo Switch running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Version: Beta 1.1.** Its six apps are Boostchu (overclock), Cheatchu (cheats), Flipnotchu (drawing), Activity Logbook, tico-nect (emulators) and SwitchU Updater.
 
 | Works with | |
 |---|---|
@@ -218,7 +218,7 @@ A spiral notebook about what you play, in the spirit of the Nintendo 3DS's Activ
 - *Your emulators* updates or removes them.
 
 ## SwitchU Updater
-**SwitchU and its apps** come from the releases of this project. Its page is private, so the console needs a key once: a fine-grained token for this repository only, with *Contents: Read-only*. *Connect with a PC or phone* shows an address with the steps; the key is kept in `/config/switchu/updates/github.txt` and is only ever sent to GitHub. Every file on the card is compared with the newest release, only what differs is downloaded, and nothing is replaced before everything has arrived and was checked. *Put the previous version back* undoes it, and an update that was cut short is finished at the next start.
+**SwitchU and its apps** come from the releases of this project, straight from its public page. No key is needed. Every file on the card is compared with the newest release, only what differs is downloaded, and nothing is replaced before everything has arrived and was checked. *Put the previous version back* undoes it, and an update that was cut short is finished at the next start.
 
 For other homebrew it compares the homebrew on the card with the newest release on each project's own GitHub page, checks the download, and installs it. Your settings and switched-off modules stay as they are. *Put the previous version back* undoes an update. When a project has a new owner it asks first.
 Atmosphere itself is only shown: its files are in use while the console runs, so the app that manages your pack (CNX Updater or AIO Switch Updater) is opened for it.
@@ -362,7 +362,7 @@ Send `/config/switchu/log.txt` (and `log-previous.txt`). They show each start st
 | `apps/cheatchu`, `apps/updates`, `apps/flipnotchu`, `apps/logbook`, `apps/tico` | Cheatchu, Updates, Flipnotchu, Activity Logbook and tico-nect (`make APP=cheatchu` and so on) |
 
 ## Build it again
-Uploading `SwitchU-source.zip` to the private GitHub repository starts the build by itself (`.github/workflows/make-nro.yml`); the result is `SwitchU-sd-card.zip` under Releases. With devkitPro installed, `make` works too. `tools/make_kit.py` puts the install kit together, and `tools/make_guide.py` turns this file into the offline guide.
+Uploading `SwitchU-source.zip` to the GitHub repository starts the build by itself (`.github/workflows/make-nro.yml`); the result is `SwitchU-sd-card.zip` under Releases. With devkitPro installed, `make` works too. `tools/make_kit.py` puts the install kit together, and `tools/make_guide.py` turns this file into the offline guide.
 
 Font: Cal Sans UI, SIL Open Font License (`romfs/fonts/OFL.txt`). Text tiles: Lora, Bebas Neue, Caveat, Pacifico, Fredoka, Space Mono and VT323, same license, shortened and renamed.
 Japanese dictionary: SKK-JISYO.ML (SKK Openlab, GPL-2.0 or later), shortened by `tools/make_dictionary.py`.

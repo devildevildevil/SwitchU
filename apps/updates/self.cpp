@@ -8,7 +8,7 @@
 #include <cstring>
 #include <sys/stat.h>
 namespace self {
-const char* kRepo = "devildevildevil/iiSwitchU"; const char* kNoKey = "SwitchU's page on GitHub is private. Connect it once with a key that may only read it.";
+const char* kRepo = "devildevildevil/SwitchU"; const char* kNoKey = "SwitchU's page on GitHub can't be read without a key right now. Connect it once with a key that may only read it.";
 static std::string dir() { return plat::sd() + "/config/switchu/updates"; } static std::string next() { return dir() + "/next"; } static std::string prev() { return dir() + "/previous/switchu"; }
 static std::string text(const std::string& f) { std::vector<uint8_t> b; return readFile(f, b) ? std::string(b.begin(), b.end()) : ""; }
 std::string key() { std::string s = text(dir() + "/github.txt"), o; for (char c : s) { if (c == '\n' || c == '\r') break; if ((unsigned char)c > 32) o += c; } return looksRight(o) ? o : ""; }
@@ -19,14 +19,19 @@ static bool allowed(const std::string& p) { // an update may only touch what bel
     if (p.find("..") != std::string::npos || p.find("//") != std::string::npos || p.find(':') != std::string::npos || p.find('\\') != std::string::npos || p.back() == '/') return false; for (auto s : {"/switch/switchu/", "/switch/cheatchu/", "/switch/flipnotchu/", "/switch/logbook/", "/switch/tico-nect/", "/switch/boostchu/", "/switch/switchu-updates/", "/ulaunch/bin/", "/atmosphere/contents/00FF0000B0057C10/"}) if (p.rfind(s, 0) == 0) return p.find("/flags/") == std::string::npos; return false;
 }
 bool parse(const std::string& s, Edition& e) {
-    Json d = Json::parse(s); if (d["format"].s != "1") return false; e.name = d["name"].s; e.build = atoi(d["build"].s.c_str()); e.notes = d["notes"].s; e.files.clear();
+    Json d = Json::parse(s); if (d["format"].s != "1") return false; e.name = d["name"].s; e.build = atoi(d["build"].s.c_str()); e.notes = d["notes"].s; e.tag = d["tag"].s; e.date = d["date"].s; e.files.clear();
     for (auto& f : d["files"].a) { File x; x.path = f["path"].s; x.asset = f["asset"].s; x.sha = f["sha256"].s; x.size = atoll(f["size"].s.c_str()); if (x.path.empty() || !allowed(x.path) || x.asset.empty() || x.sha.size() != 64 || x.size <= 0) { e.files.clear(); return false; } e.files.push_back(x); } return !e.name.empty() && e.build > 0 && !e.files.empty();
 }
+static bool direct(Edition& e, Job* j) { // the public page itself: no key, and no limit of questions an hour
+    const char* t = getenv("SWU_GITHUB"); std::string web = std::string(t ? std::string(t) + "/web" : "https://github.com") + "/" + kRepo + "/releases/"; std::vector<uint8_t> b; Edition x; if (!net::get(web + "latest/download/update.json", b, "", j).empty() || !parse(std::string(b.begin(), b.end()), x) || x.tag.empty()) return false;
+    for (char c : x.tag) if (!isalnum((unsigned char)c) && c != '-' && c != '.') return false; for (auto& f : x.files) { for (char c : f.asset) if (!isalnum((unsigned char)c) && c != '-' && c != '.') return false; f.url = web + "download/" + x.tag + "/" + f.asset; } e = x; return true;
+}
 std::string latest(Edition& e, Job* j) {
+    if (direct(e, j)) return ""; if (j && j->cancel) return "Stopped.";
     const char* t = getenv("SWU_GITHUB"); std::string api = t ? t : "https://api.github.com"; std::vector<uint8_t> b; std::string r = net::get(api + "/repos/" + kRepo + "/releases?per_page=10", b, auth("application/vnd.github+json"), j); if (r.rfind("The account or key", 0) == 0) return key().empty() ? "GitHub answers 60 questions an hour. Try again later." : kNoKey; if (r.rfind("Nothing was found", 0) == 0) return kNoKey; if (!r.empty()) return r; // GitHub calls a private page "not found"
     Json list = Json::parse(std::string(b.begin(), b.end())); std::string bad = "No version of SwitchU was found on its page.";
     for (auto& d : list.a) { // newest first
-        if (d["draft"].s == "true") continue; std::string man; for (auto& a : d["assets"].a) if (a["name"].s == "update.json") man = a["url"].s; if (man.rfind(api, 0) != 0) continue; r = net::get(man, b, auth("application/octet-stream"), j); if (!r.empty()) return r; Edition x; if (!parse(std::string(b.begin(), b.end()), x)) { bad = "The list of files on GitHub couldn't be read."; continue; } x.tag = d["tag_name"].s; x.date = d["published_at"].s.substr(0, 10);
+        if (d["draft"].s == "true") continue; std::string man; for (auto& a : d["assets"].a) if (a["name"].s == "update.json") man = a["url"].s; if (man.rfind(api, 0) != 0) continue; r = net::get(man, b, auth("application/octet-stream"), j); if (!r.empty()) return r; Edition x; if (!parse(std::string(b.begin(), b.end()), x)) { bad = "The list of files on GitHub couldn't be read."; continue; } x.tag = d["tag_name"].s; if (x.date.empty()) x.date = d["published_at"].s.substr(0, 10);
         bool all = true; for (auto& f : x.files) { for (auto& a : d["assets"].a) if (a["name"].s == f.asset && atoll(a["size"].s.c_str()) == f.size) f.url = a["url"].s; all &= f.url.rfind(api, 0) == 0; } if (!all) { bad = "This version is still being published. Try again in a few minutes."; continue; } e = x; return "";
     } return bad;
 }
@@ -44,7 +49,7 @@ static bool swap(const Move& m, bool keep) { // new file in, old one kept
 }
 std::string install(const Edition& e, const std::vector<size_t>& w, Job& j, bool& restart) {
     restart = false; std::string root = plat::sd(); if (w.empty()) return ""; makeDirs(next()); size_t n = 0;
-    for (size_t i : w) { auto& f = e.files[i]; n++; if (j.cancel) return "Stopped."; std::string name = f.path.substr(f.path.rfind('/') + 1); j.note(std::to_string(n) + " of " + std::to_string(w.size()) + ": " + name); j.total = j.done = 0; if (same(waiting(i), f, nullptr)) continue; std::string r = net::save(f.url, waiting(i), f.size, f.sha, &j, auth("application/octet-stream")); if (!r.empty()) return r; } // what arrived earlier and is still right is not fetched twice
+    for (size_t i : w) { auto& f = e.files[i]; n++; if (j.cancel) return "Stopped."; std::string name = f.path.substr(f.path.rfind('/') + 1); j.note(std::to_string(n) + " of " + std::to_string(w.size()) + ": " + name); j.total = j.done = 0; if (same(waiting(i), f, nullptr)) continue; std::string r = net::save(f.url, waiting(i), f.size, f.sha, &j, f.url.find("/releases/download/") != std::string::npos ? "" : auth("application/octet-stream")); if (!r.empty()) return r; } // what arrived earlier and is still right is not fetched twice
     j.canCancel = false; j.total = j.done = 0; j.note("Putting the new files in place"); for (size_t i : w) if (!same(waiting(i), e.files[i], nullptr)) return "A file changed on the SD card after it was checked. Nothing was replaced. Try again.";
     for (size_t i : w) if (e.files[i].path.rfind(boost::kPart, 0) == 0) { boost::turn(boost::Off); for (int k = 0; k < 60 && boost::alive(); k++) SDL_Delay(100); if (boost::alive()) return "Boost is still running. Close the open game and try again."; }
     makeDirs(prev()); std::vector<Move> v; std::string s, own; for (size_t i : w) { auto& f = e.files[i]; bool me = f.path == mine(); if (me) own = f.path; std::string to = me ? later(f.path) : f.path; v.push_back({waiting(i), to}); s += waiting(i) + "\t" + to + "\n"; restart |= f.path.rfind("/ulaunch/bin/uSystem/", 0) == 0; }

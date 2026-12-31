@@ -128,8 +128,8 @@ jobs:
           python3 tools/make_update.py sd out
           name=$(python3 -c "import json;print(json.load(open('out/update.json'))['name'])"); tag=$(echo "$name" | tr 'A-Z ' 'a-z-')
           gh release view "$tag" >/dev/null 2>&1 && gh release delete "$tag" --yes --cleanup-tag
-          gh release create "$tag" --draft --prerelease --target "$GITHUB_SHA" --title "SwitchU $name" --notes-file tools/release_note.txt out/*
-          gh release edit "$tag" --draft=false --prerelease
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "SwitchU $name" --notes-file tools/release_note.txt out/*
+          gh release edit "$tag" --draft=false --latest
       - uses: actions/download-artifact@v4
         with: { name: debug, path: debug }
       - name: Keep what is needed to read a crash log, on a branch of its own
