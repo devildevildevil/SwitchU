@@ -17,6 +17,7 @@
 #include "pack.hpp"
 #include "saves.hpp"
 #include "settings.hpp"
+#include "wifi.hpp"
 #include "status.hpp"
 #include "tico.hpp"
 #include "ui.hpp"
@@ -262,7 +263,7 @@ class App {
         else if (a == "restart") confirm("Restart the console?", "Restart", [] { flushSaves(); healthy(); boost::leaving(); plat::power(true); }); else if (a == "off") confirm("Turn the console off?", "Power off", [] { flushSaves(); healthy(); boost::leaving(); plat::power(false); });
         else if (a == "exit") { plat::leaveToHome(); leaving = quitNow = true; leaveT = 0; zoomE = {}; }
     }
-    void toNetwork() { if (!plat::isHome() || !plat::screen("net")) { say(plat::isHome() ? "That screen could not be opened here." : "Networks can only be chosen when SwitchU is the HOME Menu"); return; } flushSaves(); healthy(); leave(Entry()); } // the console's own list of networks
+    void toNetwork() { wifiSearch(); push(wifiPage()); }
     void search() { std::string q; if (!typeIn("Search your library", q)) return; pages_.clear(); View v; v.title = "“" + q + "”"; v.key = "search"; v.items = lib.search(q); stack.push_back(v); enter(); }
     void show(Popup p) { pops.push_back(std::move(p)); }
     void close() { std::function<void()> f; if (!pops.empty()) { f = pops.back().closed; pops.pop_back(); } beep(420, .5f); if (f) f(); }
@@ -769,7 +770,7 @@ class App {
 
 public:
     bool start() {
-        startSaves(); st.load(); plat::buzzLevel = st.haptic; findMilk(); { static const float r[] = {.5f, .24f, .03f}; art::faceRound = r[st.face]; } setLite(); theme(); actions(); static const char* key[] = {"home", "titles", "homebrew", "systems", "ra", "system"}; for (int i = 0; i < TABS; i++) tabs[i].key = key[i];
+        startSaves(); st.load(); plat::buzzLevel = st.haptic; plat::padIcons = st.padIcons; findMilk(); { static const float r[] = {.5f, .24f, .03f}; art::faceRound = r[st.face]; } setLite(); theme(); actions(); static const char* key[] = {"home", "titles", "homebrew", "systems", "ra", "system"}; for (int i = 0; i < TABS; i++) tabs[i].key = key[i];
         settleTime(); autoBackup(); acc.load(); online::raCached(raGames); loadMatches(); loadRomCache(lib); loadNames(lib); scanMedia(lib); pack::look(); rebuild(); enter(); art::start(plat::limitedMemory() ? 14u << 20 : 44u << 20); net::start(); clip::start(); if (exists(plat::sd() + "/config/switchu")) makeDirs(plat::sd() + "/config/switchu/music"); music::start(); music::level(st.musicVol / 10.f); music::play(songFile(st.music)); raP = raPage(); makeCustom(); if (st.fresh) setup(0);
 #ifndef __SWITCH__
         previewArt();
@@ -784,7 +785,7 @@ public:
     void stop() { if (thumping) plat::buzz(false); dropMoving(); statStop(); report(); if (shot) SDL_DestroyTexture(shot); shot = nullptr; if (scan) { SDL_WaitThread(scan, nullptr); scan = nullptr; } if (job) { job->cancel = true; SDL_WaitThread(job->th, nullptr); job.reset(); } if (aud) SDL_CloseAudioDevice(aud); plat::audioOff(); music::stop(); clip::stop(); if (hd.th) { hd.job.cancel = true; SDL_WaitThread(hd.th, nullptr); hd.th = nullptr; } net::stop(); if (!st.fresh) st.save(); stopSaves(); art::stop(); }
     // Nothing moving? Then don't draw. Saves battery and keeps the console cool.
     bool resting(const Input& in, float dt) {
-        bool busy = in.held || in.held != prevHeld || in.touching || wasTouch || scan || leaving || job || toastT > 0 || moving >= 0 || std::fabs(fling) > 20 || viewT < 1 || art::busy() || std::fabs(page() - pageX) > 0; for (auto& p : pops) busy |= p.open < 1; if (Page* c = card()) busy |= c->t < 1; if (car()) busy |= std::fabs(view().scroll - view().focus) > .001f || stT < 1 || stWait < .2f; busy |= framing() || facing() || ordMove >= 0 || (eyeing() && (eye.t < 1 || std::fabs(eye.slide) > .01f)) || thumping || btLook > 0 || popFling != 0 || !ghosts.empty() || scanWait > 0;
+        bool busy = in.held || in.held != prevHeld || in.touching || wasTouch || scan || leaving || job || toastT > 0 || moving >= 0 || std::fabs(fling) > 20 || viewT < 1 || art::busy() || std::fabs(page() - pageX) > 0; for (auto& p : pops) busy |= p.open < 1; if (Page* c = card()) busy |= c->t < 1; if (car()) busy |= std::fabs(view().scroll - view().focus) > .001f || stT < 1 || stWait < .2f; busy |= framing() || facing() || ordMove >= 0 || (eyeing() && (eye.t < 1 || std::fabs(eye.slide) > .01f)) || thumping || btLook > 0 || wifiOn || popFling != 0 || !ghosts.empty() || scanWait > 0;
         if (heard == plat::NoNews) heard = plat::news(); busy |= heard != plat::NoNews || hd.news > 0 || back >= 0 || soft > 0 || ringMoves || undoT > 0; if (busy) { still = nap = 0; return false; } still += dt; if (still < .8f) return false;
         if (time - alive < .1f) return ++skip & 1; bool drift = !gfx::lite && ((st.bg == 1 && !car()) || (onHome() && details.empty())); if (drift) return ++skip & 1; // slow background motion: half the frames
         if ((nap += dt) < 1) return true; nap = 0; statT = 9; return false; // once a second for the clock and battery
@@ -818,7 +819,7 @@ public:
     int refusedBefore = 0;
     bool ready() { return !job && !scan && !art::busy(); }
     bool frame(const Input& in, float dt) {
-        fdt = dt; time += dt; setLite(); mark("taking over the library"); scanPoll(dt); mark("pictures"); art::upload(dt); mark("console status"); statPoll(); btPoll(dt); if (thumping && !--thumping) plat::buzz(false); mark("messages"); listen(); mark("covers"); if (gfx::refused != refusedBefore) { if (refusedBefore < 40) note("graphics memory was full, " + std::to_string(gfx::textures()) + " small pictures and " + std::to_string(art::used() >> 20) + " MB of art kept"); refusedBefore = gfx::refused; } hdPoll(); boostPoll(dt); songOver(); mark("finished jobs"); poll(dt); mark("buttons"); watch(dt);
+        fdt = dt; time += dt; setLite(); mark("taking over the library"); scanPoll(dt); mark("pictures"); art::upload(dt); mark("console status"); statPoll(); btPoll(dt); wifiPoll(dt); if (thumping && !--thumping) plat::buzz(false); mark("messages"); listen(); mark("covers"); if (gfx::refused != refusedBefore) { if (refusedBefore < 40) note("graphics memory was full, " + std::to_string(gfx::textures()) + " small pictures and " + std::to_string(art::used() >> 20) + " MB of art kept"); refusedBefore = gfx::refused; } hdPoll(); boostPoll(dt); songOver(); mark("finished jobs"); poll(dt); mark("buttons"); watch(dt);
         if (!leaving && job) { if ((in.held & ~prevHeld & B_B) && job->canCancel) job->cancel = true; }
         else if (!leaving) {
             uint32_t down = in.held & ~prevHeld; if (facing()) { faceInput(in, down, dt); wasTouch = false; prevHeld = in.held; } else if (framing()) { frameInput(in, down, dt); wasTouch = false; prevHeld = in.held; } else if (eyeing() && pops.empty()) { eyeInput(in, down); wasTouch = false; prevHeld = in.held; } else { holdA(in, down, dt); const uint32_t dirs = B_UP | B_DOWN | B_LEFT | B_RIGHT; if (down) { rep = .36f; repN = 0; press(down); } else if (in.held & dirs) { if ((rep -= dt) <= 0) { repN++; rep = pops.empty() && !onHome() ? std::max(.034f, .09f - .0035f * repN) : .085f; press(in.held & dirs); } } // long lists speed up while a direction is held

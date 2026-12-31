@@ -60,7 +60,7 @@ std::vector<Title> titles() {
 bool titleIcon(uint64_t id, std::vector<uint8_t>& o) { char n[64]; snprintf(n, sizeof n, "/demo_titles/%016llX.jpg", (unsigned long long)id); return readFile(sd() + n, o); }
 bool userIcon(std::vector<uint8_t>& o) { return readFile(sd() + "/demo_titles/user.jpg", o); }
 static std::string who; std::vector<std::pair<std::string, std::string>> saveUsers(); std::string userName() { if (!who.empty()) for (auto& u : saveUsers()) if (u.first == who) return u.second; return "Player"; }
-static int family() { if (const char* e = getenv("SWU_PAD")) return atoi(e); if (!gc) return 0; auto t = SDL_GameControllerGetType(gc); return t == SDL_CONTROLLER_TYPE_PS5 ? 5 : t == SDL_CONTROLLER_TYPE_PS3 || t == SDL_CONTROLLER_TYPE_PS4 ? 4 : 0; }
+static int family() { if (padIcons) return padIcons == 1 ? 0 : padIcons + 2; if (const char* e = getenv("SWU_PAD")) return atoi(e); if (!gc) return 0; auto t = SDL_GameControllerGetType(gc); return t == SDL_CONTROLLER_TYPE_PS5 ? 5 : t == SDL_CONTROLLER_TYPE_PS3 || t == SDL_CONTROLLER_TYPE_PS4 ? 4 : 0; }
 Status status() { st.pad = family(); return st; }
 void setBrightness(float v) { st.bright = v; } void setVolume(float v) { st.volume = v; } void setAirplane(bool o) { st.airplane = o; st.wifi = o ? -1 : 3; }
 bool sleep() { return false; } void power(bool) {} bool album() { return false; } bool controllers() { return false; } bool miiEditor() { return false; }

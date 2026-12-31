@@ -137,6 +137,9 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 | E109 | Beta 1.3 | Buttons were always named as on a Nintendo controller | Names were written into every text and hint | Texts write {A}; one place knows how the controller in hand names and draws it |
 | E110 | Beta 1.3 | A collection looked different from Home, and its games had a fixed order | The look depended on the tab, not on what was open | One look for a collection wherever it was opened; Edit has a part for the order |
 | E111 | Beta 1.3 | Filters had one strength, and a user picture always took the same part | Fixed values | An amount for filters and a tool that shows the picture in all three shapes |
+| E112 | Beta 1.4 | PlayStation controllers still showed Nintendo's buttons on the console | Only one list was asked who made the controller, and when that call failed nothing said so | Ask several places, write the answer to the log, and give the user a setting |
+| E113 | Beta 1.4 | A white band stood in the middle of the Collections tab | The fade started where a wide picture was already showing on its left | The color of the theme covers everything left of the fade, the same as for games |
+| E114 | Beta 1.4 | Choosing Wi-Fi left SwitchU for Nintendo's screen | There was no page of our own | Search, connect and forget in SwitchU; the screen never waits for the network; a wrong password is not kept |
 
 ## Adding an error
 1. Write a test in `check.py` or `unit.cpp` that fails while the error is there.

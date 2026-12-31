@@ -1,5 +1,6 @@
 #ifdef __SWITCH__
 #include "library.hpp"
+#include "padkind.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -139,13 +140,21 @@ std::string userName() {
 }
 static AudioTarget target() { AudioTarget t = AudioTarget_Speaker; audctlGetDefaultTarget(&t); return t; }
 // Which controller is in the player's hands? MissionControl shows every pad to the system as a Pro Controller, but its Bluetooth record still says who made it. A pad on the cable (sys-con) is looked up on the USB bus.
-static int sonyPid(u16 pid) { return pid == 0x0CE6 || pid == 0x0DF2 ? 5 : 4; }
+// The console shows every other maker's controller as a Pro Controller, so several places are asked who made it. Whatever they say goes to the log once.
 static int family() {
-    static int ready = 0; static HidsysUniquePadId last = {}; static int was = 0, age = 0; if (!ready) ready = R_SUCCEEDED(hidsysInitialize()) ? 1 : -1; if (ready < 0) return 0; HidsysUniquePadId p[2] = {}; s32 n = 0; if (R_FAILED(hidsysGetUniquePadsFromNpad(HidNpadIdType_No1, p, 2, &n)) || n < 1) { last = {}; return was = 0; }
-    if (p[0].id == last.id && (was || ++age % 5)) return was; last = p[0]; was = 0; HidNpadInterfaceType how; if (R_FAILED(hidsysGetUniquePadInterface(p[0], &how))) return 0;
-    if (how == HidNpadInterfaceType_Bluetooth) { BtdrvAddress a = {}; if (R_FAILED(hidsysGetUniquePadBluetoothAddress(p[0], &a)) || R_FAILED(setsysInitialize())) return 0; std::vector<SetSysBluetoothDevicesSettings> d(10); s32 got = 0; if (R_SUCCEEDED(setsysGetBluetoothDevicesSettings(&got, d.data(), 10))) for (s32 i = 0; i < got && i < 10; i++) if (!memcmp(d[i].addr.address, a.address, 6) && d[i].vid == 0x054C) was = sonyPid(d[i].pid); setsysExit(); }
-    else if (how == HidNpadInterfaceType_USB && R_SUCCEEDED(usbHsInitialize())) { UsbHsInterfaceFilter f = {}; f.Flags = UsbHsInterfaceFilterFlags_idVendor; f.idVendor = 0x054C; static UsbHsInterface u[4]; s32 got = 0; if (R_SUCCEEDED(usbHsQueryAllInterfaces(&f, u, sizeof u, &got)) && got > 0) was = sonyPid(u[0].device_desc.idProduct); usbHsExit(); }
-    static int told = -1; if (told != was) { told = was; note(was ? "a PlayStation controller is in use" : "a Nintendo controller is in use"); } return was;
+    static std::mutex one; std::lock_guard<std::mutex> only1(one); static int ready = 0, was = 0, age = 0; static u64 last = ~0ull; if (padIcons) return padIcons == 1 ? 0 : padIcons + 2; if (!ready) ready = R_SUCCEEDED(hidsysInitialize()) ? 1 : -1;
+    HidsysUniquePadId p[2] = {}; s32 n = 0; Result r0 = ready > 0 ? hidsysGetUniquePadsFromNpad(HidNpadIdType_No1, p, 2, &n) : 1; if (R_FAILED(r0) || n < 1) { n = 0; p[0] = {}; } if (!n && !hidGetNpadStyleSet(HidNpadIdType_No1)) { last = ~0ull; return was = 0; }
+    if (p[0].id == last && (was || ++age % 5)) return was; last = p[0].id; HidNpadInterfaceType how = HidNpadInterfaceType(0); BtdrvAddress a = {}; bool know = false; if (n && R_FAILED(hidsysGetUniquePadInterface(p[0], &how))) how = HidNpadInterfaceType(0);
+    if (n && how != HidNpadInterfaceType_USB && how != HidNpadInterfaceType_Rail) know = R_SUCCEEDED(hidsysGetUniquePadBluetoothAddress(p[0], &a)); u16 vid = 0, pid = 0; int kind = -1, on = -1; const char* by = "nobody";
+    if (how != HidNpadInterfaceType_USB && how != HidNpadInterfaceType_Rail) {
+        if (R_SUCCEEDED(btmInitialize())) { static BtmDeviceCondition c[8]; s32 got = 0; if (R_SUCCEEDED(btmGetDeviceCondition(BtmProfile_Hid, c, 8, &got))) { on = std::clamp<s32>(got, 0, 8); int only = -1, sony = 0; for (int i = 0; i < on; i++) { auto& h = c[i].profile_condition.hid; int k = padKind(h.vid, h.pid, std::string(c[i].name, strnlen(c[i].name, sizeof c[i].name))); if (know && !memcmp(c[i].address.address, a.address, 6)) { kind = k; vid = h.vid; pid = h.pid; by = "connected devices"; } if (k > 0) { sony++; only = i; } } if (kind < 0 && (!know || on == 1) && sony == 1) { a = c[only].address; know = true; auto& h = c[only].profile_condition.hid; kind = padKind(h.vid, h.pid, c[only].name); vid = h.vid; pid = h.pid; by = "the only match"; } } btmExit(); }
+        if (kind < 1 && know) { static SetSysBluetoothDevicesSettings d[10]; s32 got = 0; auto take = [&](const SetSysBluetoothDevicesSettings& x, const char* w) { int k = padKind(x.vid, x.pid, std::string(x.name2, strnlen(x.name2, sizeof x.name2))); if (k > kind) { kind = k; vid = x.vid; pid = x.pid; by = w; } };
+            if (R_SUCCEEDED(setsysInitialize())) { if (R_SUCCEEDED(setsysGetBluetoothDevicesSettings(&got, d, 10))) for (s32 i = 0; i < got && i < 10; i++) if (!memcmp(d[i].addr.address, a.address, 6)) take(d[i], "paired devices"); setsysExit(); }
+            if (kind < 1 && R_SUCCEEDED(btdrvInitialize())) { memset(&d[0], 0, sizeof d[0]); if (R_SUCCEEDED(btdrvGetPairedDeviceInfo(a, &d[0]))) take(d[0], "the Bluetooth driver"); btdrvExit(); }
+            if (kind < 0) { char f[96]; snprintf(f, sizeof f, "sdmc:/config/MissionControl/controllers/%02x%02x%02x%02x%02x%02x", a.address[0], a.address[1], a.address[2], a.address[3], a.address[4], a.address[5]); struct stat q; if (stat(f, &q) == 0) { kind = 4; by = "MissionControl"; } } } // it only keeps a folder for controllers it translates
+    }
+    if (kind < 1 && how != HidNpadInterfaceType_Rail && (how == HidNpadInterfaceType_USB || !know) && R_SUCCEEDED(usbHsInitialize())) { UsbHsInterfaceFilter f = {}; f.Flags = UsbHsInterfaceFilterFlags_idVendor; f.idVendor = 0x054C; static UsbHsInterface u[4]; s32 got = 0; if (R_SUCCEEDED(usbHsQueryAllInterfaces(&f, u, sizeof u, &got)) && got > 0) { vid = 0x054C; pid = u[0].device_desc.idProduct; kind = padKind(vid, pid, ""); by = "the cable"; } usbHsExit(); }
+    was = std::max(kind, 0); static std::string told; char b[192]; snprintf(b, sizeof b, "controller: %s buttons, told by %s, maker %04x:%04x, link %d, address %s, %d connected", was == 5 ? "PlayStation 5" : was ? "PlayStation 4" : "Nintendo", by, vid, pid, int(how), know ? "known" : "unknown", on); if (told != b) note(told = b); return was;
 }
 Status status() {
     Status s; s.pad = family(); u32 b = 100; PsmChargerType c = PsmChargerType_Unconnected;

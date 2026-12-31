@@ -1,5 +1,5 @@
 # SwitchU
-The front end of a Nintendo Switch running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Version: Beta 1.3.** Its six apps are Boostchu (overclock), Cheatchu (cheats), Flipnotchu (drawing), Activity Logbook, tico-nect (emulators) and SwitchU Updater.
+The front end of a Nintendo Switch running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Version: Beta 1.4.** Its six apps are Boostchu (overclock), Cheatchu (cheats), Flipnotchu (drawing), Activity Logbook, tico-nect (emulators) and SwitchU Updater.
 
 | Works with | |
 |---|---|
@@ -100,7 +100,7 @@ The first version of this file (0.10.0) did stop the console. This one, made in 
 ### Step 8 - Set it up
 1. **With `config/switchu` put back**, your Home is already as you left it. Skip to 4.
 2. **Starting fresh**, the setup guide asks for the theme, the background and what to put on Home.
-3. Connect to Wi-Fi: **System > Internet settings**. Covers and console icons then arrive by themselves. Optional free accounts for more artwork: **System > Online accounts**.
+3. Connect to Wi-Fi: **System > Settings > Internet > Choose a network** (or the Wi-Fi tile). Covers and console icons then arrive by themselves. Optional free accounts for more artwork: **System > Online accounts**.
 4. **Your user**: touch the name at the top left to change its name and picture, or to add another.
 5. **Emulators**: put RetroArch in place with its own files (`/switch/retroarch_switch.nro` and `/retroarch`), and games in `/roms/<system>`. The first time you open a PSP, N64, Dreamcast, Saturn, GameCube, DS or 3DS game, choose which of your games lends its memory (also under **System > App memory**).
 6. **Controllers**: **System > Controllers** pairs any controller, DualSense and Xbox included.
@@ -226,7 +226,7 @@ For other homebrew it compares the homebrew on the card with the newest release 
 Atmosphere itself is only shown: its files are in use while the console runs, so the app that manages your pack (CNX Updater or AIO Switch Updater) is opened for it.
 
 ## Controllers
-With a PlayStation controller, every button in SwitchU and its apps shows as on that controller: ○ is A, × is B, △ is X, □ is Y, and L1 to R3, Options and Create (or Share) for the rest. Over Bluetooth with MissionControl it is recognized by its maker's number; on a cable with sys-con, through USB.
+With a PlayStation controller, every button in SwitchU and its apps shows as on that controller: ○ is A, × is B, △ is X, □ is Y, and L1 to R3, Options and Create (or Share) for the rest. Over Bluetooth with MissionControl it is recognized by its maker's number, its name, or MissionControl's own folder for it; on a cable with sys-con, through USB. If it still shows the wrong ones, choose them yourself: **Settings > Controllers > Button pictures** (Automatic, Nintendo, PlayStation 4, PlayStation 5). The apps follow it too.
 
 DualSense, DualShock 4 and Xbox One/Elite 2 controllers work over Bluetooth through [MissionControl](https://github.com/ndeadly/MissionControl). **System > Controllers** shows whether it is on and how to pair.
 
@@ -265,7 +265,7 @@ Pages of 7 x 3 spaces, empty until you fill them.
 - A **collection** with more than one game shows their covers one after the other, in random order: each drifts a little and fades into the next. *Resize and adjust* can remove the background behind its name.
 - In **System**, hold **A** (or **X** > *Move*) on an option to put it somewhere else. *Quick settings* is not listed there; it can stand on Home as a *System tool*.
 - **Pictures** on tiles can be .jpg, .png or .gif; a GIF moves. Behind see-through parts lies the color of the screen. *Resize and adjust* > **Filter** blurs a picture or turns it into large pixels, and **Amount** says how much. Files from `/custom` are chosen from a list with a preview beside it.
-- The **Wi-Fi** tile opens the console's list of networks.
+- The **Wi-Fi** tile opens SwitchU's own **Internet** window, the same as **Settings > Internet > Choose a network**: networks in reach and saved ones, **Y** searches again. **A** on a new network asks for the password with SwitchU's keyboard; on a saved one it connects, changes the password or forgets it. Networks with a hidden name and airplane mode are there too. A password that did not work is not kept, and passwords are never written to the card. Cables, fixed addresses, DNS and proxy stay in **Nintendo's network screen**, the last line.
 - **Editing a collection** has two parts, changed with **L / R**: *Choose* adds and removes games, *Order* moves them (**A** picks one up, **A** puts it down; a finger can hold and drag). A collection opened from Home looks and works the same as in the Collections tab.
 - **Text tiles** can use the typeface *Lemon Milk*. Its license doesn't allow us to include it: download it from its maker and put the .otf files into `/custom/fonts` on the SD card. Your own go in `/config/switchu/pictures`.
 - The **keyboard** is SwitchU's own: finger, or **A** type, **B** delete, **Y** space, **ZL** shift, **ZR** symbols and accents, **L / R** cursor, **+** done, **X** cancel. The key left of Space (or **-**) changes the language: English, Portuguese, Japanese, Korean, and signs from the 90s and 2000s such as ★ and ♪. In Japanese, *変換* turns kana into kanji; in Korean, letters join into syllables by themselves.

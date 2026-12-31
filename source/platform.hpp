@@ -53,7 +53,7 @@ bool controllers();
 // The console's users, managed right here instead of on Nintendo's screens. "" on success, or what went wrong.
 bool iconOf(const std::string& uid, std::vector<uint8_t>& jpg); std::string renameUser(const std::string& uid, const std::string& name), pictureUser(const std::string& uid, const std::vector<uint8_t>& jpg), addUser(const std::string& name, const std::vector<uint8_t>& jpg), removeUser(const std::string& uid);
 std::string address(); // this console on the home network, such as 192.168.0.12; "" when offline
-inline int buzzLevel = 1; void buzz(bool on); // a short vibration for keys and presses; level 0 is silent, 3 is like a phone
+inline int padIcons = 0; /* 0 finds the controller out, 1 Nintendo, 2 PlayStation 4, 3 PlayStation 5 */ inline int buzzLevel = 1; void buzz(bool on); // a short vibration for keys and presses; level 0 is silent, 3 is like a phone
 bool miiEditor();
 std::vector<std::pair<std::string, std::string>> sysinfo();
 bool limitedMemory();                 // started from the album instead of over a game

@@ -17,6 +17,7 @@ def src(*skip): return [f'{R}/source/{f}' for f in sorted(os.listdir(R + '/sourc
 def tool_src(): return src('main.cpp', 'saves.cpp', 'online.cpp', 'clip.cpp')
 os.environ.setdefault('SWU_CHEATS', PORT + '/none')
 def tool(n, *extra): return build('tool-' + n, [f'{R}/apps/{n}/{f}' for f in sorted(os.listdir(f'{R}/apps/{n}')) if f.endswith('.cpp')] + tool_src() + ([R + '/source/clip.cpp'] if n == 'flipnotchu' else []), ['-DSWU_TOOL', *extra])
+def cpp(code): import hashlib; f = f'{C}/{hashlib.md5(code.encode()).hexdigest()[:10]}.cpp'; open(f, 'w').write(code); r = sp.run([build(os.path.basename(f)[:-4], [f], ['-g', '-fsanitize=address,undefined'])], capture_output=True, text=True); need(r.returncode == 0, r.stderr[:500]); return r.stdout
 def app(): return build('app', src(), ['-O2'])
 def asan(): return build('asan', src(), ['-O1', '-g', '-fsanitize=address,undefined'])
 class Box:  # a throwaway SD card and settings folder
@@ -578,6 +579,39 @@ def _():  # the amount of a filter, the part of a user picture, Lemon Milk
     b = Box(home=False); os.makedirs(b.sd + '/custom'); n = Image.effect_noise((600, 600), 120).convert('RGB'); n.save(b.sd + '/custom/n.png'); open(b.cf + '/switchu.cfg', 'w').write('light=1\nbg=0\nfx=2\ntile=0,0,2,2,100,50,-1,0,0,0,2,1\tp:/custom/n.png\ntile=2,0,2,2,100,50,-1,0,0,0,2,10\tp:/custom/n.png\n'); b.run('wait:120,down,down,shot:a.png', asan()); p = b.pic('a'); k = [len(p.crop((x, 150, x + 200, 350)).getcolors(99999)) for x in (130, 454)]; need(k[0] > k[1] * 3, f'the amount changes nothing {k}')
     b.run('x,down,a,wait:20,down,down,down,down,down,down,right,right,b,wait:10,shot:t.png'); im = Image.new('RGB', (600, 300), 'red'); im.paste((0, 0, 255), (300, 0, 600, 300)); im.save(b.sd + '/custom/face.png'); f = b.d + '/f.jpg'; os.remove(b.sd + '/custom/n.png'); b.run('up,wait:5,a,down,down,down,a,wait:40,l,wait:30,a,wait:40,hold:right:120,shot:x.png,a,wait:40', asan(), SWU_FACE=f, SWU_ASHOME='3'); q = Image.open(f).convert('RGB').getpixel((128, 128)); need(q[2] > 200 and q[0] < 60, f'the chosen part did not become the picture {q}')
     need(not [f for _, _, fs in os.walk(R + '/romfs') for f in fs if 'lemon' in f.lower()], 'a font we may not pass on is in the package'); need('/custom/fonts' in open(R + '/source/tiles.inl').read(), 'Lemon Milk')
+@test('E112')
+def _():  # who made the controller, and the user's own choice
+    o = cpp(r"""#include "padkind.hpp"
+#include <cstdio>
+int main() { printf("%d %d %d %d %d %d %d %d", padKind(0x054C, 0x09CC, ""), padKind(0x054C, 0x0CE6, ""), padKind(0x057E, 0x2009, "Pro Controller"), padKind(0, 0, ""), padKind(0, 0, "Wireless Controller"), padKind(0, 0, "DualSense Wireless Controller"), padKind(0x045E, 0x02E0, "Xbox Wireless Controller"), padKind(0x1234, 1, "PLAYSTATION(R)3 Controller")); }"""); need(o == '4 5 0 -1 4 5 0 4', f'makers are mixed up: {o}')
+    s = open(R + '/source/platform_switch.cpp').read(); need(all(x in s for x in ('btmGetDeviceCondition', 'btdrvGetPairedDeviceInfo', 'setsysGetBluetoothDevicesSettings', 'usbHsQueryAllInterfaces', 'MissionControl/controllers', '"controller: %s')), 'a place that knows the maker is not asked')
+    b = Box('bg=0\n'); b.run('shot:a.png'); c = Box('bg=0\npadicons=3\n'); c.run('shot:b.png', asan()); d = Box('bg=0\npadicons=1\n'); d.run('shot:c.png', SWU_PAD='5'); q = (1000, 630, 1280, 720); need(diff(b.pic('a').crop(q), c.pic('b').crop(q)) > .5 and diff(b.pic('a').crop(q), d.pic('c').crop(q)) < .05, 'the chosen button pictures are not used')
+    x = tool('logbook', '-O1', '-g', '-fsanitize=address,undefined'); b.run('wait:10,shot:e.png', x); os.makedirs(c.sd + '/config/switchu', exist_ok=True); shutil.copy(c.cf + '/switchu.cfg', c.sd + '/config/switchu/switchu.cfg'); c.run('wait:10,shot:f.png', x); need(diff(b.pic('e').crop((700, 630, 1280, 720)), c.pic('f').crop((700, 630, 1280, 720))) > .05, 'the apps ignore the choice')
+@test('E113')
+def _():  # no band between the name and the picture of a collection: from the left to the right it only gets darker or stays
+    b = Box(home=False); T = []
+    os.makedirs(b.sd + '/custom', exist_ok=True); Image.new('RGB', (1920, 620), (0, 0, 0)).save(b.sd + '/custom/w.png'); t = open(R + '/demo_sd/demo_titles/list.txt').read().split('\n')[0].split('|')[0]
+    open(b.cf + '/switchu.cfg', 'w').write(f'light=1\nbg=0\ncarousel=1\ngroup=few\tt:{t}\n'); b.run('r,r,r,wait:200,shot:a.png', asan()); p = b.pic('a').convert('L'); v = [p.getpixel((x, 330)) for x in range(20, 700, 4)]; need(max(v[k + 1] - v[k] for k in range(len(v) - 1)) < 30 and min(v[:115]) > 235, f'the left is not plain {v[:120:10]}')
+    s = open(R + '/source/screens.inl').read(); m = s[s.index('if (stNow.mode == 4) { gfx::rect('):][:120]; need('{0, 0, WALL' in m, 'a wide picture shows on the left of the fade again')
+@test('E114')
+def _():  # Wi-Fi in our own window
+    o = cpp(r"""#include "wifi.hpp"
+#include <cstdio>
+#include <cstdlib>
+static void put(std::vector<uint8_t>& d, int at, const char* n, int a, int e, int r) { d[at] = uint8_t(strlen(n)); memcpy(&d[at + 1], n, strlen(n)); for (int i = 33; i < 39; i++) d[at + i] = uint8_t(rand()); d[at + 40] = 11; d[at + 44] = uint8_t(r); d[at + 45] = uint8_t(a); d[at + 46] = uint8_t(e); }
+int main() {
+    for (int step : {0x34, 0x38, 0x3C, 0x54}) { std::vector<uint8_t> d(0x4000); const char* n[] = {"Casa", "", "Old", "Free \xC3\xA9", "Casa"}; int a[] = {6, 6, 4, 1, 6}, e[] = {4, 4, 3, 1, 4}, r[] = {-80, -50, -70, -55, -45}; for (int i = 0; i < 5; i++) put(d, i * step, n[i], a[i], e[i], r[i]);
+        auto s = wifi::shape(d, 5, "Casa", 6, 4); auto v = wifi::read(d, 5, s); printf("%d:%d", s.step == step, int(v.size())); for (auto& x : v) printf(",%s/%d/%d/%d", x.ssid.c_str(), x.auth, x.enc, x.bars); auto u = wifi::read(d, 5, wifi::shape(d, 5)); printf(" %d%d ", int(u.size()), u[0].auth); }
+    std::vector<uint8_t> z(64), one(0x4000), junk(0x4000); for (auto& x : junk) x = uint8_t(rand()); put(one, 0, "Solo", 6, 4, -40); printf("| %d %d %d", int(wifi::read(z, 9, wifi::shape(z, 9)).size()), int(wifi::read(one, 1, wifi::shape(one, 1)).size()), int(wifi::read(junk, 20, wifi::shape(junk, 20)).size()));
+    printf(" | %s %d %d %d", wifi::shown("a\xFF\x01 b").c_str(), wifi::wrong("1234567", 6).empty(), wifi::wrong("12345678", 6).empty(), wifi::wrong("12345", 2).empty()); }"""); one = '1:3,Casa/6/4/3,Old/4/3/2,Free é/1/1/3 30 '; need(o == one * 4 + '| 0 1 0 | a?? b 0 1 1', 'the list of networks is read wrongly: ' + o)
+    go = lambda b, s, p='', **k: b.run('a,wait:60,' + s, asan(), SWU_TYPE=p, **k); C = 'light=1\nbg=0\ntile=0,0,2,1\tw:wifi\n'
+    def box():
+        b = Box(home=False); open(b.cf + '/switchu.cfg', 'w').write(C); return b
+    b = box(); go(b, 'shot:a.png,down,down,down,wait:30,shot:g.png,a,wait:60,shot:b.png', 'wrongpass'); go(b, 'down,down,down,a,wait:200,shot:c.png', 'password1'); go(b, 'down,down,down,a,wait:10,shot:d.png', 'short'); r = (190, 105, 600, 170); need(diff(b.pic('g').crop(r), b.pic('b').crop(r)) < .1, 'a wrong password changed the connection'); need(diff(b.pic('a').crop((190, 90, 600, 180)), b.pic('c').crop((190, 90, 600, 180))) > .3, 'it did not connect')
+    go(b, 'a,wait:15,down,a,wait:15,down,a,wait:200,shot:e.png'); need(diff(b.pic('a').crop((190, 90, 600, 180)), b.pic('e').crop((190, 90, 600, 180))) > .3, 'the network was not forgotten'); go(b, 'down,down,down,down,down,down,a,wait:40,down,down,a,wait:30,shot:f.png,y,b,b', 'password1')
+    for q, _, fs in os.walk(b.d):
+        for f in fs: need(b'password1' not in open(f'{q}/{f}', 'rb').read(), 'a password was written to ' + f)
+    s = open(R + '/source/wifi_switch.cpp').read(); j = s[s.index('std::string wifiJoin'):s.index('std::string wifiForget')]; need(all('pass' not in x for x in re.findall(r'note\([^;]*;', s)), 'a password could reach the log'); need('{ std::lock_guard<std::mutex> l(mx); drop(); }' in j and 'nifmSetNetworkProfile(&was' in j, 'the screen can wait for the network, or a wrong password stays'); need('toNetwork() { wifiSearch(); push(wifiPage()); }' in open(R + '/source/main.cpp').read(), "it still leaves for Nintendo's screen")
 @test('E102')
 def _():  # the public page: no key, and GitHub's limit of questions an hour doesn't matter
     import release; x = tool('updates', '-O1', '-g', '-fsanitize=address,undefined'); F = {'/switch/switchu/switchu.nro': b'new app' * 900, '/ulaunch/bin/uMenu/main': b'new menu' * 900, '/switch/switchu-updates/switchu-updates.nro': b'new updater' * 900}; b = Box(home=False)

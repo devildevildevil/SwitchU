@@ -797,6 +797,27 @@
    "title": "Filters had one strength, and a user picture always took the same part",
    "cause": "Fixed values",
    "rule": "An amount for filters and a tool that shows the picture in all three shapes"
+  },
+  {
+   "id": "E112",
+   "version": "Beta 1.4",
+   "title": "PlayStation controllers still showed Nintendo's buttons on the console",
+   "cause": "Only one list was asked who made the controller, and when that call failed nothing said so",
+   "rule": "Ask several places, write the answer to the log, and give the user a setting"
+  },
+  {
+   "id": "E113",
+   "version": "Beta 1.4",
+   "title": "A white band stood in the middle of the Collections tab",
+   "cause": "The fade started where a wide picture was already showing on its left",
+   "rule": "The color of the theme covers everything left of the fade, the same as for games"
+  },
+  {
+   "id": "E114",
+   "version": "Beta 1.4",
+   "title": "Choosing Wi-Fi left SwitchU for Nintendo's screen",
+   "cause": "There was no page of our own",
+   "rule": "Search, connect and forget in SwitchU; the screen never waits for the network; a wrong password is not kept"
   }
  ]
 }
