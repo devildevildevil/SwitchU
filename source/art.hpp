@@ -2,7 +2,7 @@
 #include "library.hpp"
 #include <SDL2/SDL.h>
 // Loads pictures on a worker thread. Small ready-made copies are kept on the SD card, so the second time is quick.
-struct Art { SDL_Texture *tile = nullptr, *blur = nullptr; float age = 0; uint32_t used = 0; size_t bytes = 0; bool missing = false, asked = true; uint32_t retry = 0; };
+struct Art { SDL_Texture *tile = nullptr, *blur = nullptr; float age = 0; uint32_t used = 0; size_t bytes = 0; bool missing = false, asked = true, clear = false; /* see-through somewhere */ uint32_t retry = 0; };
 namespace art {
 extern float faceRound; // corners of the users' pictures, as a part of their size: .5 is a circle
 enum Size { Square, Wide, Screen, Large };        // 288 square; whole picture up to 512; up to the full screen; up to 840, for big tiles

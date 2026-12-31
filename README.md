@@ -1,5 +1,5 @@
 # SwitchU
-The front end of a Nintendo Switch running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Version: Beta 1.1.** Its six apps are Boostchu (overclock), Cheatchu (cheats), Flipnotchu (drawing), Activity Logbook, tico-nect (emulators) and SwitchU Updater.
+The front end of a Nintendo Switch running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Version: Beta 1.3.** Its six apps are Boostchu (overclock), Cheatchu (cheats), Flipnotchu (drawing), Activity Logbook, tico-nect (emulators) and SwitchU Updater.
 
 | Works with | |
 |---|---|
@@ -138,14 +138,16 @@ Then send `/config/switchu/log.txt`, `log-previous.txt` and, if it exists, `log-
 
 ## As the HOME Menu
 - **HOME** while playing suspends the game and opens SwitchU. HOME again goes back to the game. The open game is marked *Open*; press **X** on it, and *Close it* is the first choice. The other choices follow from short to long. Opening another game, also an emulated one, asks before closing it.
-- Sleep, restart and power off are in Quick settings (**+**). Album, controllers, Mii Editor, users and internet settings are in System. Nintendo's own System Settings and eShop are part of the normal HOME Menu: turn SwitchU off for those.
+- Sleep, restart and power off are in Quick settings (**+**). Album, controllers, Mii Editor, users and internet settings are in System. The eShop is part of the normal HOME Menu: turn SwitchU off for that.
+- **System > Settings** has the console's own settings: screen, TV, sound, internet, controllers, sleep, data, clock, language and more (**L / R** changes the section, left and right change a value). Not in there: system updates and factory reset, which don't go well with a modded console, and parental controls and stick calibration, which only exist in Nintendo's own menu.
+- **System > Album** shows your screenshots and videos in the theme you use. **A** opens a picture large, **X** puts it on Home, copies it to `/custom` or deletes it. Videos play in Nintendo's album (**Y**).
 - **App memory** lets emulators use a real game's memory. Without it, apps open with limited memory. An app opened with full memory is closed from Home with **X**.
 
 ### Users
 Touch the name at the top left, or go up from the top row and press **A**. Everything happens on SwitchU's own screens:
 - switch user, change the name (up to 10 characters) or the picture, add a user, remove one;
 - **My profile** (also in System) shows your picture, your experience points (one for every minute played) and a short text about you (**X** changes it). **Y** also changes the shape of the picture and adds one social network: choose it, type your user name, and the link is made for you, with your games by hours beside them. **A** on a game opens its page in the Activity Logbook;
-- pictures come from ready-made shapes, your games, `/config/switchu/pictures`, or a GIF from Flipnotchu.
+- pictures come from ready-made shapes, your games, `/config/switchu/pictures`, a GIF from Flipnotchu, or `/custom`. Your own pictures open in a tool where you move and enlarge them and see the result as a circle, a rounded square and a square. A GIF moves in SwitchU; the console itself keeps its first picture.
 
 Removing a user asks twice, and its saves can't be opened afterwards. The one playing can't be removed. Friends, online status and linking a Nintendo account need Nintendo's servers and stay in Nintendo's own menu.
 
@@ -195,7 +197,7 @@ A spiral notebook about what you play, in the spirit of the Nintendo 3DS's Activ
 - **X** sets the numbers of one item to zero, after two questions. SwitchU then counts from zero everywhere. Nintendo's system offers no way to change its own log, so the total on Nintendo's profile page stays as it was. To undo a reset, delete its line in `/config/switchu/activity-reset.txt`.
 - Switch games come from the console's own log, so their past is there from the start. Emulated games and apps are counted from version 0.13.0 on; hours from before stay in the total, without days in the diagram.
 
-- **+** changes the colors of the cover, the pages, the accent and the two bookmarks. **B** closes the book.
+- **+** changes the colors of the cover, the pages, the accent and the two bookmarks. **B** closes the book. When you open it, it fades in from white, lies closed for a second and then opens.
 
 ## tico-nect
 [TICO](https://github.com/ticohq/tico) is a separate emulation launcher by ticohq. Its emulators can start games right from SwitchU. **System > tico-nect** (also a step of the setup guide) downloads them from the project's own GitHub pages; nothing of TICO is inside this kit.
@@ -224,6 +226,8 @@ For other homebrew it compares the homebrew on the card with the newest release 
 Atmosphere itself is only shown: its files are in use while the console runs, so the app that manages your pack (CNX Updater or AIO Switch Updater) is opened for it.
 
 ## Controllers
+With a PlayStation controller, every button in SwitchU and its apps shows as on that controller: ○ is A, × is B, △ is X, □ is Y, and L1 to R3, Options and Create (or Share) for the rest. Over Bluetooth with MissionControl it is recognized by its maker's number; on a cable with sys-con, through USB.
+
 DualSense, DualShock 4 and Xbox One/Elite 2 controllers work over Bluetooth through [MissionControl](https://github.com/ndeadly/MissionControl). **System > Controllers** shows whether it is on and how to pair.
 
 ## Music
@@ -256,10 +260,14 @@ Pages of 7 x 3 spaces, empty until you fill them.
 - Starting a game fades the screen to the theme's color, like the console does. Going to Home shrinks the game into its tile; going back fades into the game's last picture.
 - **Tabs:** Home, Switch, Homebrew (emulated consoles first, then apps), Collections, Achievements, System.
 - In the **Switch** tab, games come first from A to Z, then homemade titles. If one is in the wrong part: **X** > *Sorted as*.
-- The last tile in **Collections** makes a new one and lets you fill it. Inside a collection, the last tile edits its games. **Right stick** changes the layout of this tab only: grid, carousel or list.
+- The last tile in **Collections** makes a new one and lets you fill it. Inside a collection, *Edit the games in this collection* stands below the list. When the last row isn't full, its items grow wider until it is; **X** > *Fill the last row* turns that off for one collection. **Right stick** changes the layout of this tab only: grid, carousel or list.
 - Recently played shows Switch and emulated games only.
 - A **collection** with more than one game shows their covers one after the other, in random order: each drifts a little and fades into the next. *Resize and adjust* can remove the background behind its name.
-- **Pictures** on tiles can be .jpg, .png or .gif; a GIF moves. Your own go in `/config/switchu/pictures`.
+- In **System**, hold **A** (or **X** > *Move*) on an option to put it somewhere else. *Quick settings* is not listed there; it can stand on Home as a *System tool*.
+- **Pictures** on tiles can be .jpg, .png or .gif; a GIF moves. Behind see-through parts lies the color of the screen. *Resize and adjust* > **Filter** blurs a picture or turns it into large pixels, and **Amount** says how much. Files from `/custom` are chosen from a list with a preview beside it.
+- The **Wi-Fi** tile opens the console's list of networks.
+- **Editing a collection** has two parts, changed with **L / R**: *Choose* adds and removes games, *Order* moves them (**A** picks one up, **A** puts it down; a finger can hold and drag). A collection opened from Home looks and works the same as in the Collections tab.
+- **Text tiles** can use the typeface *Lemon Milk*. Its license doesn't allow us to include it: download it from its maker and put the .otf files into `/custom/fonts` on the SD card. Your own go in `/config/switchu/pictures`.
 - The **keyboard** is SwitchU's own: finger, or **A** type, **B** delete, **Y** space, **ZL** shift, **ZR** symbols and accents, **L / R** cursor, **+** done, **X** cancel. The key left of Space (or **-**) changes the language: English, Portuguese, Japanese, Korean, and signs from the 90s and 2000s such as ★ and ♪. In Japanese, *変換* turns kana into kanji; in Korean, letters join into syllables by themselves.
 - **Find a cover** in the X menu searches by name, without an account: libretro for emulated games, the Homebrew App Store for apps, and Wikipedia. **Y** tries another name. Covers that clearly match arrive by themselves.
 - Special tiles: recently played, recent games list, top played (by hours), achievements, collections, picture, custom, text, clock, battery, Wi-Fi.
@@ -303,7 +311,8 @@ After updating, put the new file at `/switch/switchu/switchu.nro` and open it on
 
 ## Look and speed
 Quick settings (**+**) has **Theme** (*Light*, *Dark*, or *3dee*, which follows the menus of the Nintendo 3DS: white glossy panels, a glowing blue cursor and speech bubbles for names) and **Background** (color only, shapes, game art). Appearance has the rest.
-**Carousel**: the game's wide picture fills the screen; with Background *Color only* it stays in a frame instead.
+**Carousel**: the game's wide picture or cover fills the right side and fades into the color of your theme on the left. In Collections, the covers inside follow each other, pale and without moving.
+**Haptic feedback** (Quick settings, 0 to 3) is the small shake when you type, press **A** or move a tile.
 **Effects: Automatic** removes shadows and drifting if the console can't keep up. Lightest setup: Background *Color only* and Effects *Light*.
 Ready-made copies of covers and backgrounds are kept in `/config/switchu/cache`. They are made quietly in the background after the first start or a new download, so nothing has to be prepared when you reach a game (System > Download artwork > *Clear prepared pictures* removes them).
 Handheld draws at 720p, the dock at up to 1080p. When nothing moves, SwitchU draws at half rate, or about once a second with *Color only* and *Light*.

@@ -42,12 +42,12 @@ void __real_fatalThrow(Result r); void __wrap_fatalThrow(Result r) {
 }
 namespace plat {
 // ---- nothing may end in a black screen without a word ----
-static std::atomic<u32> beats{0}; static std::atomic<bool> watching{false}; static Thread dog;
+static std::atomic<u32> beats{0}; static std::atomic<bool> watching{false}, ending{false}; void closing() { ending = true; } static Thread dog;
 static std::string whatWentWrong() { auto p = std::current_exception(); if (!p) return "stopped by a library"; try { std::rethrow_exception(p); } catch (const std::exception& e) { return e.what(); } catch (...) { return "an unexpected error"; } }
 static void gaveUp() { static bool again = false; if (again) { svcExitThread(); return; } again = true; if (FILE* f = fopen(CRASHLOG, "a")) { struct mallinfo m = mallinfo(); fprintf(f, "GAVE UP: %s, %d of %d MB in use, picture worker: %s\n", whatWentWrong().c_str(), int(m.uordblks >> 20), int(m.arena >> 20), lastStep); fclose(f); } bail(); svcExitProcess(); } // the usual way out runs on whichever thread failed, and hangs there with a black screen
 #ifdef SWU_HOME
 static void watch(void*) { // counts its own seconds, so sleep mode doesn't look like a freeze
-    u32 seen = 0; int still = 0; while (watching) { svcSleepThread(1000000000ULL); u32 b = beats; if (b != seen || b < 60) { seen = b; still = 0; continue; } if (++still == 20) if (FILE* f = fopen(CRASHLOG, "a")) { fprintf(f, "STUCK for 20 seconds, picture worker: %s\n", lastStep); fclose(f); } if (still >= 45) { bail(); svcExitProcess(); } }
+    u32 seen = 0; int still = 0, last = 0; while (watching) { svcSleepThread(1000000000ULL); if (ending) { if (++last >= 4) { if (FILE* f = fopen(CRASHLOG, "a")) { fprintf(f, "closing took too long and was cut short\n"); fclose(f); } svcExitProcess(); } continue; } u32 b = beats; if (b != seen || b < 60) { seen = b; still = 0; continue; } if (++still == 20) if (FILE* f = fopen(CRASHLOG, "a")) { fprintf(f, "STUCK for 20 seconds, picture worker: %s\n", lastStep); fclose(f); } if (still >= 45) { bail(); svcExitProcess(); } }
 }
 #endif
 void keepAwake(bool on) { appletSetAutoSleepDisabled(on); appletSetMediaPlaybackState(on); if (on) appletReportUserIsActive(); }
@@ -82,7 +82,7 @@ bool init() {
 }
 void quit() {
 #ifdef SWU_HOME
-    if (watching) { watching = false; threadWaitForExit(&dog); threadClose(&dog); } homeStop();
+    if (watching && !ending) { watching = false; threadWaitForExit(&dog); threadClose(&dog); } homeStop(); // while closing it keeps watch until the very end
 #endif
     accountExit(); if (pdmOk) pdmqryExit(); if (nifmOk) nifmExit(); if (audOk) audctlExit(); if (lblOk) lblExit(); if (psmOk) psmExit(); nsExit(); if (romfsOk) romfsExit();
 }
@@ -138,8 +138,17 @@ std::string userName() {
     if (R_SUCCEEDED(accountProfileGet(&p, nullptr, &b))) s.assign(b.nickname, strnlen(b.nickname, sizeof b.nickname)); accountProfileClose(&p); return s;
 }
 static AudioTarget target() { AudioTarget t = AudioTarget_Speaker; audctlGetDefaultTarget(&t); return t; }
+// Which controller is in the player's hands? MissionControl shows every pad to the system as a Pro Controller, but its Bluetooth record still says who made it. A pad on the cable (sys-con) is looked up on the USB bus.
+static int sonyPid(u16 pid) { return pid == 0x0CE6 || pid == 0x0DF2 ? 5 : 4; }
+static int family() {
+    static int ready = 0; static HidsysUniquePadId last = {}; static int was = 0, age = 0; if (!ready) ready = R_SUCCEEDED(hidsysInitialize()) ? 1 : -1; if (ready < 0) return 0; HidsysUniquePadId p[2] = {}; s32 n = 0; if (R_FAILED(hidsysGetUniquePadsFromNpad(HidNpadIdType_No1, p, 2, &n)) || n < 1) { last = {}; return was = 0; }
+    if (p[0].id == last.id && (was || ++age % 5)) return was; last = p[0]; was = 0; HidNpadInterfaceType how; if (R_FAILED(hidsysGetUniquePadInterface(p[0], &how))) return 0;
+    if (how == HidNpadInterfaceType_Bluetooth) { BtdrvAddress a = {}; if (R_FAILED(hidsysGetUniquePadBluetoothAddress(p[0], &a)) || R_FAILED(setsysInitialize())) return 0; std::vector<SetSysBluetoothDevicesSettings> d(10); s32 got = 0; if (R_SUCCEEDED(setsysGetBluetoothDevicesSettings(&got, d.data(), 10))) for (s32 i = 0; i < got && i < 10; i++) if (!memcmp(d[i].addr.address, a.address, 6) && d[i].vid == 0x054C) was = sonyPid(d[i].pid); setsysExit(); }
+    else if (how == HidNpadInterfaceType_USB && R_SUCCEEDED(usbHsInitialize())) { UsbHsInterfaceFilter f = {}; f.Flags = UsbHsInterfaceFilterFlags_idVendor; f.idVendor = 0x054C; static UsbHsInterface u[4]; s32 got = 0; if (R_SUCCEEDED(usbHsQueryAllInterfaces(&f, u, sizeof u, &got)) && got > 0) was = sonyPid(u[0].device_desc.idProduct); usbHsExit(); }
+    static int told = -1; if (told != was) { told = was; note(was ? "a PlayStation controller is in use" : "a Nintendo controller is in use"); } return was;
+}
 Status status() {
-    Status s; u32 b = 100; PsmChargerType c = PsmChargerType_Unconnected;
+    Status s; s.pad = family(); u32 b = 100; PsmChargerType c = PsmChargerType_Unconnected;
     if (psmOk) { psmGetBatteryChargePercentage(&b); psmGetChargerType(&c); } s.battery = b; s.charging = c != PsmChargerType_Unconnected;
     if (lblOk) lblGetCurrentBrightnessSetting(&s.bright);
     if (audOk) { s32 v = 0, hi = 15; audctlGetTargetVolumeMax(&hi); if (R_SUCCEEDED(audctlGetTargetVolume(&v, target())) && hi > 0) s.volume = float(v) / hi; }
@@ -239,7 +248,7 @@ std::string removeUser(const std::string& id) { AccountUid u = uidOf(id); s32 n 
 std::string address() { u32 ip = 0; if (!nifmOk || R_FAILED(nifmGetCurrentIpAddress(&ip)) || !ip) return ""; char b[20]; snprintf(b, sizeof b, "%u.%u.%u.%u", ip & 255, ip >> 8 & 255, ip >> 16 & 255, ip >> 24); return b; }
 void buzz(bool on) {
     static HidVibrationDeviceHandle h[6]; static bool ready = false; if (!ready) { ready = true; hidInitializeVibrationDevices(&h[0], 2, HidNpadIdType_Handheld, HidNpadStyleTag_NpadHandheld); hidInitializeVibrationDevices(&h[2], 2, HidNpadIdType_No1, HidNpadStyleTag_NpadJoyDual); hidInitializeVibrationDevices(&h[4], 2, HidNpadIdType_No1, HidNpadStyleTag_NpadFullKey); }
-    HidVibrationValue v[2]; for (auto& x : v) { x.amp_low = on ? .10f : 0; x.freq_low = 160; x.amp_high = on ? .16f : 0; x.freq_high = 320; } u32 st = padGetStyleSet(&pad); int k = hidGetNpadStyleSet(HidNpadIdType_Handheld) & HidNpadStyleTag_NpadHandheld ? 0 : st & HidNpadStyleTag_NpadFullKey ? 4 : 2; hidSendVibrationValues(&h[k], v, 2);
+    static const float low[] = {0, .10f, .24f, .46f}, high[] = {0, .16f, .34f, .62f}; int lv = std::clamp(buzzLevel, 0, 3); HidVibrationValue v[2]; for (auto& x : v) { x.amp_low = on ? low[lv] : 0; x.freq_low = 160; x.amp_high = on ? high[lv] : 0; x.freq_high = 320; } u32 st = padGetStyleSet(&pad); int k = hidGetNpadStyleSet(HidNpadIdType_Handheld) & HidNpadStyleTag_NpadHandheld ? 0 : st & HidNpadStyleTag_NpadFullKey ? 4 : 2; hidSendVibrationValues(&h[k], v, 2);
 }
 // Only game saves: per-user and shared (device). System and BCAT saves are never listed, opened or created.
 static bool eachSave(const std::function<bool(const FsSaveDataInfo&)>& f) {

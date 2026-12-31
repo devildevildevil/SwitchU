@@ -741,6 +741,62 @@
    "title": "SwitchU closed by itself: GAVE UP, 214 of 294 MB in use",
    "cause": "An allocation failed on the picture thread, and nothing caught it",
    "rule": "Memory is kept aside and given back when an allocation fails; a picture that doesn't fit waits and is asked for again"
+  },
+  {
+   "id": "E104",
+   "version": "Beta 1.2",
+   "title": "Settings of the console were missing, and the Wi-Fi tile only opened the side menu",
+   "cause": "SwitchU replaces the menu that holds Nintendo's settings",
+   "rule": "System > Settings changes them directly; the tile opens the list of networks"
+  },
+  {
+   "id": "E105",
+   "version": "Beta 1.2",
+   "title": "See-through pictures and logos had something behind them",
+   "cause": "The first color of a GIF was painted even when it was invisible, and app icons are JPEGs",
+   "rule": "The color of the screen lies behind them; our logos are drawn from PNGs without a tile"
+  },
+  {
+   "id": "E106",
+   "version": "Beta 1.2",
+   "title": "Collections left holes in the last row",
+   "cause": "Every tile had the same width",
+   "rule": "The last row fills the width, with a switch for each collection"
+  },
+  {
+   "id": "E107",
+   "version": "Beta 1.2",
+   "title": "A GIF as a user picture stood still",
+   "cause": "The console only stores still pictures of users",
+   "rule": "SwitchU remembers the file and plays it"
+  },
+  {
+   "id": "E108",
+   "version": "Beta 1.2",
+   "title": "STUCK for 20 seconds after closed normally",
+   "cause": "Going back to a game puts it in front at once, and the menu then waited for the graphics while cleaning up",
+   "rule": "Everything is saved first, then the menu ends without cleaning up the graphics, and a watcher ends it after four seconds"
+  },
+  {
+   "id": "E109",
+   "version": "Beta 1.3",
+   "title": "Buttons were always named as on a Nintendo controller",
+   "cause": "Names were written into every text and hint",
+   "rule": "Texts write {A}; one place knows how the controller in hand names and draws it"
+  },
+  {
+   "id": "E110",
+   "version": "Beta 1.3",
+   "title": "A collection looked different from Home, and its games had a fixed order",
+   "cause": "The look depended on the tab, not on what was open",
+   "rule": "One look for a collection wherever it was opened; Edit has a part for the order"
+  },
+  {
+   "id": "E111",
+   "version": "Beta 1.3",
+   "title": "Filters had one strength, and a user picture always took the same part",
+   "cause": "Fixed values",
+   "rule": "An amount for filters and a tool that shows the picture in all three shapes"
   }
  ]
 }

@@ -14,7 +14,7 @@ struct Input { uint32_t held = 0; bool touching = false; float tx = 0, ty = 0, l
 // // touch in 1280x720 units
 struct Title { uint64_t id; std::string name, author; int minutes = 0; uint64_t last = 0, first = 0; int opens = 0; };
 struct Session { uint64_t tid, start; int secs; }; // one stretch of play, from the console's own record
-struct Status { int battery = 100; bool charging = false; int wifi = -1; bool airplane = false; float bright = .7f, volume = .5f; };
+struct Status { int battery = 100; bool charging = false; int wifi = -1; bool airplane = false; float bright = .7f, volume = .5f; int pad = 0; }; // pad: 0 Nintendo, 4 or 5 a PlayStation controller
 
 // A save of one game in the system that is running now. uid is empty for saves shared by all users.
 struct SaveInfo { std::string tid, title, uid, user; bool device = false; int64_t size = 0; };
@@ -33,7 +33,7 @@ std::string savePrepare(const SaveInfo& s, int64_t bytes);     // creates the sa
 std::string saveOpen(const SaveInfo& s, bool write, std::string& root, int64_t& journal);
 bool saveCommit(); void saveClose();
 bool init();
-void quit();
+void quit(); void closing(); // everything is saved: from here on nothing may keep the console waiting
 bool pump(Input& in);                 // false when the app should close
 std::string sd();                     // "sdmc:" on console, demo_sd on PC
 std::string res();                    // bundled resources
@@ -53,7 +53,7 @@ bool controllers();
 // The console's users, managed right here instead of on Nintendo's screens. "" on success, or what went wrong.
 bool iconOf(const std::string& uid, std::vector<uint8_t>& jpg); std::string renameUser(const std::string& uid, const std::string& name), pictureUser(const std::string& uid, const std::vector<uint8_t>& jpg), addUser(const std::string& name, const std::vector<uint8_t>& jpg), removeUser(const std::string& uid);
 std::string address(); // this console on the home network, such as 192.168.0.12; "" when offline
-void buzz(bool on); // the smallest vibration, for the keys of our keyboard
+inline int buzzLevel = 1; void buzz(bool on); // a short vibration for keys and presses; level 0 is silent, 3 is like a phone
 bool miiEditor();
 std::vector<std::pair<std::string, std::string>> sysinfo();
 bool limitedMemory();                 // started from the album instead of over a game

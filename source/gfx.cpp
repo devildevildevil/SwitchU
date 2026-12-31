@@ -45,7 +45,9 @@ bool full() { // only the checks on the PC pretend that the graphics memory is f
     return false;
 }
 static SDL_Texture* made(SDL_Surface* s) { if (!s) return nullptr; SDL_Texture* t = full() ? nullptr : SDL_CreateTextureFromSurface(ren, s); if (!t) { refused++; lighten(); t = SDL_CreateTextureFromSurface(ren, s); } return t; }
+static void dropSoft();
 static void flush() {
+    dropSoft();
     widths.clear(); wraps.clear(); drop();
     for (auto& t : texts) SDL_DestroyTexture(t.second.t);
     for (auto& t : icons) SDL_DestroyTexture(t.second);
@@ -203,14 +205,14 @@ void sprite(const std::string& name, float cx, float cy, float size, float deg, 
     if (dry) { pixels += size * size * S * S; return; }
     SDL_SetTextureAlphaMod(t, uint8_t(std::min(1.f, al) * 255)); SDL_FRect d{(cx - size / 2) * S, (cy - size / 2) * S, size * S, size * S}; SDL_RenderCopyExF(ren, t, nullptr, &d, deg, nullptr, SDL_FLIP_NONE); SDL_SetTextureAlphaMod(t, 255);
 }
-static int faceNo; static bool slant; void face(int f, bool italic) { faceNo = std::clamp(f, 0, 7); slant = italic; }
-static std::string kind(bool bold) { return std::string(1, char('A' + faceNo * 4 + slant * 2 + bold)); } // part of every key, so words in two typefaces never share a picture
+std::vector<std::string> lemon; static int faceNo; static bool slant; void face(int f, bool italic) { faceNo = std::clamp(f, 0, 8); slant = italic; }
+static std::string kind(bool bold) { return std::string(1, char('0' + faceNo * 4 + slant * 2 + bold)); } // part of every key, so words in two typefaces never share a picture
 static TTF_Font* font(float size, int which) { // 0 medium, 1 bold, 2 and up fallbacks; a tile's own typeface and slant sit on top of that
-    int own = which < 2 ? faceNo : 0, px = (int)std::lround(size * S), key = (px * 16 + which) * 16 + own * 2 + slant;
+    int own = which < 2 ? faceNo : 0, px = (int)std::lround(size * S), key = (px * 16 + which) * 32 + own * 2 + slant;
     auto it = fonts.find(key);
     if (it != fonts.end()) return it->second;
-    static const char* own_[] = {"", "serif", "poster", "hand", "brush", "round", "type", "pixel"}; std::string p = own ? resDir + "/fonts/tile/" + own_[own] + ".ttf" : which >= 2 ? (which - 2 < (int)fallbacks.size() ? fallbacks[which - 2] : "") : resDir + (which ? "/fonts/bold.ttf" : "/fonts/medium.ttf");
-    SDL_RWops* rw = p.empty() ? nullptr : whole(p); TTF_Font* f = rw ? TTF_OpenFontRW(rw, 1, px) : nullptr; if (f) { TTF_SetFontHinting(f, TTF_HINTING_NONE); if (slant || (own && which == 1)) TTF_SetFontStyle(f, (slant ? TTF_STYLE_ITALIC : 0) | (own && which == 1 ? TTF_STYLE_BOLD : 0)); } return fonts[key] = f; // hinting swallows the dots on small letters
+    static const char* own_[] = {"", "serif", "poster", "hand", "brush", "round", "type", "pixel"}; const bool milk = own == 8; std::string p = milk ? (lemon.size() == 4 ? lemon[(which == 1) + (slant ? 2 : 0)] : "") : own ? resDir + "/fonts/tile/" + own_[own] + ".ttf" : which >= 2 ? (which - 2 < (int)fallbacks.size() ? fallbacks[which - 2] : "") : resDir + (which ? "/fonts/bold.ttf" : "/fonts/medium.ttf");
+    SDL_RWops* rw = p.empty() ? nullptr : whole(p); TTF_Font* f = rw ? TTF_OpenFontRW(rw, 1, px) : nullptr; if (f) { TTF_SetFontHinting(f, TTF_HINTING_NONE); if (!milk && (slant || (own && which == 1))) TTF_SetFontStyle(f, (slant ? TTF_STYLE_ITALIC : 0) | (own && which == 1 ? TTF_STYLE_BOLD : 0)); } return fonts[key] = f; // hinting swallows the dots on small letters
 }
 static int missing(TTF_Font* f, const std::string& s) { // how many of the characters this font can't draw
     int bad = 0; for (size_t i = 0; i < s.size();) {
@@ -237,7 +239,22 @@ static const Txt* get(const std::string& s, float size, bool bold) {
     it->second.used = frameNo;
     return &it->second;
 }
+int ps = 0;
+std::string named(const std::string& k) { // 1 to 4 stand for the four shapes
+    if (!ps) return k == "–" ? "-" : k; static const std::map<std::string, std::string> m = {{"A", "\x01"}, {"B", "\x02"}, {"X", "\x03"}, {"Y", "\x04"}, {"L", "L1"}, {"R", "R1"}, {"ZL", "L2"}, {"ZR", "R2"}, {"LS", "L3"}, {"RS", "R3"}, {"+", "Options"}}; if (k == "-" || k == "–") return ps == 4 ? "Share" : "Create"; auto i = m.find(k); return i == m.end() ? k : i->second;
+}
+static std::string filled(const std::string& s) { // {A} and its relatives, for the controller in use
+    std::string o; for (size_t i = 0; i < s.size(); i++) { size_t e = s[i] == '{' ? s.find('}', i) : std::string::npos; if (e != std::string::npos && e - i <= 4) { std::string k = s.substr(i + 1, e - i - 1); if (k == "A" || k == "B" || k == "X" || k == "Y" || k == "L" || k == "R" || k == "ZL" || k == "ZR" || k == "LS" || k == "RS" || k == "+" || k == "-") { o += named(k); i = e; continue; } } o += s[i]; } return o;
+}
+static bool marked(const std::string& s) { for (char c : s) if (c >= 1 && c <= 4) return true; return false; }
+static void shapeAt(int k, float cx, float cy, float r, float w, Col base) { static const uint32_t col[] = {0, 0xE5484D, 0x5B8DE0, 0x2FB68A, 0xD66BB0}; Col c = {uint8_t(col[k] >> 16), uint8_t(col[k] >> 8), uint8_t(col[k]), base.a}; if (k == 1) ring({cx - r, cy - r, 2 * r, 2 * r}, r, w, c); else if (k == 2) { float q = r * .78f; line(cx - q, cy - q, cx + q, cy + q, w, c); line(cx - q, cy + q, cx + q, cy - q, w, c); } else if (k == 3) { float h = r * 1.02f, b = r * .62f, a = r * .98f; line(cx, cy - h, cx + a, cy + b, w, c); line(cx + a, cy + b, cx - a, cy + b, w, c); line(cx - a, cy + b, cx, cy - h, w, c); } else { float q = r * .80f; line(cx - q, cy - q, cx + q, cy - q, w, c); line(cx + q, cy - q, cx + q, cy + q, w, c); line(cx + q, cy + q, cx - q, cy + q, w, c); line(cx - q, cy + q, cx - q, cy - q, w, c); } }
+void button(const std::string& k, float cx, float cy, float d, Col c) {
+    ring({cx - d / 2, cy - d / 2, d, d}, d / 2, 1.8f, c); std::string n = named(k); if (n.size() == 1 && n[0] <= 4) { shapeAt(n[0], cx, cy, d * .25f, std::max(1.7f, d * .085f), c); return; }
+    if (n == "Options") { for (int i = -1; i <= 1; i++) line(cx - d * .19f, cy + i * d * .15f, cx + d * .19f, cy + i * d * .15f, d * .075f, c); return; } if (n == "Create" || n == "Share") { for (int i = -1; i <= 1; i++) line(cx + i * d * .10f, cy + d * .15f + std::abs(i) * d * .03f, cx + i * d * .21f, cy - d * .17f + std::abs(i) * d * .05f, d * .075f, c); return; }
+    text(n == "-" ? "–" : n, cx, cy, d * (n.size() > 1 && n != "–" ? .46f : .585f), c, true, C);
+}
 float textW(const std::string& s, float size, bool bold) {
+    if (s.find('{') != std::string::npos) { std::string o = filled(s); if (o != s) return textW(o, size, bold); } if (marked(s)) { float w = 0; std::string p; for (char c : s) if (c >= 1 && c <= 4) { w += textW(p, size, bold) + size * 1.02f; p.clear(); } else p += c; return w + textW(p, size, bold); }
     if (s.empty()) return 0; std::string k = std::to_string((int)std::lround(size * S)) + kind(bold) + s; auto it = widths.find(k); if (it != widths.end()) return it->second; // measuring is slow on the console, and menus ask for the same words every frame
     int w = 0; TTF_Font* f = pick(s, size, bold); if (f) TTF_SizeUTF8(f, s.c_str(), &w, nullptr); if (widths.size() > 4000) widths.clear(); return widths[k] = w / S;
 }
@@ -253,6 +270,8 @@ static std::string ellip(std::string s, float size, bool bold, float maxW) {
     return memo[k] = s + "…";
 }
 float text(const std::string& str, float x, float y, float size, Col c, bool bold, Align al, float maxW) {
+    if (str.find('{') != std::string::npos) { std::string o = filled(str); if (o != str) return text(o, x, y, size, c, bold, al, maxW); }
+    if (marked(str)) { float w = textW(str, size, bold); if (maxW > 0 && w > maxW) { size *= maxW / w; w = maxW; } float at = al == L ? x : al == C ? x - w / 2 : x - w; std::string p; auto put = [&] { if (!p.empty()) { text(p, at, y, size, c, bold); at += textW(p, size, bold); p.clear(); } }; for (char q : str) if (q >= 1 && q <= 4) { put(); shapeAt(q, at + size * .51f, y + size * .02f, size * .36f, std::max(1.5f, size * .11f), c); at += size * 1.02f; } else p += q; put(); return w; } // a shape stands between the words
     std::string s = maxW > 0 ? ellip(str, size, bold, maxW) : str;
     const Txt* t = get(s, size, bold);
     if (!t) return 0;
@@ -262,6 +281,7 @@ float text(const std::string& str, float x, float y, float size, Col c, bool bol
     return t->w;
 }
 std::vector<std::string> wrap(const std::string& s, float size, bool bold, float maxW, size_t maxLines) {
+    if (s.find('{') != std::string::npos) { std::string o = filled(s); if (o != s) return wrap(o, size, bold, maxW, maxLines); }
     std::string key = std::to_string(int(size * 10)) + kind(bold) + std::to_string(int(maxW)) + "/" + std::to_string(maxLines) + "|" + s; auto memo = wraps.find(key); if (memo != wraps.end()) return memo->second; if (wraps.size() > 300) wraps.clear();
     std::vector<std::string>& out = wraps[key]; std::string line; size_t i = 0;
     while (i < s.size()) {
@@ -294,6 +314,17 @@ void held() { if (kept) tex(kept, {0, 0, 1280, 720}); }
 void heldPart(Rect f, Rect t) { if (!kept) return; SDL_Rect a{int(f.x * S), int(f.y * S), int(f.w * S), int(f.h * S)}; SDL_FRect d{t.x * S, t.y * S, t.w * S, t.h * S}; if (dry) { pixels += d.w * d.h; return; } SDL_RenderCopyF(ren, kept, &a, &d); }
 void heldIn(Rect r) { if (kept) tex(kept, r); }
 void drop() { if (kept) SDL_DestroyTexture(kept); kept = nullptr; }
+struct Soft { SDL_Texture *t, *of; int kind; uint32_t used; }; static std::map<std::string, Soft> softs;
+static void dropSoft() { for (auto& f : softs) SDL_DestroyTexture(f.second.t); softs.clear(); }
+SDL_Texture* filtered(const std::string& key, SDL_Texture* t, int kind_, int amount, bool moves) {
+    int kind = kind_; amount = std::clamp(amount, 1, 10); const int code = kind * 100 + amount;
+    if (!t || kind < 1 || kind > 2 || dry) return t; for (auto i = softs.begin(); i != softs.end();) if (frameNo - i->second.used > 90) { SDL_DestroyTexture(i->second.t); i = softs.erase(i); } else ++i;
+    auto i = softs.find(key); if (i != softs.end() && !moves && i->second.of == t && i->second.kind == code) { i->second.used = frameNo; return i->second.t; } int w, h; if (SDL_QueryTexture(t, nullptr, nullptr, &w, &h) || w < 1 || h < 1 || !SDL_RenderTargetSupported(ren)) return t;
+    SDL_Texture* was = SDL_GetRenderTarget(ren); SDL_Rect cut; bool cutting = SDL_RenderIsClipEnabled(ren); SDL_RenderGetClipRect(ren, &cut); std::vector<SDL_Texture*> spent; auto step = [&](SDL_Texture* from, int W, int H) { SDL_Texture* o = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_TARGET, W, H); if (!o) return (SDL_Texture*)nullptr; SDL_BlendMode m; Uint8 a, r, g, b; SDL_GetTextureBlendMode(from, &m); SDL_GetTextureAlphaMod(from, &a); SDL_GetTextureColorMod(from, &r, &g, &b); SDL_SetTextureBlendMode(from, SDL_BLENDMODE_NONE); SDL_SetTextureAlphaMod(from, 255); SDL_SetTextureColorMod(from, 255, 255, 255); SDL_SetRenderTarget(ren, o); SDL_RenderSetClipRect(ren, nullptr); SDL_RenderCopy(ren, from, nullptr, nullptr); SDL_SetTextureBlendMode(from, m); SDL_SetTextureAlphaMod(from, a); SDL_SetTextureColorMod(from, r, g, b); if (from != t) spent.push_back(from); return o; };
+    static const int fine[] = {120, 88, 64, 48, 34, 27, 21, 16, 12, 8}, soft[] = {96, 64, 44, 30, 20, 15, 11, 8, 6, 4}; int most = (kind == 1 ? soft : fine)[amount - 1]; float k = std::min(1.f, float(most) / std::max(w, h)); int sw = std::max(2, int(w * k + .5f)), sh = std::max(2, int(h * k + .5f)); SDL_Texture* n = t; std::vector<std::pair<int, int>> path; for (int a = w / 2, b = h / 2; a > sw * 1.5f && b > sh * 1.5f; a /= 2, b /= 2) path.push_back({a, b}); path.push_back({sw, sh}); if (kind == 1) for (int q : {2, 4, 8}) path.push_back({sw * q, sh * q}); // halved again and again, so every pixel counts; a blur grows back in small steps
+    for (auto& p : path) { SDL_Texture* o = step(n, p.first, p.second); if (!o) break; n = o; } SDL_SetRenderTarget(ren, was); SDL_RenderSetClipRect(ren, cutting ? &cut : nullptr); for (auto* x : spent) if (x != n) SDL_DestroyTexture(x); if (n == t) return t;
+    SDL_SetTextureBlendMode(n, SDL_BLENDMODE_BLEND); SDL_SetTextureScaleMode(n, kind == 2 ? SDL_ScaleModeNearest : SDL_ScaleModeLinear); if (i != softs.end()) { SDL_DestroyTexture(i->second.t); i->second = {n, t, code, frameNo}; } else softs[key] = {n, t, code, frameNo}; return n;
+}
 SDL_Texture* picture(const uint8_t* p, int w, int h) { SDL_Texture* t = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, w, h); if (t) { SDL_UpdateTexture(t, nullptr, p, w * 4); SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND); } return t; }
 void endFrame() {
     SDL_RenderPresent(ren);

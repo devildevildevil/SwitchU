@@ -1,5 +1,6 @@
 #include "art.hpp"
 #include "gfx.hpp"
+#include "settings.hpp"
 #include <SDL2/SDL_image.h>
 #include <algorithm>
 #include <atomic>
@@ -13,7 +14,7 @@
 namespace art { float faceRound = .5f; }
 namespace art {
 static const int N = 288, BW = 64, BH = 36, UP = 5;
-struct Req { Entry e; int size; std::string key; }; struct Done { std::string id; SDL_Surface *tile, *blur; bool full = false; };
+struct Req { Entry e; int size; std::string key; }; struct Done { std::string id; SDL_Surface *tile, *blur; bool full = false, clear = false; };
 static std::unordered_map<std::string, Art> cache; static std::deque<Req> want, later, ready; static std::deque<Done> done; static std::unordered_map<std::string, int> fails; static uint32_t rest; static size_t total, limit = 40u << 20;
 static SDL_mutex* mx; static SDL_cond* cv; static SDL_Thread* th; static bool run; static uint32_t tick; static int inflight;
 
@@ -50,7 +51,7 @@ static std::string diskDir() { return plat::saveDir() + "/cache/art"; }
 static std::string where(const Req& q, std::string& src) { // the name covers the source file's size and date, so a changed picture gets a new copy
     const Entry& e = q.e; src.clear(); if (e.id.rfind("user", 0) == 0) return ""; if (!e.cover.empty()) src = plat::sd() + e.cover; else if (e.kind == Kind::Homebrew) src = plat::sd() + e.path; else if (e.kind != Kind::Title && !e.art.empty()) src = e.art[0] == '@' ? e.art.substr(1) : plat::sd() + e.art;
     std::string k; if (src.empty()) { if (e.kind != Kind::Title) return ""; k = e.id; } else { struct stat st; if (stat(src.c_str(), &st)) return ""; k = src + "|" + std::to_string((long long)st.st_size) + "|" + std::to_string((long long)st.st_mtime); }
-    std::string h = mediaKey(k + "|" + std::to_string(q.size)); return diskDir() + "/" + h.substr(0, 2) + "/" + h.substr(2);
+    std::string h = mediaKey(k + "|" + std::to_string(q.size) + (src.size() > 4 && src.compare(src.size() - 4, 4, ".png") == 0 ? "c" : "")); return diskDir() + "/" + h.substr(0, 2) + "/" + h.substr(2);
 }
 // Prepared copies use the small, lossless QOI format, written and read right here: the console's picture library ends the whole app when saving a JPEG fails.
 static std::vector<uint8_t> pack4(SDL_Surface* s) {
@@ -75,17 +76,19 @@ static SDL_Surface* unpack4(const std::vector<uint8_t>& b) { // null when anythi
     return s;
 }
 static void keep(SDL_Surface* s, const std::string& f) { makeDirs(f.substr(0, f.rfind('/'))); if (!writeFile(f + ".tmp", pack4(s))) { remove((f + ".tmp").c_str()); return; } remove(f.c_str()); if (rename((f + ".tmp").c_str(), f.c_str()) != 0) remove((f + ".tmp").c_str()); }
+static bool seeThrough(SDL_Surface* s) { int n = 0; for (int y = 0; y < s->h; y += 3) for (int x = 0; x < s->w; x += 3) n += ((uint8_t*)s->pixels)[y * s->pitch + x * 4 + 3] < 200; return n * 100 > (s->w / 3 + 1) * (s->h / 3 + 1); }
 static Done make(const Req& q) {
     const Entry& e = q.e; std::vector<uint8_t> b; Done d{q.key, nullptr, nullptr}; std::string src, disk = where(q, src); SDL_Surface* s = nullptr; bool pack = e.id.rfind("k:", 0) == 0;
     step("reading a prepared picture"); if (!disk.empty() && readFile(disk, b)) s = unpack4(b);
     if (!s) {
-        step(e.kind == Kind::Title ? "reading a game icon from the console" : "reading a picture"); bool ok = false; if (e.id.rfind("user", 0) == 0) ok = e.id.size() > 5 ? plat::iconOf(e.id.substr(5), b) : plat::userIcon(b); else if (e.cover.empty() && e.kind == Kind::Title) ok = plat::titleIcon(e.tid, b); else if (e.cover.empty() && e.kind == Kind::Homebrew) ok = nroIcon(plat::sd() + e.path, b); else if (!src.empty()) ok = readFile(src, b);
+        step(e.kind == Kind::Title ? "reading a game icon from the console" : "reading a picture"); bool ok = false; if (e.id.rfind("user", 0) == 0) ok = e.id.size() > 5 ? plat::iconOf(e.id.substr(5), b) : plat::userIcon(b); else if (e.cover.empty() && e.kind == Kind::Title) ok = plat::titleIcon(e.tid, b); else if (e.cover.empty() && e.kind == Kind::Homebrew) ok = nroIcon(plat::sd() + e.path, b); else if (src.size() > 4 && src.compare(src.size() - 4, 4, ".mp4") == 0) ok = plat::videoThumb(src, b); else if (!src.empty()) ok = readFile(src, b);
         step("decoding a picture"); SDL_Surface* o = ok ? decode(b) : nullptr; if (!o && e.kind == Kind::Title && !e.cover.empty() && plat::titleIcon(e.tid, b)) { o = decode(b); disk.clear(); } // a damaged cover: the console's own icon instead
         step("resizing a picture"); if (!o) return d; int ow = o->w, oh = o->h;
         if (q.size != Square) { float k = std::min(1.f, q.size == Wide ? 512.f / std::max(ow, oh) : q.size == Large ? 840.f / std::max(ow, oh) : std::min(1280.f / ow, 1280.f / oh)); if (k < 1) { s = scaled(o, {0, 0, ow, oh}, std::max(1, int(ow * k)), std::max(1, int(oh * k))); freeSurface(o); } else s = o; }
         else {
             float asp = float(ow) / oh; bool box = asp < .8f || asp > 1.25f; SDL_Surface* t = scaled(o, cover(ow, oh, 1), box ? 48 : N, box ? 48 : N);
-            if (box) { // boxes that aren't square sit on a soft copy of themselves, so nothing gets cropped
+            if (box && seeThrough(o)) { SDL_FillRect(t, nullptr, 0); freeSurface(t); t = newSurface(N, N); SDL_FillRect(t, nullptr, 0); int w = asp > 1 ? N : int(N * asp), h = asp > 1 ? int(N / asp) : N; SDL_Surface* f = scaled(o, {0, 0, ow, oh}, w, h); SDL_SetSurfaceBlendMode(f, SDL_BLENDMODE_NONE); SDL_Rect at{(N - w) / 2, (N - h) / 2, w, h}; SDL_BlitSurface(f, nullptr, t, &at); freeSurface(f); } // nothing behind a picture without a background
+            else if (box) { // boxes that aren't square sit on a soft copy of themselves, so nothing gets cropped
                 blur(t, 4, 2); SDL_Surface* bg = newSurface( N, N);
                 SDL_SetSurfaceBlendMode(t, SDL_BLENDMODE_NONE); SDL_SoftStretchLinear(t, nullptr, bg, nullptr); freeSurface(t); t = bg;
                 int w = asp > 1 ? N : int(N * asp), h = asp > 1 ? int(N / asp) : N; SDL_Surface* f = scaled(o, {0, 0, ow, oh}, w, h);
@@ -95,7 +98,7 @@ static Done make(const Req& q) {
         }
         bool slow = src.empty() || e.kind == Kind::Homebrew || pack || b.size() > 90 * 1024 || ow * oh > 2 * s->w * s->h; if (!disk.empty() && slow) { step("storing a prepared picture"); keep(s, disk); } step("finishing a picture"); // small originals load just as fast
     }
-    if (q.size != Square) { d.tile = s; return d; }
+    d.clear = seeThrough(s); if (q.size != Square) { d.tile = s; return d; }
     SDL_Surface* t = s; d.tile = t; if (pack || t->w != N || t->h != N) return d; // the pack's icons already have their own shape
     d.blur = scaled(t, cover(N, N, 16 / 9.f), BW, BH); blur(d.blur, 3, 3); for (int i = 0; i < BW * BH; i++) ((uint8_t*)d.blur->pixels)[i / BW * d.blur->pitch + i % BW * 4 + 3] = 255;
     SDL_Surface* big = newSurface( BW * UP, BH * UP); // enlarge smoothly
@@ -156,7 +159,7 @@ void upload(float dt) {
     SDL_LockMutex(mx); if (!done.empty() && tick >= rest) { d = done.front(); done.pop_front(); got = true; } // one per frame keeps scrolling smooth
     for (auto* q : {&want, &later}) for (auto i = q->begin(); i != q->end();) { auto c = cache.find(i->key); if (c != cache.end() && tick - c->second.used > 14) { cache.erase(c); i = q->erase(i); } else ++i; } // scrolled past before it was loaded: don't bother
     SDL_UnlockMutex(mx);
-    if (got) { Art& a = cache[d.id]; drop(a); bool read = d.tile || d.full; a.tile = up(d.tile, a.bytes); a.blur = up(d.blur, a.bytes); total += a.bytes; a.age = 0; if (!a.used) a.used = tick; if (!a.tile) {
+    if (got) { Art& a = cache[d.id]; drop(a); bool read = d.tile || d.full; a.clear = d.clear; a.tile = up(d.tile, a.bytes); a.blur = up(d.blur, a.bytes); total += a.bytes; a.age = 0; if (!a.used) a.used = tick; if (!a.tile) {
             int& n = fails[d.id]; if (d.full) rest = tick + 30; else if (read) { gfx::refused++; gfx::lighten(); limit = std::max<size_t>(12u << 20, std::min(limit, total) / 4 * 3); rest = tick + 12; } // the graphics memory is full: keep less, and ask again in a moment. The picture itself is fine
             drop(a); if (++n < (read ? 40 : 3)) { if (read) cache.erase(d.id); else { a.missing = true; a.retry = tick + 60 * n; } } else a.missing = true; } }
     for (auto c = cache.begin(); c != cache.end();) { c->second.age += dt; if (c->second.retry && tick > c->second.retry) c = cache.erase(c); else ++c; }

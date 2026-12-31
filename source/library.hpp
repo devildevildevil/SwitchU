@@ -18,7 +18,7 @@ struct SystemDef { const char *id, *name, *tag, *icon; uint32_t c0, c1; const ch
 extern const std::vector<SystemDef> kSystems;
 const SystemDef* sysDef(const std::string& id);
 
-struct Slot { std::string ref; int x, y, w, h; std::string art; int zoom = 100, px = 50, py = -1, look = 0; std::string opt; int turn = 0, flip = 0; void plain() { zoom = 100; px = 50; py = -1; turn = flip = 0; } }; // turn: degrees, -90 to 90; flip: 1 left and right, 2 top and bottom
+struct Slot { std::string ref; int x, y, w, h; std::string art; int zoom = 100, px = 50, py = -1, look = 0; std::string opt; int turn = 0, flip = 0, filter = 0, amount = 5; /* 0 none, 1 blur, 2 pixels; amount 1 to 10 */ void plain() { zoom = 100; px = 50; py = -1; turn = flip = 0; } }; // turn: degrees, -90 to 90; flip: 1 left and right, 2 top and bottom
 // // opt: choices of a widget, such as the clock's style // look: 0 automatic, 1 fill with the cover, 2 whole cover, 3 wide picture // picture zoom %, position % (-1: automatic)
 struct Group { std::string name; std::vector<std::string> ids; };
 struct Media { std::string f[4]; }; // cover, hero, logo, clip
@@ -29,7 +29,7 @@ struct Store { // what the user has chosen; saved as a small text file
     std::vector<std::pair<std::string, uint64_t>> recent;
     std::map<std::string, std::string> emu, frame; // frame: "plain" for items without a console-colored frame
     std::map<std::string, int> minutes; std::string openId; uint64_t openAt = 0; // play time of apps SwitchU started
-    std::map<std::string, std::string> desc; std::set<std::string> bare; std::vector<std::string> added; int fxVol = 7, look = 0; std::string bio, handle; int face = 0, social = -1, groupView = 0; /* face: 0 round, 1 soft corners, 2 square; social and handle: one profile elsewhere; groupView: 0 as the library, 1 grid, 2 carousel, 3 list */ // look: 0 as light says, 2 the 3dee theme // desc: written by the user; bare: collections without a plate behind the name; added: songs from the PC, oldest first
+    std::map<std::string, std::string> desc; std::set<std::string> bare; std::vector<std::string> added; int fxVol = 7, look = 0; std::string bio, handle; int face = 0, social = -1, groupView = 0, haptic = 1; std::vector<std::string> order; std::set<std::string> loose; std::map<std::string, std::string> gifFace; /* order: the last tab; loose: collections that leave their last row as it is; gifFace: users with a moving picture */ /* face: 0 round, 1 soft corners, 2 square; social and handle: one profile elsewhere; groupView: 0 as the library, 1 grid, 2 carousel, 3 list */ // look: 0 as light says, 2 the 3dee theme // desc: written by the user; bare: collections without a plate behind the name; added: songs from the PC, oldest first
     std::set<std::string> later; /* Switch titles the user sorts behind the games */ std::vector<Group> groups; bool fresh = true, frames = true, carousel = true, clips = true;
     std::string music; int musicVol = 5; bool hd = true; // music: "" automatic, "off", "@Name" built in, or a file
     bool light = true, sound = true, homePanel = false, slow = false; int bg = 1, fx = 0, accent = 0, cols = 6;

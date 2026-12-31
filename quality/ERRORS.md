@@ -129,6 +129,14 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 | E101 | Beta 1 | An app of ours could be forgotten in a build, on Home or in an update | Names stand in several places | One test compares them all |
 | E102 | Beta 1.1 | The updater stopped halfway: GitHub answers only 60 questions an hour without a key | Every file of an update counted as a question to GitHub's API | Updates come from the public download page; the API and a key are only the second way |
 | E103 | Beta 1.1 | SwitchU closed by itself: GAVE UP, 214 of 294 MB in use | An allocation failed on the picture thread, and nothing caught it | Memory is kept aside and given back when an allocation fails; a picture that doesn't fit waits and is asked for again |
+| E104 | Beta 1.2 | Settings of the console were missing, and the Wi-Fi tile only opened the side menu | SwitchU replaces the menu that holds Nintendo's settings | System > Settings changes them directly; the tile opens the list of networks |
+| E105 | Beta 1.2 | See-through pictures and logos had something behind them | The first color of a GIF was painted even when it was invisible, and app icons are JPEGs | The color of the screen lies behind them; our logos are drawn from PNGs without a tile |
+| E106 | Beta 1.2 | Collections left holes in the last row | Every tile had the same width | The last row fills the width, with a switch for each collection |
+| E107 | Beta 1.2 | A GIF as a user picture stood still | The console only stores still pictures of users | SwitchU remembers the file and plays it |
+| E108 | Beta 1.2 | STUCK for 20 seconds after closed normally | Going back to a game puts it in front at once, and the menu then waited for the graphics while cleaning up | Everything is saved first, then the menu ends without cleaning up the graphics, and a watcher ends it after four seconds |
+| E109 | Beta 1.3 | Buttons were always named as on a Nintendo controller | Names were written into every text and hint | Texts write {A}; one place knows how the controller in hand names and draws it |
+| E110 | Beta 1.3 | A collection looked different from Home, and its games had a fixed order | The look depended on the tab, not on what was open | One look for a collection wherever it was opened; Edit has a part for the order |
+| E111 | Beta 1.3 | Filters had one strength, and a user picture always took the same part | Fixed values | An amount for filters and a tool that shows the picture in all three shapes |
 
 ## Adding an error
 1. Write a test in `check.py` or `unit.cpp` that fails while the error is there.

@@ -16,6 +16,7 @@
 #include "online.hpp"
 #include "pack.hpp"
 #include "saves.hpp"
+#include "settings.hpp"
 #include "status.hpp"
 #include "tico.hpp"
 #include "ui.hpp"
@@ -35,8 +36,8 @@ struct Theme { Col base, base2, panelA, panelB, card, line, text, dim, accent, a
 static const uint32_t kAccents[6][3] = {{0x55C8F2, 0xC77CF0, 0x5F6FD6}, {0x4FD8C0, 0x4B9BF0, 0x1E8796}, {0xFFC35A, 0xFF7E8A, 0xC2553F}, {0xFF8FB6, 0xB48CFF, 0xB34C8B}, {0x9BE36B, 0x3CC7B4, 0x2F8560}, {0xB9BDCB, 0x7C829A, 0x5B6078}}; // ring start, ring end, solid
 static const char* kAccentNames[6] = {"Iris", "Lagoon", "Sunrise", "Blossom", "Meadow", "Graphite"};
 struct View { std::string title, key; std::vector<Entry> items; int focus = 0; float scroll = 0; };
-struct Row { std::string label; std::function<void()> go; std::string value; bool danger = false; std::function<void(int)> adjust; std::function<float()> level; std::string icon; };
-struct Popup { std::string title, text; std::vector<Row> rows; int focus = 0; float open = 0, scroll = 0; bool side = false, left = false, clear = false, loose = false; std::function<Popup()> rebuild; }; // loose: a finger scrolled it, so the list no longer follows the focus
+struct Row { std::string label; std::function<void()> go; std::string value; bool danger = false; std::function<void(int)> adjust; std::function<float()> level; std::string icon; std::string file; }; // file: what the preview beside the list shows
+struct Popup { std::string title, text; std::vector<Row> rows; int focus = 0; float open = 0, scroll = 0; bool side = false, left = false, clear = false, loose = false, preview = false; std::function<Popup()> rebuild; std::function<void()> closed; }; // closed: runs when the user leaves it // loose: a finger scrolled it, so the list no longer follows the focus
 struct Beep { float f = 0, vol = 0, t = 0; } static gBeep;
 
 static void audioCb(void*, uint8_t* out, int len) { // short soft tones, synthesised so no sound files are needed
@@ -69,9 +70,10 @@ class App {
     bool onHome() const { return tab == 0 && stack.empty() && pages_.empty(); }
     static const int RA = 4, SYS = 5, TABS = 6;
     Page* card() { return !pages_.empty() ? &pages_.back() : tab == RA && stack.empty() ? &raP : nullptr; }
-    int groupLook() const { return tab == 3 ? st.groupView ? st.groupView : st.carousel ? 2 : 1 : 0; } // this tab may look different from the others: 1 grid, 2 carousel, 3 list
+    bool inGroups() const { return tab == 3 || (!stack.empty() && stack.back().key.rfind("c:", 0) == 0); } // the tab, or a collection opened from Home: both look and work the same
+    int groupLook() const { return inGroups() ? st.groupView ? st.groupView : st.carousel ? 2 : 1 : 0; } // this tab may look different from the others: 1 grid, 2 carousel, 3 list
     bool rows() { return groupLook() == 3 && !card() && !onHome(); }
-    bool car() { return (groupLook() ? groupLook() == 2 : st.carousel) && !card() && !onHome() && tab >= 1 && tab <= 3; }
+    bool car() { return (groupLook() ? groupLook() == 2 : st.carousel) && !card() && !onHome() && ((tab >= 1 && tab <= 3) || inGroups()); }
     static bool isGame(const Entry& e) { return e.kind == Kind::Title || e.kind == Kind::Homebrew || e.kind == Kind::Rom; }
     void enter(int fy = 1, int fx = 0) { flowY = fy; flowX = fx; viewT = ghosts.empty() || ghostT > .3f ? 0 : -.10f; focusT = 0; ringSnap = true; } // fy: 1 going deeper, -1 coming back; fx: side the tab lies on
     View& view() { return stack.empty() ? tabs[tab] : stack.back(); }
@@ -88,7 +90,7 @@ class App {
     static std::string toolPath(const std::string& a) { std::string n = a == "cheats" ? "cheatchu" : a == "logbook" ? "logbook" : a == "tico" ? "tico-nect" : a == "boost" ? "boostchu" : "switchu-updates"; return "/switch/" + n + "/" + n + ".nro"; } // the two apps that come with SwitchU
     void tool(const std::string& a) { std::string p = toolPath(a); for (auto& h : lib.homebrew) if (h.path == p) { launch(Entry(h)); return; } say("It is not on the SD card. Refresh the library if you just added it"); }
     void actions() {
-        lib.actions = {act("album", "Album", "album", "Screenshots and videos"), act("controllers", "Controllers", "controllers", "Pair any controller, DualSense and Xbox included"), act("mii", "Mii Editor", "face", "Create and edit Miis"),
+        lib.actions = {act("settings", "Settings", "gear", "Everything the console can be set to"), act("album", "Album", "album", "Your screenshots and videos"), act("controllers", "Controllers", "controllers", "Pair any controller, DualSense and Xbox included"), act("mii", "Mii Editor", "face", "Create and edit Miis"),
             act("quick", "Quick settings", "sliders", "Brightness, volume and airplane mode"), act("look", "Appearance", "sun", "Light or dark theme, background and colors"), act("saves", "Save transfer", "transfer", "Copy game saves between the original system and emuMMC"), act("drawer", "All apps", "apps", "Everything on the console in one place"), act("art", "Download artwork", "download", "Fill in missing pictures for your library"), act("icons", "Console icons", "cart", "iiSU's own console icons, for your consoles"), act("accounts", "Online accounts", "key", "iiDB, SteamGridDB and RetroAchievements"), act("backup", "Backup and restore", "folder", "Keep your Home and settings safe"), act("setup", "Setup guide", "info", "Go through the first steps again"),
             act("main", "Homebrew Menu", "home", "Open SwitchU in place of the Homebrew Menu, or go back"), act("logbook", "Activity Logbook", "pen", "When you played, how often and for how long"), act("cheats", "Cheatchu", "bolt", "Cheats for the game that is open"), act("tico", "tico-nect", "pad", "Connects TICO's emulators to SwitchU"), act("updates", "SwitchU Updater", "download", "New versions of SwitchU and your homebrew"), act("boost", "Boostchu", "bolt", "Overclock on and off, with a guard that looks after the console"), act("info", "System information", "info", "Firmware, Atmosphère and storage"),
             act("rescan", "Refresh library", "refresh", "Look for new games and apps"), act("search", "Search", "search", "Find anything on the console"), act("sleep", "Sleep", "moon", "Put the console to sleep"),
@@ -122,7 +124,7 @@ class App {
         if (auto* f = lib.find(s.ref)) return *f; e.id = "w:none"; e.name = scan ? "Loading" : "Not found"; e.sub = scan ? "" : "This item is no longer on the SD card"; e.icon = "info"; return e;
     }
     bool cur(Entry& e) { if (onHome()) { int i = st.at(hx, hy); if (i < 0) return false; e = resolve(i); return true; } View& v = view(); if (v.items.empty()) return false; e = v.items[v.focus]; return true; }
-    std::vector<Entry> inGroup(const std::string& id) const { auto v = lib.groupOf(st, id); v.push_back(act("editgroup", "Edit this collection", "pen", "Add games or take them out")); return v; } // its games, then the way to change them
+    std::vector<Entry> inGroup(const std::string& id) const { auto v = lib.groupOf(st, id); v.push_back(act("editgroup", "Edit the games in this collection", "pen", "Add games or take them out")); return v; } // its games, then the way to change them
     static bool real(const Entry& e) { return e.id.rfind("w:", 0) && e.id.rfind("p:", 0); }
     int pages() const { // one empty page at the end, and only when something stays on the page before it: what is being held doesn't count
         int last = -1; for (int i = 0; i < (int)st.slots.size(); i++) if (i != moving) last = std::max(last, st.slots[i].x / HOME_COLS); int n = last + 2; if (moving >= 0) n = std::max(n, grab.x / HOME_COLS + 1); return std::max(n, 1); }
@@ -140,8 +142,8 @@ class App {
     Rect slotRect(int x, int y, int w, int h) const { return {HX + (x % HOME_COLS) * (HC + HG) + (x / HOME_COLS - pageX) * STRIDE + pageDrag, HY + y * (HC + HG), w * (HC + HG) - HG, h * (HC + HG) - HG}; }
     void homeTo(int x, int y) { if (x < 0 || x >= pages() * HOME_COLS || y < 0 || y >= HOME_ROWS) return; int a = st.at(hx, hy), b = st.at(x, y), p = page(); hx = x; hy = y; if (a < 0 || a != b) { focusT = 0; beep(p != page() ? 520 : 620, .5f); } }
     void toPage(int p) { p = std::clamp(p, 0, pages() - 1); if (p != page()) homeTo(p * HOME_COLS + (p > page() ? 0 : HOME_COLS - 1), hy); }
-    void pickUp(int i) { before = st.slots; grab = st.slots[i]; moving = i; stepped = false; hx = grab.x; hy = grab.y; squish = 1; beep(760, .5f); }
-    void drop(bool keep) { if (moving < 0) return; if (!keep) { st.slots = before; hx = grab.x; hy = grab.y; } moving = -1; holdMove = fingerMove = false; before.clear(); tidy(); st.save(); squish = 1; beep(560, .6f); }
+    void pickUp(int i) { thump(); before = st.slots; grab = st.slots[i]; moving = i; stepped = false; hx = grab.x; hy = grab.y; squish = 1; beep(760, .5f); }
+    void drop(bool keep) { if (moving < 0) return; if (!keep) { st.slots = before; hx = grab.x; hy = grab.y; } moving = -1; holdMove = fingerMove = false; before.clear(); tidy(); st.save(); squish = 1; beep(560, .6f); thump(); }
     void homeMove(int dx, int dy) {
         int i = st.at(hx, hy);
         if (moving >= 0) {
@@ -163,7 +165,7 @@ class App {
     void addMenu() {
         Popup p; p.title = "Add to this space"; auto row = [&](const char* l, const char* ic, std::function<void()> f) { p.rows.push_back({l, f, "", false, nullptr, nullptr, ic}); };
         row("Recently played", "play", [this] { putAt("w:recent", 3, 2); }); row("Recent games list", "play", [this] { putAt("w:recentlist", 2, 2); }); row("Top played", "trophy", [this] { putAt("w:top", 2, 2); }); row("Achievements", "trophy", [this] { putAt("w:ra", 2, 1); }); row("Switch game", "console", [this] { pick("Switch games", games()); }); row("Homebrew", "apps", [this] { pick("Homebrew", lib.homebrew); });
-        row("Emulated game", "pad", [this] { pick("Emulated games", lib.roms); }); row("Console", "cart", [this] { pick("Consoles", lib.systems()); }); row("Collection", "folder", [this] { if (lib.groups.empty()) say("Make one first: press X on a game and choose Add to collection."); else pick("Collections", lib.groups); }); row("System tool", "gear", [this] { pick("System tools", lib.actions); });
+        row("Emulated game", "pad", [this] { pick("Emulated games", lib.roms); }); row("Console", "cart", [this] { pick("Consoles", lib.systems()); }); row("Collection", "folder", [this] { if (lib.groups.empty()) say("Make one first: press {X} on a game and choose Add to collection."); else pick("Collections", lib.groups); }); row("System tool", "gear", [this] { pick("System tools", lib.actions); });
         row("Picture", "album", [this] { Popup q; q.title = "Pictures"; auto v = pictures(); q.text = drawings().empty() ? "Share a drawing as a GIF in Flipnotchu and it appears here, moving. Your own .jpg, .png and .gif files go in /config/switchu/pictures on the SD card." : ""; for (auto& f : drawings()) q.rows.push_back({called(f), [this, f] { putAt("p:" + f, 2, 2); }, "Flipnotchu"}); for (auto& f : v) q.rows.push_back({f.substr(f.rfind('/') + 1), [this, f] { putAt("p:" + f, 3, 1); }}); show(q); });
         row("Custom", "folder", [this] { customMenu(); }); row("Text", "pen", [this] { int n = (int)st.slots.size(); putAt("w:text", 2, 1); int i = st.at(hx, hy); if ((int)st.slots.size() > n && i >= 0) { writeLine(0); show(textMenu()); } });
         row("Clock", "refresh", [this] { putAt("w:clock", 2, 1); }); row("Battery", "bolt", [this] { putAt("w:battery", 1, 1); }); if (exists(plat::sd() + toolPath("boost"))) row("Boost", "bolt", [this] { putAt("w:boost", 2, 1); }); row("Wi-Fi", "wifi3", [this] { putAt("w:wifi", 1, 1); }); show(p); beep(560, .5f);
@@ -171,7 +173,7 @@ class App {
     void toggle(const Entry& e) { bool on = st.pinned(e.id); if (on) st.remove(e.id); else st.add(e.id, 1, 1); say(on ? "Removed from Home" : "Added to Home"); beep(700, .5f); }
     void rebuild() {
         strips.clear(); needs.clear(); lib.index(st); emuKey.clear(); { std::string r = plat::running(); runEnt = r.empty() || r[0] != '/' ? r : lib.find(st.openId) ? st.openId : "h:" + r; }
-        setItems(tabs[1], games()); { std::vector<Entry> v; for (auto e : lib.systems()) { if (auto* q = lib.find(e.id)) e = *q; v.push_back(e); } auto t = tools(); v.insert(v.end(), t.begin(), t.end()); setItems(tabs[2], v); } { auto v = lib.groups; Entry n = act("newgroup", "New collection", "plus", "Choose a name, then pick the games"); v.push_back(n); setItems(tabs[3], v); } setItems(tabs[SYS], lib.actions); // emulated consoles stand first among the homebrew they run on
+        setItems(tabs[1], games()); { std::vector<Entry> v; for (auto e : lib.systems()) { if (auto* q = lib.find(e.id)) e = *q; v.push_back(e); } auto t = tools(); v.insert(v.end(), t.begin(), t.end()); setItems(tabs[2], v); } { auto v = lib.groups; Entry n = act("newgroup", "New collection", "plus", "Choose a name, then pick the games"); v.push_back(n); setItems(tabs[3], v); } if (sysMove < 0) setItems(tabs[SYS], sysTiles()); // emulated consoles stand first among the homebrew they run on
         for (auto& v : stack) if (v.key.rfind("c:", 0) == 0) setItems(v, inGroup(v.key));
         for (auto& v : stack) if (v.key.rfind("s:", 0) == 0) setItems(v, lib.romsOf(v.key.substr(2)));
     }
@@ -190,15 +192,17 @@ class App {
     // ---- grid ----
     int cols() const { return groupLook() == 3 ? 1 : st.cols; } static constexpr float RH = 92, RG = 14; float stepY() const { return groupLook() == 3 ? RH + RG : tile() + GAP; }
     float tile() const { return (GW - GAP * (st.cols - 1)) / st.cols; }
-    Rect tileRect(const View& v, int i) const { if (groupLook() == 3) return {GX, PY + PAD + i * (RH + RG) - v.scroll, GW, RH}; float t = tile(); return {GX + (i % cols()) * (t + GAP), PY + PAD + (i / cols()) * (t + GAP) - v.scroll, t, t}; }
-    float maxScroll(const View& v) const { if (onHome() || v.items.empty()) return 0; int rows = ((int)v.items.size() - 1) / cols() + 1; return std::max(0.f, rows * stepY() - (groupLook() == 3 ? RG : GAP) + 2 * PAD - PH); }
+    bool filled(const View& v) const { return v.key.rfind("c:", 0) == 0 && groupLook() != 3 && !v.items.empty() && v.items.back().id == "a:editgroup"; } // a collection: its last row fills the width, and the button to edit it lies below
+    Rect tileRect(const View& v, int i) const { if (filled(v)) { int n = (int)v.items.size() - 1, c = cols(), row = i / c, last = (n - 1) / c, in = n % c; float t = tile(); if (i == n) return {GX, PY + PAD + (n ? (last + 1) * (t + GAP) : 0) - v.scroll, GW, 66}; if (in && row == last && !st.loose.count(v.key)) { float w = (GW - GAP * (in - 1)) / in; return {GX + (i % c) * (w + GAP), PY + PAD + row * (t + GAP) - v.scroll, w, t}; } } if (groupLook() == 3) return {GX, PY + PAD + i * (RH + RG) - v.scroll, GW, RH}; float t = tile(); return {GX + (i % cols()) * (t + GAP), PY + PAD + (i / cols()) * (t + GAP) - v.scroll, t, t}; }
+    float maxScroll(const View& v) const { if (onHome() || v.items.empty()) return 0; if (filled(v)) { Rect r = tileRect(v, (int)v.items.size() - 1); return std::max(0.f, r.y + v.scroll + r.h + PAD - PY - PH); } int rows = ((int)v.items.size() - 1) / cols() + 1; return std::max(0.f, rows * stepY() - (groupLook() == 3 ? RG : GAP) + 2 * PAD - PH); }
     float& scrollPos() { return onHome() ? homeScroll : view().scroll; }
     void setFocus(int i) { View& v = view(); if (i == v.focus || i < 0 || i >= (int)v.items.size()) return; v.focus = i; focusT = 0; beep(620, .5f); }
     void move(int dx, int dy) {
         if (onHome()) { homeMove(dx, dy); return; }
-        View& v = view(); int n = (int)v.items.size(); if (!n) return; if (car()) { if (dx) setFocus(v.focus + dx); return; } int t = v.focus + dx + dy * cols();
+        View& v = view(); int n = (int)v.items.size(); if (!n) return; if (car()) { if (dx) setFocus(v.focus + dx); return; } if (filled(v)) { if (dx) setFocus(v.focus + dx); if (dy) setFocus(beside(v, v.focus, dy)); return; } int t = v.focus + dx + dy * cols();
         if (dy > 0 && t >= n) { if (v.focus / cols() == (n - 1) / cols()) return; t = n - 1; } setFocus(t);
     }
+    int beside(const View& v, int i, int dy) const { Rect a = tileRect(v, i); float cx = a.x + a.w / 2, near = 1e9f; int best = i; for (int k = 0; k < (int)v.items.size(); k++) { Rect r = tileRect(v, k); float d = (r.y - a.y) * dy; if (d < 4) continue; float w = d * 10 + std::fabs(r.x + r.w / 2 - cx); if (w < near) { near = w; best = k; } } return best; } // the closest one in the next row, whatever their widths
     void setTab(int t) { int side = t > tab ? 1 : -1; ghosts.clear(); tab = (t + TABS) % TABS; stack.clear(); pages_.clear(); if (tab == RA) raOpen(); else net::forget(); enter(0, side); beep(480, .6f); }
 
     // ---- actions ----
@@ -246,10 +250,10 @@ class App {
     void open(const Entry e) {
         if (e.kind == Kind::Collection) { View v; v.title = e.name; v.key = e.id; v.items = inGroup(e.id); snap(); pages_.clear(); stack.push_back(v); enter(); beep(760, .6f); return; }
         if (e.kind == Kind::System) { snap(); pages_.clear(); View v; v.title = e.name; v.key = e.id; v.items = lib.romsOf(e.sys); stack.push_back(v); enter(); beep(760, .6f); return; }
-        if (!real(e)) { if (e.id == "w:battery") show(quick()); else if (e.id == "w:boost") nextBoost(); else if (e.id == "w:clock") show(clockMenu()); else if (e.id == "w:wifi") show(quick()); else if (e.id == "w:ra") setTab(RA); else if (e.id == "w:top") push(topPage()); else if (e.id == "w:text") { int i = st.at(hx, hy); if (i >= 0 && words(st.slots[i].opt).l.empty()) writeLine(0); show(textMenu()); } else if (e.id == "w:song") { int i = st.at(hx, hy); if (i >= 0) playTile(Slot(st.slots[i])); } else if (e.id == "w:recentlist") { Popup p; p.title = "Recent games"; for (auto* r : recents(true)) { if (p.rows.size() == 8) break; Entry g = *r; p.rows.push_back({g.name, [this, g] { pops.clear(); open(g); }, g.minutes ? hm(g.minutes) : ""}); } if (p.rows.empty()) say("Fills in after you play something"); else show(p); } return; }
+        if (!real(e)) { if (e.id == "w:battery") show(quick()); else if (e.id == "w:boost") nextBoost(); else if (e.id == "w:clock") show(clockMenu()); else if (e.id == "w:wifi") toNetwork(); else if (e.id == "w:ra") setTab(RA); else if (e.id == "w:top") push(topPage()); else if (e.id == "w:text") { int i = st.at(hx, hy); if (i >= 0 && words(st.slots[i].opt).l.empty()) writeLine(0); show(textMenu()); } else if (e.id == "w:song") { int i = st.at(hx, hy); if (i >= 0) playTile(Slot(st.slots[i])); } else if (e.id == "w:recentlist") { Popup p; p.title = "Recent games"; for (auto* r : recents(true)) { if (p.rows.size() == 8) break; Entry g = *r; p.rows.push_back({g.name, [this, g] { pops.clear(); open(g); }, g.minutes ? hm(g.minutes) : ""}); } if (p.rows.empty()) say("Fills in after you play something"); else show(p); } return; }
         if (e.kind != Kind::Action) { launch(e); return; }
         std::string a = e.id.substr(2); beep(760, .6f); const char* na = "That screen could not be opened here.";
-        auto went = [&](bool ok) { if (!ok) say(na); else if (plat::isHome()) { flushSaves(); healthy(); leave(Entry()); } }; if (a == "album") went(plat::album()); else if (a == "net") went(plat::screen(a)); else if (a == "page") push(profilePage()); else if (a == "user") push(usersPage()); else if (a == "music") show(musicMenu()); else if (a == "memory") show(memoryMenu()); else if (a == "home") show(homePage());
+        auto went = [&](bool ok) { if (!ok) say(na); else if (plat::isHome()) { flushSaves(); healthy(); leave(Entry()); } }; if (a == "album") album(); else if (a == "settings") push(settingsPage()); else if (a == "net") toNetwork(); else if (a == "page") push(profilePage()); else if (a == "user") push(usersPage()); else if (a == "music") show(musicMenu()); else if (a == "memory") show(memoryMenu()); else if (a == "home") show(homePage());
         else if (a == "hbmenu") { std::string r = plat::launchNro("/hbmenu.nro", ""); if (r.empty()) { flushSaves(); healthy(); leave(Entry()); } else say(r); } else if (a == "cheats" || a == "updates") tool(a); else if (a == "tico") openTico(""); else if (a == "boost") openBoost(); else if (a == "editgroup") { if (!stack.empty()) push(fillGroup(stack.back().title)); } else if (a == "logbook") logbook(""); else if (a == "newgroup") newGroup(); else if (a == "controllers") show(pads()); else if (a == "mii") went(plat::miiEditor());
         else if (a == "quick") show(quick()); else if (a == "look") show(look());
         else if (a == "info") { Popup p; p.title = "System information"; for (auto& i : plat::sysinfo()) p.rows.push_back({i.first, nullptr, i.second}); p.rows.push_back({"Library", nullptr, std::to_string(lib.titles.size()) + " Switch, " + std::to_string(lib.homebrew.size()) + " apps, " + std::to_string(lib.roms.size()) + " emulated"}); p.rows.push_back({"SwitchU", nullptr, SWU_VERSION}); show(p); }
@@ -258,9 +262,10 @@ class App {
         else if (a == "restart") confirm("Restart the console?", "Restart", [] { flushSaves(); healthy(); boost::leaving(); plat::power(true); }); else if (a == "off") confirm("Turn the console off?", "Power off", [] { flushSaves(); healthy(); boost::leaving(); plat::power(false); });
         else if (a == "exit") { plat::leaveToHome(); leaving = quitNow = true; leaveT = 0; zoomE = {}; }
     }
+    void toNetwork() { if (!plat::isHome() || !plat::screen("net")) { say(plat::isHome() ? "That screen could not be opened here." : "Networks can only be chosen when SwitchU is the HOME Menu"); return; } flushSaves(); healthy(); leave(Entry()); } // the console's own list of networks
     void search() { std::string q; if (!typeIn("Search your library", q)) return; pages_.clear(); View v; v.title = "“" + q + "”"; v.key = "search"; v.items = lib.search(q); stack.push_back(v); enter(); }
     void show(Popup p) { pops.push_back(std::move(p)); }
-    void close() { if (!pops.empty()) pops.pop_back(); beep(420, .5f); }
+    void close() { std::function<void()> f; if (!pops.empty()) { f = pops.back().closed; pops.pop_back(); } beep(420, .5f); if (f) f(); }
     void confirm(const std::string& t, const std::string& yes, std::function<void()> f) { Popup p; p.title = t; p.rows = {{"Cancel", [this] { close(); }}, {yes, [this, f] { close(); f(); }, "", true}}; show(p); }
     void chooseEmu(const std::string& sys, const std::string& why = "") {
         auto* s = sysDef(sys); Popup p; p.title = std::string("Open ") + s->tag + " games with"; p.text = why; auto cur = st.emu.find(sys); auto v = emulatorsFor(*s, lib);
@@ -269,7 +274,7 @@ class App {
     }
     static size_t letters(const std::string& s) { size_t n = 0; for (char c : s) n += (c & 0xC0) != 0x80; return n; }
     void menu() { // short names first; only "Close it" stands above that
-        Entry e; if (!cur(e)) { if (onHome()) addMenu(); return; } if (e.id == "a:newgroup") { newGroup(); return; } if (e.id == "a:editgroup") { open(e); return; } if (e.id == "w:clock") { show(clockMenu()); return; } if (e.id == "w:text") { show(textMenu()); return; } Popup p; p.title = e.name; bool home = onHome(), on = st.pinned(e.id), game = isGame(e), live = e.id == runEnt; int i = home ? st.at(hx, hy) : -1;
+        Entry e; if (!cur(e)) { if (onHome()) addMenu(); return; } if (e.id == "a:newgroup") { newGroup(); return; } if (e.id == "a:editgroup") { open(e); return; } if (sysGrid()) { Popup p; p.title = e.name; p.rows.push_back({"Open", [this, e] { pops.pop_back(); open(e); }}); p.rows.push_back({"Move", [this] { pops.pop_back(); sysPick(); say("Move it with the directions, then press {A}"); }}); bool on = st.pinned(e.id); p.rows.push_back({on ? "Remove from Home" : "Add to Home", [this, e] { close(); toggle(e); }}); if (!st.order.empty()) p.rows.push_back({"Original order", [this] { pops.pop_back(); st.order.clear(); st.save(); rebuild(); }}); show(p); return; } if (e.id == "w:clock") { show(clockMenu()); return; } if (e.id == "w:text") { show(textMenu()); return; } Popup p; p.title = e.name; bool home = onHome(), on = st.pinned(e.id), game = isGame(e), live = e.id == runEnt; int i = home ? st.at(hx, hy) : -1;
         if (real(e)) p.rows.push_back({live ? "Resume" : game ? "Play" : "Open", [this, e] { pops.pop_back(); open(e); }});
         if (live && e.kind == Kind::Title && exists(plat::sd() + toolPath("cheats"))) p.rows.push_back({"Cheats", [this] { pops.pop_back(); tool("cheats"); }});
         if (home && (e.id == "w:song" || e.id.rfind("p:", 0) == 0)) p.rows.push_back({e.id == "w:song" ? "Replace the song" : "Replace the picture", [this, i] { pops.pop_back(); show(swapMenu(i)); }});
@@ -286,7 +291,7 @@ class App {
             p.rows.push_back({"Rename", [this, e] { std::string n = e.name; pops.pop_back(); if (!typeIn("Collection name", n)) return; n = clean1(n); if (n.empty() || n == e.name) return; for (auto& g : st.groups) if (g.name == n) { say("There is already a collection with that name"); return; } for (auto& g : st.groups) if ("c:" + g.name == e.id) g.name = n; if (st.bare.erase(e.id)) st.bare.insert("c:" + n); for (auto& s : st.slots) if (s.ref == e.id) s.ref = "c:" + n; st.save(); rebuild(); }});
             p.rows.push_back({"Delete collection", [this, e] { pops.pop_back(); confirm("Delete “" + e.name + "”? The games stay.", "Delete", [this, e] { st.groups.erase(std::remove_if(st.groups.begin(), st.groups.end(), [&](const Group& g) { return "c:" + g.name == e.id; }), st.groups.end()); st.bare.erase(e.id); st.remove(e.id); while (!stack.empty()) stack.pop_back(); rebuild(); }); }, "", true});
         }
-        if (!stack.empty() && stack.back().key.rfind("c:", 0) == 0) { std::string c = stack.back().key; p.rows.push_back({"Edit this collection", [this] { pops.pop_back(); if (!stack.empty()) push(fillGroup(stack.back().title)); }}); p.rows.push_back({"Remove from this collection", [this, e, c] { close(); for (auto& g : st.groups) if ("c:" + g.name == c) g.ids.erase(std::remove(g.ids.begin(), g.ids.end(), e.id), g.ids.end()); st.save(); rebuild(); }, "", true}); }
+        if (!stack.empty() && stack.back().key.rfind("c:", 0) == 0) { std::string c = stack.back().key; { bool full = !st.loose.count(c); p.rows.push_back({"Fill the last row", [this, c] { if (!st.loose.erase(c)) st.loose.insert(c); st.save(); pops.pop_back(); ringSnap = true; }, full ? "On" : "Off"}); } p.rows.push_back({"Edit this collection", [this] { pops.pop_back(); if (!stack.empty()) push(fillGroup(stack.back().title)); }}); p.rows.push_back({"Remove from this collection", [this, e, c] { close(); for (auto& g : st.groups) if ("c:" + g.name == c) g.ids.erase(std::remove(g.ids.begin(), g.ids.end(), e.id), g.ids.end()); st.save(); rebuild(); }, "", true}); }
         if (!e.sys.empty()) p.rows.push_back({"Choose emulator", [this, e] { pops.pop_back(); chooseEmu(e.sys); }});
         if (home) p.rows.push_back({"Remove from Home", [this, i] { close(); st.slots.erase(st.slots.begin() + i); tidy(); st.save(); focusT = 0; }, "", true});
         std::stable_sort(p.rows.begin(), p.rows.end(), [](const Row& a, const Row& b) { return letters(a.label) < letters(b.label); }); if (live) p.rows.insert(p.rows.begin(), {"Close it", [this] { pops.pop_back(); closeRun(); }, "", true}); else for (int i = 0; i < (int)p.rows.size(); i++) if (!p.rows[i].danger) { p.focus = i; break; } // never start on something that takes a tile away
@@ -324,6 +329,7 @@ class App {
     bool atUser = false; // the name at the top left is selected
 #include "boost.inl"
 #include "users.inl"
+#include "system.inl"
     Popup memoryMenu() {
         Popup p; p.title = "App memory"; p.text = "Emulators and large apps run better with the memory of a real game. Choose one of your games to lend it. The game isn't changed, but its play time counts up while an app runs."; uint64_t d = plat::donor(); auto set = [this](uint64_t id) { bool ok = plat::setDonor(id); pops.clear(); say(ok ? id ? "Apps now open with full memory" : "Apps now open with limited memory" : "The change could not be saved"); };
         p.rows.push_back({"Limited", [set] { set(0); }, d ? "" : "Selected"}); for (auto& e : lib.titles) { uint64_t id = e.tid; if (id == d) p.focus = (int)p.rows.size(); p.rows.push_back({e.name, [set, id] { set(id); }, id == d ? "Selected" : ""}); } return p;
@@ -377,6 +383,7 @@ class App {
         p.rows.push_back({"Theme", [this] { setTheme(themeNo() + 1); }, themeName(themeNo()), false, [this](int d) { setTheme(themeNo() + d); }, nullptr, "sun"});
         p.rows.push_back({"Background", [this] { st.bg = (st.bg + 1) % 3; st.save(); }, st.bg == 0 ? "Color only" : st.bg == 1 ? "Shapes" : "Game art", false, nullptr, nullptr, "album"});
         p.rows.push_back({"Appearance", [this] { show(look()); }, "", false, nullptr, nullptr, "sliders"});
+        p.rows.push_back({"Haptic feedback", [this] { haptic(1); }, hapticName(st.haptic), false, [this](int d) { haptic(d); }, nullptr, "controllers"});
         p.rows.push_back({"Sleep", [this] { close(); open(act("sleep", "", "", "")); }, "", false, nullptr, nullptr, "moon"});
         p.rows.push_back({"Restart", [this] { open(act("restart", "", "", "")); }, "", false, nullptr, nullptr, "bolt"});
         p.rows.push_back({"Power off", [this] { open(act("off", "", "", "")); }, "", false, nullptr, nullptr, "power"});
@@ -401,7 +408,7 @@ class App {
     }
     void refresh() { if (pops.empty() || !pops.back().rebuild) return; auto make = pops.back().rebuild; Popup n = make(); // a copy, since building may grow the list it lives in
         n.focus = std::min(pops.back().focus, (int)n.rows.size() - 1); n.scroll = pops.back().scroll; n.open = 1; pops.back() = n; }
-    void choose(int i) { auto g = pops.back().rows[i].go; if (g) { beep(760, .6f); g(); refresh(); } }
+    void choose(int i) { auto g = pops.back().rows[i].go; if (g) { thump(); beep(760, .6f); g(); refresh(); } }
 
     // ---- input ----
     void press(uint32_t b) {
@@ -418,10 +425,11 @@ class App {
             if (b & B_A) choose(p.focus); return;
         }
         if (moving >= 0) { if (b & (B_A | B_B)) { drop(b & B_A); return; } }
+        if (sysMove >= 0) { sysKeys(b); return; }
         if (Page* c = card()) { pressCard(*c, b); return; }
         if (atUser) { if (b & B_A) userMenu(); else if (b & (B_DOWN | B_B | B_LEFT | B_RIGHT)) { atUser = false; ringSnap = true; beep(520, .5f); if (b & B_RIGHT) return; } if (b & (B_A | B_DOWN | B_B | B_LEFT | B_UP)) return; atUser = false; }
         if (onHome() && moving < 0 && (b & B_UP)) { int i = st.at(hx, hy); if ((i >= 0 ? st.slots[i].y : hy) == 0) { atUser = true; beep(620, .5f); return; } }
-        if ((b & B_RS) && tab == 3) { nextView(); return; } if (b & B_LS) { stepBack(true); return; } if (b & B_RS) { stepBack(false); return; }
+        if ((b & B_RS) && inGroups()) { nextView(); return; } if (b & B_LS) { stepBack(true); return; } if (b & B_RS) { stepBack(false); return; }
         if (b & B_LEFT) move(-1, 0); if (b & B_RIGHT) move(1, 0); if (b & B_UP) move(0, -1); if (b & B_DOWN) move(0, 1);
         if (moving >= 0) return;
         if (onHome() && (b & (B_ZL | B_ZR))) { toPage(page() + (b & B_ZR ? 1 : -1)); return; }
@@ -432,13 +440,13 @@ class App {
         if (b & B_B) { if (!stack.empty()) { snap(); stack.pop_back(); enter(-1); beep(420, .5f); } else if (tab) setTab(0); else drawer(); return; }
         Entry e; if (!cur(e)) { if (onHome() && (b & B_A)) { squish = 1; addMenu(); } return; }
         if ((b & B_Y) && onHome() && e.id == "w:song") { loopTile(st.at(hx, hy)); return; } if ((b & B_Y) && !onHome() && e.id != "a:newgroup" && e.id != "a:editgroup") toggle(e);
-        if (b & B_A) { squish = 1; open(e); }
+        if (b & B_A) { squish = 1; thump(); open(e); }
     }
     static float textH(const Popup& p) { return p.text.empty() ? 0 : 14 + 22.f * gfx::wrap(p.text, 16, false, p.side ? 376 : 456, 7).size(); }
     Rect sheet(const Popup& p) const { // panel area of a popup
-        if (p.side) return {p.left ? 0.f : 840.f, 0, 440, 720}; float th = textH(p), h = std::min(560.f, 84 + th + std::max<size_t>(p.rows.size(), 0) * 56.f + 18); return {380, 360 - h / 2, 520, h};
+        if (p.preview) return {110, 62, 1060, 596}; if (p.side) return {p.left ? 0.f : 840.f, 0, 440, 720}; float th = textH(p), h = std::min(560.f, 84 + th + std::max<size_t>(p.rows.size(), 0) * 56.f + 18); return {380, 360 - h / 2, 520, h};
     }
-    Rect rowRect(const Popup& p, int i) const { Rect s = sheet(p); float top = s.y + (p.side ? 104 : 74) + textH(p), rh = p.side ? 62 : 56; return {s.x + 16, top + i * rh - p.scroll, s.w - 32, rh - 6}; }
+    Rect rowRect(const Popup& p, int i) const { Rect s = sheet(p); float top = s.y + (p.side ? 104 : 74) + textH(p), rh = p.side ? 62 : 56; if (p.preview) return {s.x + 484, top + i * rh - p.scroll, s.w - 500, rh - 6}; return {s.x + 16, top + i * rh - p.scroll, s.w - 32, rh - 6}; }
     void tap(float x, float y) {
         for (auto& h : hot) if (h.first.has(x, y)) { press(h.second); return; }
         if (!details.empty()) return;
@@ -448,20 +456,24 @@ class App {
         }
         for (int i = 0; i < TABS; i++) if (Rect{dockX(i) - 38, 640, 76, 72}.has(x, y)) { setTab(i); return; }
         if (y < 84 && x < 300 && stack.empty() && pages_.empty()) { userMenu(); return; } if (y < 84 && x > 960) { show(quick()); return; } if (y < PY || y > PY + PH) return;
-        if (Page* c = card()) { for (int i = 0; i < (int)c->cards.size(); i++) if (cardRect(*c, i).has(x, y)) { if (c->focus == i || !c->tiles) { c->focus = i; pressCard(*c, B_A); } else { c->focus = i; beep(620, .5f); } return; } for (int i = 0; i < (int)c->tabs.size(); i++) if (chipRect(*c, i).has(x, y)) { c->onTab(i); return; } return; }
+        if (Page* c = card()) { for (int i = 0; i < (int)c->cards.size(); i++) if (cardRect(*c, i).has(x, y)) { if (ordMove >= 0 && c->key == "order") { ordTo(i); ordDrop(true); return; } if (c->focus == i || !c->tiles) { c->focus = i; pressCard(*c, B_A); } else { c->focus = i; beep(620, .5f); } return; } for (int i = 0; i < (int)c->tabs.size(); i++) if (chipRect(*c, i).has(x, y)) { c->onTab(i); return; } return; }
         if (car()) { View& v = view(); for (int i = 0; i < (int)v.items.size(); i++) if (std::fabs(i - v.scroll) < 6 && carRect(i - v.scroll).has(x, y)) { if (i == v.focus) { squish = 1; open(v.items[i]); } else setFocus(i); return; } return; }
         if (onHome()) {
             if (x < 46) { toPage(page() - 1); return; } if (x > 1234) { toPage(page() + 1); return; }
             int cx = (int)std::floor((x - HX) / (HC + HG)), cy = (int)std::floor((y - HY) / (HC + HG)); if (cx < 0 || cx >= HOME_COLS || cy < 0 || cy >= HOME_ROWS) return; cx += page() * HOME_COLS;
             if (moving >= 0) { homeMove(cx - st.slots[moving].x, cy - st.slots[moving].y); return; } int a = st.at(hx, hy), b = st.at(cx, cy); bool same = a >= 0 ? a == b : (hx == cx && hy == cy); if (same) press(B_A); else homeTo(cx, cy); return;
         }
-        View& v = view(); for (int i = 0; i < (int)v.items.size(); i++) if (tileRect(v, i).has(x, y)) { if (i == v.focus) { squish = 1; open(v.items[i]); } else setFocus(i); return; }
+        View& v = view(); if (sysMove >= 0) { sysDrop(true); return; } for (int i = 0; i < (int)v.items.size(); i++) if (tileRect(v, i).has(x, y)) { if (i == v.focus) { squish = 1; open(v.items[i]); } else setFocus(i); return; }
     }
     void touch(const Input& in, float dt) {
         if (in.touching) {
             if (!wasTouch) { t0x = lx = in.tx; t0y = ly = in.ty; dragged = false; fling = 0; touchHold = 0; }
             if (std::hypot(in.tx - t0x, in.ty - t0y) > 14) dragged = true;
-            if (dragged && !pops.empty()) { Popup& p = pops.back(); for (int i = 0; i < (int)p.rows.size(); i++) if (p.rows[i].level && rowRect(p, i).has(t0x, t0y)) { Rect r = rowRect(p, i); float want = std::clamp((in.tx - r.x - 58) / (r.w - 76), 0.f, 1.f); float unit = p.rows[i].label == "Menu sounds" ? 10.f : 20.f; int d = int(std::round((want - p.rows[i].level()) * unit)); if (d) p.rows[i].adjust(d); goto done; } if (sheet(p).has(t0x, t0y)) { p.loose = true; p.scroll = std::clamp(p.scroll + ly - in.ty, 0.f, popMax(p)); popFling = (ly - in.ty) / std::max(dt, .001f); } done:; }
+            if (dragged && !pops.empty()) { Popup& p = pops.back(); for (int i = 0; i < (int)p.rows.size(); i++) if (p.rows[i].level && rowRect(p, i).has(t0x, t0y)) { Rect r = rowRect(p, i); float want = std::clamp((in.tx - r.x - 58) / (r.w - 76), 0.f, 1.f); float unit = p.rows[i].label == "Menu sounds" || p.rows[i].label == "Amount" ? 10.f : 20.f; int d = int(std::round((want - p.rows[i].level()) * unit)); if (d) p.rows[i].adjust(d); goto done; } if (sheet(p).has(t0x, t0y)) { p.loose = true; p.scroll = std::clamp(p.scroll + ly - in.ty, 0.f, popMax(p)); popFling = (ly - in.ty) / std::max(dt, .001f); } done:; }
+            else if (sysFinger) { View& v = view(); for (int i = 0; i < (int)v.items.size(); i++) if (tileRect(v, i).has(in.tx, in.ty)) { sysTo(i); break; } if (in.ty > PY + PH - 40) v.scroll = std::min(maxScroll(v), v.scroll + 420 * dt); if (in.ty < PY + 40) v.scroll = std::max(0.f, v.scroll - 420 * dt); }
+            else if (!dragged && sysGrid() && pops.empty() && sysMove < 0) { if ((touchHold += dt) > .5f) { touchHold = -9; View& v = view(); for (int i = 0; i < (int)v.items.size(); i++) if (tileRect(v, i).has(in.tx, in.ty)) { v.focus = i; focusT = 1; sysPick(); sysFinger = true; break; } } }
+            else if (ordFinger) { Page* c = card(); if (c) for (int i = 0; i < (int)c->cards.size(); i++) if (cardRect(*c, i).has(in.tx, in.ty)) { ordTo(i); break; } }
+            else if (!dragged && pops.empty() && card() && card()->key == "order" && ordMove < 0 && !job) { if ((touchHold += dt) > .5f) { touchHold = -9; Page& c = *card(); for (int i = 0; i < (int)c.cards.size(); i++) if (cardRect(c, i).has(in.tx, in.ty)) { c.focus = i; ordPick(); ordFinger = true; break; } } }
             else if (fingerMove) fingerDrag(in, dt);
             else if (dragged && details.empty() && onHome()) pageDrag = in.tx - t0x;
             else if (dragged && details.empty() && card()) { Page& c = *card(); c.scroll = std::clamp(c.scroll + ly - in.ty, 0.f, cardMax(c)); }
@@ -469,7 +481,7 @@ class App {
             else if (!dragged && onHome() && details.empty() && pops.empty() && moving < 0) { if ((touchHold += dt) > .5f) { touchHold = -9; int c = cellAt(in.tx, in.ty), i = c < 0 ? -1 : st.at(c % 10000, c / 10000); if (i >= 0) { pickUp(i); fingerMove = true; } } }
             else if (dragged && details.empty()) { float d = ly - in.ty; scrollPos() = std::clamp(scrollPos() + d, 0.f, maxScroll(view())); fling = d / std::max(dt, .001f); }
             lx = in.tx; ly = in.ty;
-        } else if (wasTouch && fingerMove) { drop(true); }
+        } else if (wasTouch && ordFinger) ordDrop(true); else if (wasTouch && sysFinger) sysDrop(true); else if (wasTouch && fingerMove) { drop(true); }
         else if (wasTouch && !dragged) tap(lx, ly);
         if (!in.touching && wasTouch && pageDrag != 0) { float d = pageDrag; pageX -= d / STRIDE; pageDrag = 0; if (std::fabs(d) > 110 && moving < 0) toPage(page() + (d < 0 ? 1 : -1)); }
         if (!in.touching && std::fabs(fling) > 20 && pops.empty() && !card() && !car()) { scrollPos() = std::clamp(scrollPos() + fling * dt, 0.f, maxScroll(view())); fling *= std::exp(-dt * 4); keepFocusVisible(view()); }
@@ -480,7 +492,7 @@ class App {
     float popFling = 0; float popMax(const Popup& p) const { Rect s = sheet(p); float top = s.y + (p.side ? 104 : 74) + textH(p); return std::max(0.f, p.rows.size() * (p.side ? 62.f : 56.f) - (s.y + s.h - top - (p.side ? 56 : 6))); }
     void keepFocusVisible(View& v) { // after a swipe, focus follows what is on screen
         if (onHome()) return;
-        if (v.items.empty()) return; Rect r = tileRect(v, v.focus); int c = cols();
+        if (v.items.empty()) return; if (filled(v)) { for (int k = 0; k < 99; k++) { Rect r = tileRect(v, v.focus); int d = r.y + r.h / 2 < PY ? 1 : r.y + r.h / 2 > PY + PH ? -1 : 0, n = d ? beside(v, v.focus, d) : v.focus; if (n == v.focus) break; v.focus = n; } return; } Rect r = tileRect(v, v.focus); int c = cols();
         while (r.y + r.h / 2 < PY && v.focus + c < (int)v.items.size()) { v.focus += c; r = tileRect(v, v.focus); } while (r.y + r.h / 2 > PY + PH && v.focus - c >= 0) { v.focus -= c; r = tileRect(v, v.focus); }
     }
 
@@ -498,10 +510,15 @@ class App {
     struct Moving { Gif g; SDL_Texture* t = nullptr; float left = 0, seen = 0; bool bad = false; }; std::map<std::string, Moving> gifs; float alive = -9; std::map<std::string, std::vector<Entry>> strips;
     SDL_Texture* moving_(const Entry& e) { // a GIF on a tile; the pictures follow each other at the drawing's own speed
         const std::string& f = e.cover.empty() ? e.art : e.cover; if (f.size() < 5 || f[0] != '/' || f.compare(f.size() - 4, 4, ".gif")) return nullptr; auto i = gifs.find(f);
-        if (i == gifs.end()) { if (gifs.size() >= 6) { auto o = gifs.begin(); for (auto k = gifs.begin(); k != gifs.end(); ++k) if (k->second.seen < o->second.seen) o = k; if (time - o->second.seen < .5f) return nullptr; SDL_DestroyTexture(o->second.t); gifs.erase(o); } i = gifs.emplace(f, Moving()).first; Moving& m = i->second; std::vector<uint8_t> b; struct ::stat s; m.bad = ::stat((plat::sd() + f).c_str(), &s) || s.st_size > 4 << 20 ; if (!m.bad) try { m.bad = !readFile(plat::sd() + f, b) || !m.g.open(std::move(b)); } catch (const std::exception&) { m.bad = true; m.g = Gif(); } if (!m.bad) { m.t = SDL_CreateTexture(gfx::ren, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STREAMING, m.g.w, m.g.h); m.bad = !m.t; } if (!m.bad) { SDL_SetTextureBlendMode(m.t, SDL_BLENDMODE_BLEND); SDL_UpdateTexture(m.t, nullptr, m.g.px.data(), m.g.w * 4); m.left = m.g.wait; } m.seen = time; }
+        if (i == gifs.end()) { if (gifs.size() >= 7) { auto o = gifs.begin(); for (auto k = gifs.begin(); k != gifs.end(); ++k) if (k->second.seen < o->second.seen) o = k; if (time - o->second.seen < .5f) return nullptr; SDL_DestroyTexture(o->second.t); gifs.erase(o); } i = gifs.emplace(f, Moving()).first; Moving& m = i->second; std::vector<uint8_t> b; struct ::stat s; m.bad = ::stat((plat::sd() + f).c_str(), &s) || s.st_size > 4 << 20 ; if (!m.bad) try { m.bad = !readFile(plat::sd() + f, b) || !m.g.open(std::move(b)); } catch (const std::exception&) { m.bad = true; m.g = Gif(); } if (!m.bad) { m.t = SDL_CreateTexture(gfx::ren, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STREAMING, m.g.w, m.g.h); m.bad = !m.t; } if (!m.bad) { SDL_SetTextureBlendMode(m.t, SDL_BLENDMODE_BLEND); SDL_UpdateTexture(m.t, nullptr, m.g.px.data(), m.g.w * 4); m.left = m.g.wait; } m.seen = time; }
         Moving& m = i->second; if (m.bad) return nullptr; if (time > m.seen) { m.left -= std::min(time - m.seen, .25f); if (m.left <= 0) { if (m.g.next()) SDL_UpdateTexture(m.t, nullptr, m.g.px.data(), m.g.w * 4); m.left = std::max(0.f, m.left + m.g.wait); } } m.seen = alive = time; return m.t;
     }
-    Col paperOf(const Entry& e) { auto i = gifs.find(e.cover.empty() ? e.art : e.cover); if (i == gifs.end() || i->second.g.px.empty()) return th.card; uint32_t c = i->second.g.px[0]; return {uint8_t(c), uint8_t(c >> 8), uint8_t(c >> 16), 255}; }
+    std::string ownIcon(const Entry& e) const { // our own apps, as logos without a background
+        static const std::map<std::string, std::string> m = {{"/switch/cheatchu/cheatchu.nro", "cheatchu"}, {"/switch/flipnotchu/flipnotchu.nro", "flipnotchu"}, {"/switch/logbook/logbook.nro", "logbook"}, {"/switch/tico-nect/tico-nect.nro", "tico"}, {"/switch/switchu-updates/switchu-updates.nro", "updates"}, {"/switch/boostchu/boostchu.nro", "boost"}}; if (e.kind != Kind::Homebrew || !e.cover.empty()) return ""; auto i = m.find(e.path); return i == m.end() ? "" : plat::res() + "/icons/apps/" + i->second + (st.light ? ".png" : "-dark.png"); }
+    bool logoArt(const Entry& e, Rect r, float al, float part = 1) { std::string f = ownIcon(e); if (f.empty()) return false; Art* a = art::get(fileEntry("@" + f, "k:")); if (a) { float s = std::min(r.w, r.h) * part; gfx::tex(a->tile, {r.x + (r.w - s) / 2, r.y + (r.h - s) / 2, s, s}, al * ease(a->age / .2f)); } return true; }
+    void portrait(const Entry& e, Rect r, float rad, float al) { if (SDL_Texture* m = moving_(e)) { int w, h; SDL_QueryTexture(m, nullptr, nullptr, &w, &h); float cx = .5f, cy = .3f, cz = 1; gifCrop(e.id == "user" ? plat::userId() : e.id.substr(std::min<size_t>(5, e.id.size())), cx, cy, cz); float s = float(std::min(w, h)) / cz, u = (w - s) * cx / w, v = (h - s) * cy / h; gfx::texRound(m, r, rad, al, u, v, u + s / w, v + s / h); return; } Art* a = art::get(e); if (a) gfx::tex(a->tile, r, al * ease(a->age / .2f)); else gfx::icon("face", r.x + r.w / 2, r.y + r.h / 2, r.w * .6f, fade(th.accent, al)); }
+    int picFx = 0, fxHow = 5; std::string fxKey; // the filter of the tile that is being drawn
+    Col paperOf(const Entry& e) { auto i = gifs.find(e.cover.empty() ? e.art : e.cover); if (i == gifs.end() || i->second.g.px.empty()) return th.card; uint32_t c = i->second.g.px[0]; if (c >> 24 < 128) return th.base; return {uint8_t(c), uint8_t(c >> 8), uint8_t(c >> 16), 255}; }
     void dropMoving() { for (auto& g : gifs) SDL_DestroyTexture(g.second.t); gifs.clear(); }
     struct Slides { int now = 0, next = 0; float t = 0, at = -1; uint32_t seed = 1; }; std::map<std::string, Slides> slides; static constexpr float SHOW = 4.4f, FADE = 1.1f; // every cover stays and fades for the same time
     bool strip(const Entry& e, Rect r, float rad, float al, bool label, float base) { // a collection shows one cover after the other, in random order: each drifts a little and fades into the next
@@ -515,8 +532,11 @@ class App {
         for (auto& t : l) { write(t, y, fs, th.text); y += lh; } if (two) write(e.sub, y + 1, 15, plate ? th.dim : th.text); return true;
     }
     void cardArt(const Entry& e, Rect r, float alpha, bool label = true, float rad = -1, float base = 0, bool fit = false) { // picture, or a generated card when there is none
+        if (logoArt(e, r, alpha)) return; if (e.id.rfind("user", 0) == 0 && moving_(e)) { gfx::rr(r, faceRad(r.h), fade(th.card, alpha)); portrait(e, r, faceRad(r.h), alpha); return; }
         if (e.kind == Kind::System && e.cover.empty() && !e.packIcon.empty()) { if (Art* p = art::get(fileEntry(e.packIcon, "k:"))) { float s = std::min(r.w, r.h); gfx::tex(p->tile, {r.x + (r.w - s) / 2, r.y + (r.h - s) / 2, s, s}, alpha * ease(p->age / .2f)); return; } } if (rad < 0) rad = r.h * .10f; if (!base) base = std::min(r.w, r.h); bool wide = r.w > r.h * 1.3f; bool crop = cropZ > 1.001f || cropY >= 0 || cropX != .5f || cropT != 0 || cropF, full = wide || r.h > 200 || r.h > r.w * 1.3f || crop || cropL; if (cropL == 2) { crop = false; fit = true; } if (crop || cropL == 1) fit = false; Art* a = best(e, full ? sharp(r) : (int)art::Square); // big tiles use the sharper, uncropped picture
-        Art live; if (SDL_Texture* m = moving_(e)) { live.tile = m; live.age = 9; a = &live; full = true; int w, h; SDL_QueryTexture(m, nullptr, nullptr, &w, &h); float s = std::min(r.w / w, r.h / h), k = r.w / r.h * h / w; if (!crop && cropL != 1 && (k < .9f || k > 1.1f)) { gfx::rr(r, rad, fade(paperOf(e), alpha)); gfx::tex(m, {r.x + (r.w - w * s) / 2, r.y + (r.h - h * s) / 2, w * s, h * s}, alpha); return; } } // the whole drawing, on more of its own paper
+        Art live; if (SDL_Texture* m = moving_(e)) { live.tile = m; live.age = 9; a = &live; full = true; int w, h; SDL_QueryTexture(m, nullptr, nullptr, &w, &h); float s = std::min(r.w / w, r.h / h), k = r.w / r.h * h / w; if (!crop && cropL != 1 && (k < .9f || k > 1.1f)) { gfx::rr(r, rad, fade(paperOf(e), alpha)); if (picFx) m = gfx::filtered(fxKey, m, picFx, fxHow, true); gfx::tex(m, {r.x + (r.w - w * s) / 2, r.y + (r.h - h * s) / 2, w * s, h * s}, alpha); return; } } // the whole drawing, on more of its own paper
+        const bool bare = a && (a->clear || a == &live) && e.id.rfind("p:", 0) == 0; if (bare) gfx::rr(r, rad, fade(th.base, alpha)); if (bare && a->clear && a != &live) fit = false; // behind see-through parts lies the color of the screen
+        Art soft; if (a && picFx) { soft = *a; soft.tile = gfx::filtered(fxKey, a->tile, picFx, fxHow, a == &live); a = &soft; }
         if (e.kind == Kind::Collection && !a && strip(e, r, rad, alpha, label, base)) return;
         float in = a ? ease(a->age / .25f) : 0; bool group = e.kind == Kind::System || e.kind == Kind::Collection;
         if (in < 1) {
@@ -552,7 +572,7 @@ class App {
     void shade(Rect r, float rad, float al) { gfx::glow({r.x + 3, r.y + 6, r.w - 6, r.h - 5}, rad, 13, fade(th.shade, al * (st.light ? .26f : .55f))); }
     void edge(Rect r, float rad, float w, float al, const Entry* e) { Col a, b; if (e && tint(*e, a, b)) gfx::ringG(r, rad, w, fade(a, al), fade(b, al), -float(M_PI) / 2); else if (dee::on) dee::rim(r, rad, w, al); else gfx::ring(r, rad, w, fade(st.light ? th.card : mix(th.card, rgb(0xFFFFFF), .22f), al)); } // thin rim over the picture, nothing painted underneath it
     void aPill(float right, float bottom, const std::string& s, float al) {
-        float w = gfx::textW(s, 17, true) + 52; Rect b{right - w, bottom - 34, w, 34}; Col bg = st.light ? rgb(0xFBFAFE) : rgb(0x3A374C); gfx::glow({b.x, b.y + 3, b.w, b.h}, 17, 8, rgb(0, .22f * al)); gfx::rr(b, 17, fade(bg, al * .97f)); gfx::ring({b.x + 9, b.y + 6, 22, 22}, 11, 1.8f, fade(th.text, al)); gfx::text("A", b.x + 20, b.y + 17, 13, fade(th.text, al), true, gfx::C); gfx::text(s, b.x + 38, b.y + 17, 17, fade(th.text, al), true);
+        float w = gfx::textW(s, 17, true) + 52; Rect b{right - w, bottom - 34, w, 34}; Col bg = st.light ? rgb(0xFBFAFE) : rgb(0x3A374C); gfx::glow({b.x, b.y + 3, b.w, b.h}, 17, 8, rgb(0, .22f * al)); gfx::rr(b, 17, fade(bg, al * .97f)); gfx::button("A", b.x + 20, b.y + 17, 22, fade(th.text, al)); gfx::text(s, b.x + 38, b.y + 17, 17, fade(th.text, al), true);
     }
     void packTile(const Entry& e, Rect r, float rad, float ed, float al) { // a console, drawn with the Starter Pack's pictures
         bool sq = r.w < r.h * 1.3f && r.h < r.w * 1.3f; Entry ic = fileEntry(e.packIcon, "k:"); Art* a = art::get(ic); float in = a ? ease(a->age / .2f) : 0; if (!sq || in < 1) gfx::rr(grow(r, -1), rad, fade(th.card, al), fade(mix(th.card, th.panelB, .6f), al));
@@ -566,7 +586,7 @@ class App {
     // One tile of any size. t: 0..1 arrival, z: 0..1 selected.
     void drawTile(const Entry& e, Rect base, float t, float z, bool recent, bool badge, float dim = 1, const Slot* sl = nullptr) {
         if (t <= 0) return; float s = t >= 1 ? 1 : .80f + .20f * pop(t), al = ease(t * 1.6f) * dim; if (z > 0) s *= 1 - .06f * squish;
-        Rect r{base.x + base.w * (1 - s) / 2, base.y + base.h * (1 - s) / 2, base.w * s, base.h * s}; if (dee::on && z > 0 && !gfx::lite && !atUser) r.y -= z * (4 + 2.5f * std::sin(time * 2.6f)); struct Glass { Rect r; float rad, al; ~Glass() { if (dee::on) dee::gloss(r, rad, al); } } glass{grow(r, -3), radOf(base) * s - 2, al * .62f}; float m = std::min(base.w, base.h), ed = std::clamp(m * .028f, 3.f, 4.4f), rad = radOf(base) * s; std::string own = sl ? sl->art : ""; bool bareText = sl && e.id == "w:text" && words(sl->opt).bg == 1 && !words(sl->opt).l.empty(); if (bareText) glass.al = 0; else shade(r, rad, al); Rect in = grow(r, -ed * .6f); float ir = rad - ed * .6f; bool wide = in.w > in.h * 1.3f; float bh = m - 6; auto pin = [&] { if (!onHome() && st.pinned(e.id)) { Rect b{in.x + in.w - 32, in.y + 8, 24, 24}; gfx::rr(b, 12, fade(th.card, al)); gfx::icon("home", b.x + 12, b.y + 12, 15, fade(th.accent, al)); } };
+        Rect r{base.x + base.w * (1 - s) / 2, base.y + base.h * (1 - s) / 2, base.w * s, base.h * s}; if (dee::on && z > 0 && !gfx::lite && !atUser) r.y -= z * (4 + 2.5f * std::sin(time * 2.6f)); struct Glass { Rect r; float rad, al; ~Glass() { if (dee::on && al > 0) dee::gloss(r, rad, al); } } glass{grow(r, -3), radOf(base) * s - 2, al * .62f}; float m = std::min(base.w, base.h), ed = std::clamp(m * .028f, 3.f, 4.4f), rad = radOf(base) * s; std::string own = sl ? sl->art : ""; if (own.empty() && !ownIcon(e).empty()) { glass.al = 0; logoArt(e, r, al); if (!runEnt.empty() && e.id == runEnt) { float w = gfx::textW("Open", 13, true) + 34; Rect b{r.x + r.w - w - 8, r.y + 8, w, 24}; gfx::rr(b, 12, rgb(0x1B1924, .85f * al)); gfx::rr({b.x + 10, b.y + 8, 8, 8}, 4, rgb(0x3FCB5B, al)); gfx::text("Open", b.x + 24, b.y + 12, 13, rgb(0xFFFFFF, al), true); } boltBadge(e, r, al); if (!onHome() && st.pinned(e.id)) { Rect b{r.x + r.w - 32, r.y + 8, 24, 24}; gfx::rr(b, 12, fade(th.card, al)); gfx::icon("home", b.x + 12, b.y + 12, 15, fade(th.accent, al)); } return; } bool bareText = sl && e.id == "w:text" && words(sl->opt).bg == 1 && !words(sl->opt).l.empty(); if (bareText) glass.al = 0; else shade(r, rad, al); Rect in = grow(r, -ed * .6f); float ir = rad - ed * .6f; bool wide = in.w > in.h * 1.3f; float bh = m - 6; auto pin = [&] { if (!onHome() && st.pinned(e.id)) { Rect b{in.x + in.w - 32, in.y + 8, 24, 24}; gfx::rr(b, 12, fade(th.card, al)); gfx::icon("home", b.x + 12, b.y + 12, 15, fade(th.accent, al)); } };
         if (e.id == "w:text") { textTile(sl ? sl->opt : "", in, ir, al); if (!sl || words(sl->opt).bg != 1) edge(r, rad, ed, al, nullptr); return; } if (e.id == "w:song") { songTile(sl ? *sl : Slot(), in, ir, al); edge(r, rad, ed, al, nullptr); return; }
         if (e.id == "w:clock") { clockTile(sl ? sl->opt : "", in, ir, al); edge(r, rad, ed, al, nullptr); return; }
         if (e.id == "w:wifi") {
@@ -578,8 +598,8 @@ class App {
         if (e.id == "w:boost") { boostTile(in, ir, al); edge(r, rad, ed, al, nullptr); return; }
         if (e.id == "w:recentlist" || e.id == "w:ra" || e.id == "w:top") { listTile(e, in, ir, al); edge(r, rad, ed, al, nullptr); return; }
         if (own.empty() && e.kind == Kind::System && e.cover.empty() && e.hero.empty() && !e.packIcon.empty()) { packTile(e, r, rad, ed, al); boltBadge(e, in, al); pin(); return; } if (own.empty() && e.kind == Kind::System && e.cover.empty() && !e.packIcon.empty() && !wide) { packTile(e, r, rad, ed, al); boltBadge(e, in, al); pin(); return; }
-        if (sl) { cropZ = sl->zoom / 100.f; cropX = sl->px / 100.f; cropY = sl->py < 0 ? -1 : sl->py / 100.f; cropL = own.empty() ? sl->look : sl->look == 3 ? 0 : sl->look; cropT = float(sl->turn); cropF = sl->flip; } bool art16 = own.empty() && !e.hero.empty() && (cropL == 3 || (wide && !cropL)); if (art16) own = e.hero; if (cropL == 3) cropL = 0; picTa = art16 || (!own.empty() && wide) ? 16 / 9.f : 1;
-        if (!own.empty()) { Entry p; p.id = "p:" + own; p.art = own; p.name = e.name; p.icon = e.icon; cardArt(p, in, al, true, ir, bh); } else cardArt(e, in, al, true, ir, bh, !recent && e.id.rfind("p:", 0)); cropZ = 1; cropX = .5f; cropY = -1; cropT = 0; cropF = 0; cropL = 0; picTa = 1; bool game = isGame(e); std::string pt = recent && game && e.minutes ? hm(e.minutes) : "";
+        if (sl) { cropZ = sl->zoom / 100.f; cropX = sl->px / 100.f; cropY = sl->py < 0 ? -1 : sl->py / 100.f; cropL = own.empty() ? sl->look : sl->look == 3 ? 0 : sl->look; cropT = float(sl->turn); cropF = sl->flip; picFx = sl->filter; fxHow = sl->amount; fxKey = std::to_string(sl->x) + "," + std::to_string(sl->y) + "," + sl->ref; } bool art16 = own.empty() && !e.hero.empty() && (cropL == 3 || (wide && !cropL)); if (art16) own = e.hero; if (cropL == 3) cropL = 0; picTa = art16 || (!own.empty() && wide) ? 16 / 9.f : 1;
+        if (!own.empty()) { Entry p; p.id = "p:" + own; p.art = own; p.name = e.name; p.icon = e.icon; cardArt(p, in, al, true, ir, bh); } else cardArt(e, in, al, true, ir, bh, !recent && e.id.rfind("p:", 0)); cropZ = 1; cropX = .5f; cropY = -1; cropT = 0; cropF = 0; cropL = 0; picTa = 1; picFx = 0; bool game = isGame(e); std::string pt = recent && game && e.minutes ? hm(e.minutes) : "";
         if ((wide || (in.h > 200 && recent)) && game && recent) { gfx::rr({in.x, in.y + in.h * .28f, in.w, in.h * .72f}, ir, rgb(0, 0), rgb(0, (pt.empty() ? .34f : .72f) * al)); aPill(in.x + in.w - 12, in.y + in.h - 12, e.id == runEnt ? "Resume" : "Continue", al);
             if (!pt.empty()) { float x = in.x + 18, y = in.y + in.h - 30; bool room = in.w > 260; if (!room) y -= 36; gfx::text(pt, x, y, 25, rgb(0xFFFFFF, al), true); gfx::text("Total play time", x, y - 23, 14, rgb(0xFFFFFF, .92f * al), true); } float g = std::fmod(time, 9.f); if (z >= 0 && t >= 1 && !gfx::lite && g < .95f) { gfx::shine(in, ir, ease(g / .95f) * .35f + g / .95f * .65f, al); alive = time; } } // light runs over the glass once every nine seconds
         else if (!pt.empty()) { float w = gfx::textW(pt, 14, true) + 20; Rect b{in.x + (in.w - w) / 2, in.y + in.h - 34, w, 25}; gfx::rr(b, 12.5f, rgb(0x1B1924, .82f * al)); gfx::text(pt, b.x + w / 2, b.y + 12.5f, 14, rgb(0xFFFFFF, al), true, gfx::C); }
@@ -603,30 +623,30 @@ class App {
         if (dee::on) { dee::slab(r, rad, al); return; }
         gfx::glow({r.x + 2, r.y + 6, r.w - 4, r.h - 4}, rad, 16, fade(th.shade, (st.light ? .17f : .5f) * al)); gfx::rrG(r, rad, fade(th.panelA, al * .97f), fade(th.panelB, al * .97f), 3.14f); gfx::ring(r, rad, 2, rgb(0xFFFFFF, (st.light ? .85f : .13f) * al));
     }
-    void key(const char* s, float cx, float cy) { float w = gfx::textW(s, 13, true) + 16; Rect r{cx - w / 2, cy - 12, w, 24}; gfx::glow({r.x, r.y + 2, r.w, r.h}, 7, 5, fade(th.shade, .25f)); gfx::rr(r, 7, th.card); gfx::ring(r, 7, 1.8f, th.text); gfx::text(s, cx, cy, 13, th.text, true, gfx::C); }
+    void key(const char* k, float cx, float cy) { std::string s = gfx::named(k); float w = gfx::textW(s, 13, true) + 16; Rect r{cx - w / 2, cy - 12, w, 24}; gfx::glow({r.x, r.y + 2, r.w, r.h}, 7, 5, fade(th.shade, .25f)); gfx::rr(r, 7, th.card); gfx::ring(r, 7, 1.8f, th.text); gfx::text(s, cx, cy, 13, th.text, true, gfx::C); }
     void header() {
         Entry e; bool has = cur(e); if (!details.empty()) if (auto* d = lib.find(details)) { e = *d; has = true; }
-        std::string name = has ? e.name : onHome() ? "Empty space" : tabName(tab), sub = has ? e.sub : onHome() ? "Press A to add something here" : ""; if (has && e.id == "w:clock") sub = "Home widget"; if (has && (e.id == "w:top" || e.id == "w:wifi" || e.id == "w:text" || e.id == "w:song" || e.id == "w:boost")) sub = "Home widget"; if (has && e.id == "w:battery") sub = stat.charging ? "Charging" : "Home widget"; if (has && e.minutes > 0) sub += (sub.empty() ? "" : "  ·  ") + mins(e.minutes);
+        std::string name = has ? e.name : onHome() ? "Empty space" : tabName(tab), sub = has ? e.sub : onHome() ? "Press {A} to add something here" : ""; if (has && e.id == "w:clock") sub = "Home widget"; if (has && (e.id == "w:top" || e.id == "w:wifi" || e.id == "w:text" || e.id == "w:song" || e.id == "w:boost")) sub = "Home widget"; if (has && e.id == "w:battery") sub = stat.charging ? "Charging" : "Home widget"; if (has && e.minutes > 0) sub += (sub.empty() ? "" : "  ·  ") + mins(e.minutes);
         if (onHome() && details.empty()) {
             int n = pages(); float w = 40 + n * 26.f; Rect p{640 - w / 2, 23, w, 44}; pearl(p, 22); for (int i = 0; i < n; i++) { float d = std::clamp(1 - std::fabs(pageX - i), 0.f, 1.f), rad = 4 + 2.5f * d, cx = p.x + 33 + i * 26; Col c = mix(fade(th.text, .35f), rgb(0x3FCB5B), d); if (d > .5f) gfx::glow({cx - rad, 45 - rad, 2 * rad, 2 * rad}, rad, 7, rgb(0x3FCB5B, .5f)); gfx::rr({cx - rad, 45 - rad, 2 * rad, 2 * rad}, rad, c); }
             key("ZL", p.x - 24, 45); key("ZR", p.x + w + 24, 45);
         } else {
-        if (Page* c = card()) { name = c->title; sub = c->sub; } else if (car() && details.empty()) { View& v = view(); name = v.title.empty() ? tabName(tab) : v.title; sub = v.items.empty() ? "" : std::to_string(v.focus + 1) + " of " + std::to_string(v.items.size()); }
+        if (Page* c = card()) { name = c->title; sub = c->sub; if (c->key == "album" && !c->cards.empty()) sub = c->cards[std::clamp(c->focus, 0, (int)c->cards.size() - 1)].note; } else if (car() && details.empty()) { View& v = view(); name = v.title.empty() ? tabName(tab) : v.title; sub = v.items.empty() ? "" : std::to_string(v.focus + 1) + " of " + std::to_string(v.items.size()); }
         if (name != lastTitle) { lastTitle = name; titleT = 0; } float t = ease(titleT / .24f); Rect p{350, 14, 580, 62}; pearl(p, 31); gfx::text(name, 640, (sub.empty() ? 45 : 36) + (1 - t) * 10, 26, fade(th.text, t), true, gfx::C, 530); gfx::text(sub, 640, 60 + (1 - t) * 6, 14.5f, fade(th.dim, t), false, gfx::C, 530); }
-        Art* u = art::get(userE); std::string left = stack.empty() ? (user.empty() ? "SwitchU" : user) : stack.back().title; float lw = std::min(200.f, gfx::textW(left, 18, true)) + (u ? 74 : 40); pearl({-30, 20, 30 + 24 + lw, 50}, 25); float lx0 = 24; if (u) { gfx::rr({22, 24, 42, 42}, std::max(3.f, faceRad(42)), th.card); gfx::tex(u->tile, {24, 26, 38, 38}); lx0 = 74; } gfx::text(left, lx0, 45, 18, th.text, true, gfx::L, 200); if (atUser && stack.empty()) { Rect q{-30, 20, 30 + 24 + lw, 50}; gfx::glow(q, 25, 14, fade(mix(th.a, th.b, .5f), .34f)); gfx::ringG(grow(q, 6), 31, 5, th.a, th.b, 0); }
+        Art* u = art::get(userE); std::string left = stack.empty() ? (user.empty() ? "SwitchU" : user) : stack.back().title; float lw = std::min(200.f, gfx::textW(left, 18, true)) + (u ? 74 : 40); pearl({-30, 20, 30 + 24 + lw, 50}, 25); float lx0 = 24; if (u) { gfx::rr({22, 24, 42, 42}, std::max(3.f, faceRad(42)), th.card); portrait(userE, {24, 26, 38, 38}, faceRad(38), 1); lx0 = 74; } gfx::text(left, lx0, 45, 18, th.text, true, gfx::L, 200); if (atUser && stack.empty()) { Rect q{-30, 20, 30 + 24 + lw, 50}; gfx::glow(q, 25, 14, fade(mix(th.a, th.b, .5f), .34f)); gfx::ringG(grow(q, 6), 31, 5, th.a, th.b, 0); }
         { int show = 7; if (onHome() && details.empty()) for (auto& s : st.slots) { if (s.x / HOME_COLS != page()) continue; if (s.ref == "w:clock") show &= ~1; if (s.ref == "w:battery") show &= ~2; if (s.ref == "w:wifi") show &= ~4; } if (show) { float w = top::width(stat, show) + 24; pearl({top::RIGHT - w, 20, w + 60, 50}, 25); top::draw(stat, th.text, show); } } // what a tile on Home already tells is not said twice
     }
     void dock() {
         static const char* ic[] = {"home", "console", "apps", "folder", "trophy", "gear"}; static const uint32_t col[] = {0x6C7BE8, 0xE8566B, 0x2FA98C, 0x3E9BDC, 0xC9A02E, 0xD98A2B}; pearl({368, 644, 544, 64}, 32); if (tabX < 0) tabX = dockX(tab); 
-        gfx::text("L", 350, 676, 15, th.dim, true, gfx::C); gfx::text("R", 930, 676, 15, th.dim, true, gfx::C); gfx::rr({tabX - 33, 650, 66, 52}, 26, th.card); gfx::ringG({tabX - 33, 650, 66, 52}, 26, 2.6f, th.a, th.b, 2.4f);
+        gfx::text("{L}", 350, 676, 15, th.dim, true, gfx::C); gfx::text("{R}", 930, 676, 15, th.dim, true, gfx::C); gfx::rr({tabX - 33, 650, 66, 52}, 26, th.card); gfx::ringG({tabX - 33, 650, 66, 52}, 26, 2.6f, th.a, th.b, 2.4f);
         if (dee::on) dee::gloss({tabX - 31, 652, 62, 48}, 24, .5f); for (int i = 0; i < TABS; i++) { float near = std::clamp(1 - std::fabs(tabX - dockX(i)) / 84, 0.f, 1.f), hop = i == tab ? std::sin(std::clamp(viewT / .34f, 0.f, 1.f) * float(M_PI)) * 7 : 0; gfx::icon(ic[i], dockX(i), 676 - hop, 31 + 6 * near, st.light ? rgb(col[i]) : mix(rgb(col[i]), rgb(0xFFFFFF), .35f)); }
     }
-    float fdt = 1 / 60.f; bool ringMoves = false;
+    float fdt = 1 / 60.f; bool ringMoves = false, ringBare = false; // bare: a logo without a tile lies inside, so no glow may show through
     void ring(Rect r, float scroll, float ox = 0) { // runs from the old tile to the new one: the front edge first, the back edge right after it. About a tenth of a second
         Rect t{r.x + ox, r.y, r.w, r.h}; if (ringSnap) { ringR = t; ringSnap = false; } float f = 1 - std::exp(-fdt * 46), b = 1 - std::exp(-fdt * 25); auto go = [&](float& lo, float& hi, float tl, float th_) { float d = (tl + th_) - (lo + hi); lo += (tl - lo) * (d > 0 ? b : f); hi += (th_ - hi) * (d > 0 ? f : b); };
         float x0 = ringR.x, x1 = x0 + ringR.w, y0 = ringR.y, y1 = y0 + ringR.h; go(x0, x1, t.x, t.x + t.w); go(y0, y1, t.y, t.y + t.h); ringMoves = std::fabs(x0 - t.x) + std::fabs(x1 - t.x - t.w) + std::fabs(y0 - t.y) + std::fabs(y1 - t.y - t.h) > .6f; ringR = ringMoves ? Rect{x0, y0, x1 - x0, y1 - y0} : t;
         r.y -= scroll; ringV = r; r = {ringR.x - ox, ringR.y - scroll, ringR.w, ringR.h}; if (atUser) return; float s = 1 - .05f * squish; r = {r.x + r.w * (1 - s) / 2, r.y + r.h * (1 - s) / 2, r.w * s, r.h * s}; float al = ease(viewT / .2f);
-        float rad = radOf(r); if (dee::on) { dee::cursor(r, rad, gfx::lite ? 0 : time, al, th.a, th.b); return; } gfx::glow(r, rad + 4, 14, fade(mix(th.a, th.b, .5f), .34f * al)); gfx::ringG(grow(r, 7), rad + 7, 5.5f, fade(th.a, al), fade(th.b, al), 0);
+        float rad = radOf(r); if (dee::on && !ringBare) { dee::cursor(r, rad, gfx::lite ? 0 : time, al, th.a, th.b); return; } if (!ringBare) gfx::glow(r, rad + 4, 14, fade(mix(th.a, th.b, .5f), .34f * al)); gfx::ringG(grow(r, 7), rad + 7, 5.5f, fade(th.a, al), fade(th.b, al), 0);
     }
     float arrive(int col, float y) const { int c = flowY < 0 || flowX < 0 ? 6 - std::min(col, 6) : col; return std::clamp((viewT - .042f * (c + std::max(0.f, y - PY) / 178)) / .34f, 0.f, 1.f); } // one after another, like dominoes
     Rect come(Rect r, float t) const { float e = t >= 1 ? 0 : 1 - ease(t); r.x += flowX * 64 * e; r.y -= flowY * 34 * e; return r; }
@@ -643,7 +663,7 @@ class App {
     void ahead(const Entry& e, Rect r) { if (e.kind == Kind::System && !e.packIcon.empty()) art::soon(fileEntry(e.packIcon, "k:")); else if (r.w > r.h * 1.3f && !e.hero.empty()) { Entry p; p.id = "p:" + e.hero; p.art = e.hero; picTa = 16 / 9.f; art::soon(p, sharp(r)); picTa = 1; } else art::soon(e, levelOf(r) ? sharp(r) : (int)art::Square); }
     void preload() { // pictures for where the user is likely to go next
         if (card() || viewT < .3f) return; if (onHome()) { for (auto& s : st.slots) if (std::abs(s.x / HOME_COLS - page()) == 1 && s.art.empty() && s.ref.rfind("w:", 0) && s.ref.rfind("p:", 0)) if (auto* e = lib.find(s.ref)) ahead(*e, {0, 0, s.w * (HC + HG) - HG, s.h * (HC + HG) - HG}); return; }
-        View& v = view(); int n = (int)v.items.size(); if (car()) { for (int d : {1, -1, 5, 6, 7, 8, -5, -6}) { int i = v.focus + d; if (i < 0 || i >= n) continue; const Entry& e = v.items[i]; if (std::abs(d) > 1) ahead(e, {0, 0, 150, 150}); else if (st.bg && !e.hero.empty()) art::soon(fileEntry(e.hero, "x:"), art::Screen); } return; }
+        View& v = view(); int n = (int)v.items.size(); if (car()) { for (int d : {1, -1, 5, 6, 7, 8, -5, -6}) { int i = v.focus + d; if (i < 0 || i >= n) continue; const Entry& e = v.items[i]; if (std::abs(d) > 1) ahead(e, {0, 0, 150, 150}); else if (!e.hero.empty()) art::soon(fileEntry(e.hero, "x:"), art::Screen); } return; }
         if (rows()) return; int top = std::max(0, int((v.scroll - PAD) / (tile() + GAP))) * cols(), shown = cols() * (int(PH / (tile() + GAP)) + 2); for (int i = top + shown; i < std::min(n, top + shown + cols() * 2); i++) ahead(v.items[i], {0, 0, 150, 150}); for (int i = std::max(0, top - cols()); i < top; i++) ahead(v.items[i], {0, 0, 150, 150});
     }
     void follow(float& sc, Rect f, float dt) { // f is unscrolled
@@ -651,9 +671,10 @@ class App {
     }
     void grid(float dt) {
         if (onHome()) { homeGrid(dt); return; } if (Page* c = card()) { drawPage(*c, dt); return; } if (car()) { carousel(dt); return; } pearl({PX, PY, PW, PH}, 40);
-        View& v = view(); if (v.items.empty()) { empty(); return; } Rect f = tileRect(v, v.focus); f.y += v.scroll; follow(v.scroll, f, dt); Rect area{PX, PY + 3, PW, PH - 6}; gfx::clip(&area); ring(f, v.scroll);
-        for (int p = 0; p < 2; p++) for (int i = 0; i < (int)v.items.size(); i++) { if ((i == v.focus) != (p == 1)) continue; Rect r = tileRect(v, i); if (r.y > PY + PH || r.y + r.h < PY - 20) continue; if (rows()) { float t = arrive(0, r.y); drawRow(v.items[i], come(r, t), t, p); } else { float t = arrive(i % cols(), r.y); drawTile(v.items[i], come(r, t), t, p ? ease(focusT / .2f) : 0, false, stack.empty() == false && v.key == "search"); } } gfx::clip(nullptr); bar(v.scroll);
+        View& v = view(); if (v.items.empty()) { empty(); return; } Rect f = tileRect(v, v.focus); f.y += v.scroll; follow(v.scroll, f, dt); Rect area{PX, PY + 3, PW, PH - 6}; gfx::clip(&area); ringBare = !rows() && !ownIcon(v.items[v.focus]).empty(); ring(f, v.scroll);
+        for (int p = 0; p < 2; p++) for (int i = 0; i < (int)v.items.size(); i++) { if ((i == v.focus) != (p == 1)) continue; Rect r = tileRect(v, i); if (r.y > PY + PH || r.y + r.h < PY - 20) continue; if (rows()) { float t = arrive(0, r.y); drawRow(v.items[i], come(r, t), t, p); } else { float t = arrive(i % cols(), r.y); if (v.items[i].id == "a:editgroup") { wideButton(v.items[i], come(r, t), t); continue; } if (i == sysMove && sysGrid()) r.y -= 5 + 3 * std::sin(time * 5); drawTile(v.items[i], come(r, t), t, p ? ease(focusT / .2f) : 0, false, stack.empty() == false && v.key == "search"); } } gfx::clip(nullptr); bar(v.scroll); if (sysMove >= 0 && sysGrid()) { Rect r = tileRect(v, v.focus); float cx = r.x + r.w / 2, y = r.y + r.h - 24; gfx::rr({cx - 46, y - 16, 92, 32}, 16, th.accent); gfx::text("Moving", cx, y, 16, th.onAccent, true, gfx::C); }
     }
+    void wideButton(const Entry& e, Rect r, float t) { float al = ease(t); if (al <= 0) return; shade(r, 20, al * .8f); gfx::rr(r, 20, fade(th.card, al), fade(mix(th.card, th.panelB, .5f), al)); if (dee::on) dee::gloss(r, 20, .35f * al); float w = gfx::textW(e.name, 21, true), x = r.x + (r.w - w - 40) / 2; gfx::icon(e.icon, x + 13, r.y + r.h / 2, 28, fade(st.light ? th.accent : th.a, al)); gfx::text(e.name, x + 40, r.y + r.h / 2, 21, fade(th.text, al), true); }
     void drawRow(const Entry& e, Rect r, float t, bool f) { // one line of the list in the collections tab
         if (t <= 0) return; float al = ease(t); if (f && squish > .01f) r = grow(r, -4 * squish); shade(r, 20, al * .8f); gfx::rr(r, 20, fade(th.card, al), fade(mix(th.card, th.panelB, .5f), al)); if (dee::on) dee::gloss(r, 20, .35f * al); Rect q{r.x + 14, r.y + 12, r.h - 24, r.h - 24}; bool tool = e.kind == Kind::Action; const Entry* up = lib.find(e.id); const Entry& x = up ? *up : e;
         if (tool) { gfx::rr(q, 16, fade(th.panelA, al), fade(th.panelB, al)); gfx::icon(e.icon, q.x + q.w / 2, q.y + q.h / 2, 32, fade(st.light ? th.accent : th.a, al)); } else if (e.kind == Kind::Collection) { if (!strip(x, q, 14, al, false, q.h)) { gfx::rr(q, 14, fade(th.panelA, al), fade(th.panelB, al)); gfx::icon("folder", q.x + q.w / 2, q.y + q.h / 2, 32, fade(st.light ? th.accent : th.a, al)); } } else cardArt(x, q, al, false, 14);
@@ -673,7 +694,7 @@ class App {
         }
         Rect fr = f >= 0 ? slotRect(st.slots[f].x, st.slots[f].y, st.slots[f].w, st.slots[f].h) : slotRect(hx, hy, 1, 1);
         for (int p = 0; p < 2; p++) {
-            if (p) { ring(fr, 0, pageX * STRIDE - pageDrag); if (f < 0) { Rect r = grow(fr, -6 * squish); gfx::rr(r, 16, th.card, mix(th.card, th.panelB, .8f)); float cx = r.x + r.w / 2, cy = r.y + r.h / 2; Col c = st.light ? th.accent : th.a; gfx::rr({cx - 20, cy - 3.5f, 40, 7}, 3.5f, c); gfx::rr({cx - 3.5f, cy - 20, 7, 40}, 3.5f, c); } }
+            if (p) { ringBare = f >= 0 && st.slots[f].art.empty() && !ownIcon(resolve(f)).empty(); ring(fr, 0, pageX * STRIDE - pageDrag); if (f < 0) { Rect r = grow(fr, -6 * squish); gfx::rr(r, 16, th.card, mix(th.card, th.panelB, .8f)); float cx = r.x + r.w / 2, cy = r.y + r.h / 2; Col c = st.light ? th.accent : th.a; gfx::rr({cx - 20, cy - 3.5f, 40, 7}, 3.5f, c); gfx::rr({cx - 3.5f, cy - 20, 7, 40}, 3.5f, c); } }
             for (int i = 0; i < (int)st.slots.size(); i++) { if ((i == f) != (p == 1)) continue; auto& s = st.slots[i]; Rect r = slotRect(s.x, s.y, s.w, s.h); if (r.x > 1290 || r.x + r.w < -10) continue; if (i == moving) r.y -= 5 + 3 * std::sin(time * 5); float t = arrive(s.x % HOME_COLS, r.y); drawTile(resolve(i), come(r, t), t, p, s.ref == "w:recent", true, dim(s.x), &s); }
         }
         if (moving >= 0 && f >= 0) { float cx = fr.x + fr.w / 2, y = fr.y + fr.h - 28; gfx::rr({cx - 46, y - 16, 92, 32}, 16, th.accent); gfx::text("Moving", cx, y, 16, th.onAccent, true, gfx::C); }
@@ -690,12 +711,12 @@ class App {
     }
     void empty() {
         static const char* m[6][2] = {{"", ""}, {"No Switch games found", "Games you install or insert will show up here."}, {"No homebrew found", "Put .nro apps in the switch folder on your SD card."},
-            {"No collections yet", "Press X on a game and choose Add to collection."}, {"", ""}, {"", ""}};
-        std::string a = m[tab][0], b = m[tab][1]; if (!stack.empty()) { bool c = stack.back().key.rfind("c:", 0) == 0; a = c ? "This collection is empty" : "Nothing matched"; b = c ? "Press X on a game and choose Add to collection." : "Try a shorter word."; } if (scan) { a = "Looking through your SD card…"; b = ""; }
+            {"No collections yet", "Press {X} on a game and choose Add to collection."}, {"", ""}, {"", ""}};
+        std::string a = m[tab][0], b = m[tab][1]; if (!stack.empty()) { bool c = stack.back().key.rfind("c:", 0) == 0; a = c ? "This collection is empty" : "Nothing matched"; b = c ? "Press {X} on a game and choose Add to collection." : "Try a shorter word."; } if (scan) { a = "Looking through your SD card…"; b = ""; }
         gfx::text(a, 640, 350, 28, th.text, true, gfx::C); gfx::text(b, 640, 390, 18, th.dim, false, gfx::C);
     }
     void hint(float& x, const char* k, uint32_t b, const std::string& label, float y = 688) { // laid out right to left
-        float w = gfx::textW(label, 16, true), kw = 24; bool two = k[0] && k[1] > 0; x -= w; gfx::text(label, x, y, 16, th.text, true); x -= kw + 7; gfx::ring({x, y - 12, kw, 24}, 12, 1.8f, th.text); gfx::text(k, x + kw / 2, y, two ? 11 : 14, th.text, true, gfx::C); hot.push_back({{x - 6, y - 17, w + kw + 18, 34}, b}); x -= 20;
+        float w = gfx::textW(label, 16, true), kw = 24; x -= w; gfx::text(label, x, y, 16, th.text, true); x -= kw + 7; gfx::button(k, x + kw / 2, y, kw, th.text); hot.push_back({{x - 6, y - 17, w + kw + 18, 34}, b}); x -= 20;
     }
     struct Hint { const char* k; uint32_t b; std::string label; };
     void box(bool right, const std::vector<std::vector<Hint>>& rows) {
@@ -703,17 +724,19 @@ class App {
         for (size_t i = 0; i < rows.size(); i++) { float x = x0 + 16; for (auto& h : rows[i]) { float e = x + 31 + gfx::textW(h.label, 16, true), k = e; hint(k, h.k, h.b, h.label, rows.size() > 1 ? 660 + 32.f * i : 676); x = e + 20; } }
     }
     void undoButtons() {
-        auto one = [&](float x, const char* ic, const char* k, uint32_t b) { float al = std::min(1.f, undoT / .6f) * ease((5 - undoT) / .2f + .15f); Rect r{x, 654, 82, 44}; gfx::glow({r.x + 2, r.y + 5, r.w - 4, r.h - 3}, 16, 13, fade(th.shade, (st.light ? .16f : .5f) * al)); gfx::rrG(r, 16, fade(th.panelA, .97f * al), fade(th.panelB, .97f * al), 3.14f); gfx::ring(r, 16, 2, fade(th.line, al)); gfx::ring({x + 9, 664, 24, 24}, 12, 1.8f, fade(th.text, al)); gfx::text(k, x + 21, 676, 11, fade(th.text, al), true, gfx::C); gfx::icon(ic, x + 56, 676, 27, fade(th.accent, al)); hot.push_back({r, b}); };
-        if (canUndo()) one(162, "undo", "LS", B_LS); if (canRedo()) one(250, "redo", "RS", B_RS);
+        auto one = [&](float x, const char* ic, const char* k, uint32_t b) { float al = std::min(1.f, undoT / .6f) * ease((5 - undoT) / .2f + .15f); Rect r{x, 654, 66, 44}; gfx::glow({r.x + 2, r.y + 5, r.w - 4, r.h - 3}, 16, 13, fade(th.shade, (st.light ? .16f : .5f) * al)); gfx::rrG(r, 16, fade(th.panelA, .97f * al), fade(th.panelB, .97f * al), 3.14f); gfx::ring(r, 16, 2, fade(th.line, al)); gfx::button(k, x + 19, 676, 24, fade(th.text, al)); gfx::icon(ic, x + 47, 676, 25, fade(th.accent, al)); hot.push_back({r, b}); };
+        if (canUndo()) one(203, "undo", "LS", B_LS); if (canRedo()) one(273, "redo", "RS", B_RS);
     }
     void hints() {
         hot.clear(); if (onHome() && pops.empty() && details.empty()) undoButtons(); if (moving >= 0) { box(true, {{{"A", B_A, "Place here"}}, {{"B", B_B, "Put back"}}}); return; }
-        if (Page* c = card(); c && details.empty()) { std::vector<Hint> a, b; if (!c->cards.empty() && c->cards[std::min(c->focus, (int)c->cards.size() - 1)].go) a.push_back({"A", B_A, "Select"}); a.push_back({"B", B_B, "Back"}); for (auto& k : c->keys) if (k.b == B_MINUS) box(false, {{{k.k, k.b, k.label}}}); else b.push_back({k.k, k.b, k.label}); if (b.empty()) box(true, {a}); else box(true, {a, b}); if (pages_.empty()) box(false, {{{"+", B_PLUS, "Settings"}}, {{"–", B_MINUS, "Search"}}}); return; }
+        if (Page* c = card(); c && details.empty() && c->key == "order") { if (ordMove >= 0) box(true, {{{"A", B_A, "Place here"}}, {{"B", B_B, "Put back"}}}); else box(true, {{{"A", B_A, "Move"}, {"B", B_B, "Back"}}}); return; }
+        if (Page* c = card(); c && details.empty()) { std::vector<Hint> a, b; if (!c->cards.empty() && c->cards[std::min(c->focus, (int)c->cards.size() - 1)].go) a.push_back({"A", B_A, "Select"}); a.push_back({"B", B_B, "Back"}); for (auto& k : c->keys) if (k.b == B_MINUS) box(false, {{{k.k, k.b, k.label}}}); else b.push_back({k.k, k.b, k.label}); if (b.empty()) box(true, {a}); else box(true, {a, b}); if (pages_.empty()) box(false, {{{"+", B_PLUS, "Quick settings"}}, {{"–", B_MINUS, "Search"}}}); return; }
         if (!details.empty()) { box(true, {{{"A", B_A, "Play"}, {"B", B_B, "Back"}}, {{"Y", B_Y, st.pinned(details) ? "Remove from Home" : "Add to Home"}}}); return; }
-        Entry e; bool has = cur(e), op = has && !isGame(e); box(false, {{{"+", B_PLUS, "Settings"}}, {{"–", B_MINUS, "Search"}}}); const char* go = op ? "Open" : "Play";
+        if (sysMove >= 0) { box(true, {{{"A", B_A, "Place here"}}, {{"B", B_B, "Put back"}}}); return; }
+        Entry e; bool has = cur(e), op = has && !isGame(e); box(false, {{{"+", B_PLUS, "Quick settings"}}, {{"–", B_MINUS, "Search"}}}); const char* go = op ? "Open" : "Play";
         if (onHome()) { if (!has) box(true, {{{"A", B_A, "Add"}}}); else if (e.id == "w:song") { int i = st.at(hx, hy); bool on = i >= 0 && st.slots[i].art == tileSong; box(true, {{{"A", B_A, on ? "Stop" : "Play"}, {"B", B_B, "All apps"}}, {{"X", B_X, "Edit"}, {"Y", B_Y, i >= 0 && looped(st.slots[i]) ? "Loop off" : "Loop"}}}); } else if (real(e)) box(true, {{{"A", B_A, go}, {"B", B_B, "All apps"}}, {{"X", B_X, "Edit"}}}); else box(true, {{{"X", B_X, "Edit"}, {"B", B_B, "All apps"}}}); return; }
         if (has && (e.id == "a:newgroup" || e.id == "a:editgroup")) { box(true, {{{"A", B_A, e.id == "a:newgroup" ? "Create" : "Edit"}, {"B", B_B, "Back"}}, {{"RS", B_RS, "Layout"}}}); return; }
-        if (tab == 3) { std::vector<Hint> a, b; if (has) a.push_back({"A", B_A, go}); a.push_back({"B", B_B, "Back"}); a.push_back({"RS", B_RS, "Layout"}); if (has) { b.push_back({"X", B_X, "Options"}); b.push_back({"Y", B_Y, st.pinned(e.id) ? "Unpin" : "Pin"}); } if (b.empty()) box(true, {a}); else box(true, {a, b}); return; }
+        if (inGroups()) { std::vector<Hint> a, b; if (has) a.push_back({"A", B_A, go}); a.push_back({"B", B_B, "Back"}); a.push_back({"RS", B_RS, "Layout"}); if (has) { b.push_back({"X", B_X, "Options"}); b.push_back({"Y", B_Y, st.pinned(e.id) ? "Unpin" : "Pin"}); } if (b.empty()) box(true, {a}); else box(true, {a, b}); return; }
         if (has) box(true, {{{"A", B_A, go}, {"B", B_B, "Back"}}, {{"X", B_X, "Options"}, {"Y", B_Y, st.pinned(e.id) ? "Unpin" : "Pin"}}}); else box(true, {{{"B", B_B, "Back"}}});
     }
     void drawDetails(float dt) {
@@ -733,7 +756,7 @@ class App {
         gfx::text(p.title, s.x + 32 + ox, s.y + (p.side ? 62 : 42) + oy, p.side ? 28 : 22, fade(th.text, t), true, gfx::L, s.w - 64);
         if (!p.text.empty()) { float y = s.y + (p.side ? 100 : 80) + oy; for (auto& l : gfx::wrap(p.text, 16, false, s.w - 64, 7)) { gfx::text(l, s.x + 32, y, 16, fade(th.dim, t)); y += 22; } }
         float top = rowRect(p, 0).y + p.scroll; Rect area{s.x, top - 2, s.w, s.y + s.h - top - (p.side ? 56 : 6)}; if (p.scroll > popMax(p) + 1) p.loose = false; if (!p.rows.empty() && !p.loose) { Rect f = rowRect(p, p.focus); float want = p.scroll; if (f.y < area.y) want -= area.y - f.y; if (f.y + f.h > area.y + area.h) want += f.y + f.h - area.y - area.h; p.scroll += (want - p.scroll) * (1 - std::exp(-dt * 18)); }
-        area.x += ox; area.y += oy; gfx::clip(&area); bool info = std::none_of(p.rows.begin(), p.rows.end(), [](const Row& r) { return r.go || r.adjust; });
+        if (p.preview) { drawPreview(p, t, ox, oy); area.x += 470; area.w -= 470; } area.x += ox; area.y += oy; gfx::clip(&area); bool info = std::none_of(p.rows.begin(), p.rows.end(), [](const Row& r) { return r.go || r.adjust; });
         for (int i = 0; i < (int)p.rows.size(); i++) {
             Row& q = p.rows[i]; Rect r = rowRect(p, i); r.x += ox; r.y += oy; if (r.y > area.y + area.h || r.y + r.h < area.y) continue; bool f = i == p.focus && !info; Col c = f ? th.onAccent : q.danger ? rgb(st.light ? 0xC22F3A : 0xFF8088) : th.text, a = q.danger && f ? rgb(0xE5484D) : th.accent; if (q.danger && f) c = rgb(0xFFFFFF);
             if (dee::on && !f && !info && !q.level) { gfx::rr(r, 14, rgb(0xFFFFFF, .95f * t), rgb(0xE1E8ED, .95f * t)); gfx::ring(r, 14, 1.3f, rgb(0x8E9CA8, .50f * t)); } if (f && !q.level) { if (q.danger) gfx::rr(r, 14, fade(a, t)); else { gfx::rrG(r, 14, fade(mix(th.a, th.accent, .72f), t), fade(mix(th.b, th.accent, .55f), t), time * .5f); } if (dee::on) dee::gloss(r, 14, t); } if (q.level) { if (f) gfx::ring(r, 14, 2.4f, fade(th.accent, t)); c = th.text; } float x = r.x + 18, cy = r.y + r.h / 2; if (!q.icon.empty()) { gfx::icon(q.icon, x + 12, cy, 26, fade(c, t)); x += 40; }
@@ -746,22 +769,22 @@ class App {
 
 public:
     bool start() {
-        startSaves(); st.load(); { static const float r[] = {.5f, .24f, .03f}; art::faceRound = r[st.face]; } setLite(); theme(); actions(); static const char* key[] = {"home", "titles", "homebrew", "systems", "ra", "system"}; for (int i = 0; i < TABS; i++) tabs[i].key = key[i];
+        startSaves(); st.load(); plat::buzzLevel = st.haptic; findMilk(); { static const float r[] = {.5f, .24f, .03f}; art::faceRound = r[st.face]; } setLite(); theme(); actions(); static const char* key[] = {"home", "titles", "homebrew", "systems", "ra", "system"}; for (int i = 0; i < TABS; i++) tabs[i].key = key[i];
         settleTime(); autoBackup(); acc.load(); online::raCached(raGames); loadMatches(); loadRomCache(lib); loadNames(lib); scanMedia(lib); pack::look(); rebuild(); enter(); art::start(plat::limitedMemory() ? 14u << 20 : 44u << 20); net::start(); clip::start(); if (exists(plat::sd() + "/config/switchu")) makeDirs(plat::sd() + "/config/switchu/music"); music::start(); music::level(st.musicVol / 10.f); music::play(songFile(st.music)); raP = raPage(); makeCustom(); if (st.fresh) setup(0);
 #ifndef __SWITCH__
         previewArt();
 #endif
         if (!getenv("SWU_SCRIPT")) { statM = SDL_CreateMutex(); statC = SDL_CreateCond(); statThr = SDL_CreateThreadWithStackSize(statTh, "status", 128 * 1024, this); } tidy();
-        userE.id = "user"; user = plat::userName(); rescan();
+        userE.id = "user"; user = plat::userName(); userE.art = gifOf(plat::userId()); rescan();
         SDL_AudioSpec w = {}; w.freq = 48000; w.format = AUDIO_S16SYS; w.channels = 2; w.samples = 1024; w.callback = audioCb; if (!plat::isHome()) aud = SDL_OpenAudioDevice(nullptr, 0, &w, nullptr, 0); if (aud) SDL_PauseAudioDevice(aud, 0); sound = aud || plat::ownAudio(audioCb);
         if (plat::isHome() && !st.fresh) { if (plat::userId().empty() || (plat::bootStage() < 3 && plat::saveUsers().size() > 1)) users(); else if (plat::bootStage() == 4) setTab(SYS); }
         if (shot) { int i = runSlot(); if (i >= 0) { hx = st.slots[i].x; hy = st.slots[i].y; pageX = page(); } viewT = focusT = 1; }
-        if (plat::limitedMemory()) say("Running with limited memory. Hold R while opening a game to start SwitchU fully."); return true;
+        if (plat::limitedMemory()) say("Running with limited memory. Hold {R} while opening a game to start SwitchU fully."); return true;
     }
-    void stop() { dropMoving(); statStop(); report(); if (shot) SDL_DestroyTexture(shot); shot = nullptr; if (scan) { SDL_WaitThread(scan, nullptr); scan = nullptr; } if (job) { job->cancel = true; SDL_WaitThread(job->th, nullptr); job.reset(); } if (aud) SDL_CloseAudioDevice(aud); plat::audioOff(); music::stop(); clip::stop(); if (hd.th) { hd.job.cancel = true; SDL_WaitThread(hd.th, nullptr); hd.th = nullptr; } net::stop(); if (!st.fresh) st.save(); stopSaves(); art::stop(); }
+    void stop() { if (thumping) plat::buzz(false); dropMoving(); statStop(); report(); if (shot) SDL_DestroyTexture(shot); shot = nullptr; if (scan) { SDL_WaitThread(scan, nullptr); scan = nullptr; } if (job) { job->cancel = true; SDL_WaitThread(job->th, nullptr); job.reset(); } if (aud) SDL_CloseAudioDevice(aud); plat::audioOff(); music::stop(); clip::stop(); if (hd.th) { hd.job.cancel = true; SDL_WaitThread(hd.th, nullptr); hd.th = nullptr; } net::stop(); if (!st.fresh) st.save(); stopSaves(); art::stop(); }
     // Nothing moving? Then don't draw. Saves battery and keeps the console cool.
     bool resting(const Input& in, float dt) {
-        bool busy = in.held || in.held != prevHeld || in.touching || wasTouch || scan || leaving || job || toastT > 0 || moving >= 0 || std::fabs(fling) > 20 || viewT < 1 || art::busy() || std::fabs(page() - pageX) > 0; for (auto& p : pops) busy |= p.open < 1; if (Page* c = card()) busy |= c->t < 1; if (car()) busy |= std::fabs(view().scroll - view().focus) > .001f || (st.bg && (stT < 1 || stWait < .2f)); busy |= framing() || popFling != 0 || !ghosts.empty() || scanWait > 0;
+        bool busy = in.held || in.held != prevHeld || in.touching || wasTouch || scan || leaving || job || toastT > 0 || moving >= 0 || std::fabs(fling) > 20 || viewT < 1 || art::busy() || std::fabs(page() - pageX) > 0; for (auto& p : pops) busy |= p.open < 1; if (Page* c = card()) busy |= c->t < 1; if (car()) busy |= std::fabs(view().scroll - view().focus) > .001f || stT < 1 || stWait < .2f; busy |= framing() || facing() || ordMove >= 0 || (eyeing() && (eye.t < 1 || std::fabs(eye.slide) > .01f)) || thumping || btLook > 0 || popFling != 0 || !ghosts.empty() || scanWait > 0;
         if (heard == plat::NoNews) heard = plat::news(); busy |= heard != plat::NoNews || hd.news > 0 || back >= 0 || soft > 0 || ringMoves || undoT > 0; if (busy) { still = nap = 0; return false; } still += dt; if (still < .8f) return false;
         if (time - alive < .1f) return ++skip & 1; bool drift = !gfx::lite && ((st.bg == 1 && !car()) || (onHome() && details.empty())); if (drift) return ++skip & 1; // slow background motion: half the frames
         if ((nap += dt) < 1) return true; nap = 0; statT = 9; return false; // once a second for the clock and battery
@@ -774,10 +797,11 @@ public:
     uint64_t markAt = 0; const char* markNow = "starting"; double markWorst = 0; const char* markWhat = ""; void mark(const char* next) { uint64_t n = SDL_GetPerformanceCounter(); if (markAt) { double d = double(n - markAt) * 1000 / SDL_GetPerformanceFrequency(); if (d > markWorst) { markWorst = d; markWhat = markNow; } } markAt = n; markNow = next; }
     static int statTh(void* p) { plat::backgroundThread(); auto* a = (App*)p; SDL_LockMutex(a->statM); while (!a->statEnd) { SDL_UnlockMutex(a->statM); Status s = plat::status(); SDL_LockMutex(a->statM); a->statNew = s; a->statHas = true; if (!a->statEnd) SDL_CondWaitTimeout(a->statC, a->statM, 2000); } SDL_UnlockMutex(a->statM); return 0; } // the network service sometimes takes its time
     SDL_mutex* statM = nullptr; SDL_cond* statC = nullptr; SDL_Thread* statThr = nullptr; Status statNew; bool statHas = false, statEnd = false;
-    void statPoll() { if (statThr) { if (SDL_TryLockMutex(statM) == 0) { if (statHas) { statHas = false; if (pops.empty()) stat = statNew; } SDL_UnlockMutex(statM); } } else if ((statT += fdt) > 2) { statT = 0; stat = plat::status(); } }
+    void statPoll() { if (statThr) { if (SDL_TryLockMutex(statM) == 0) { if (statHas) { statHas = false; gfx::ps = statNew.pad; if (pops.empty()) stat = statNew; } SDL_UnlockMutex(statM); } } else if ((statT += fdt) > 2) { statT = 0; stat = plat::status(); gfx::ps = stat.pad; } }
     void statStop() { if (!statThr) return; SDL_LockMutex(statM); statEnd = true; SDL_CondSignal(statC); SDL_UnlockMutex(statM); SDL_WaitThread(statThr, nullptr); statThr = nullptr; SDL_DestroyMutex(statM); SDL_DestroyCond(statC); }
-    bool typed = false;
-    void pace(float dt) { if (typed) { typed = false; slowFor = 0; return; } if (dt > .25f && still <= 0 && time > 1 && stalls++ < 25) note("pause of " + std::to_string(int(dt * 1000)) + " ms, screen " + std::to_string(pages_.empty() ? tab : 6) + (pops.empty() ? "" : ", menu open") + (job ? ", working" : "") + (scan ? ", scanning" : "") + (art::busy() ? ", loading pictures" : "") + (hd.th ? ", finding covers" : "") + ", mostly " + markWhat + " (" + std::to_string(int(markWorst)) + " ms)"); markWorst = 0;
+    void slept() { rested = true; markAt = 0; }
+    bool typed = false, rested = false; // rested: the time before this picture was a pause on purpose
+    void pace(float dt) { if (typed) { typed = false; slowFor = 0; return; } if (rested) { rested = false; markWorst = 0; return; } if (dt > .25f && still <= 0 && time > 1 && stalls++ < 25) note("pause of " + std::to_string(int(dt * 1000)) + " ms, screen " + std::to_string(pages_.empty() ? tab : 6) + (pops.empty() ? "" : ", menu open") + (job ? ", working" : "") + (scan ? ", scanning" : "") + (art::busy() ? ", loading pictures" : "") + (hd.th ? ", finding covers" : "") + ", mostly " + markWhat + " (" + std::to_string(int(markWorst)) + " ms)"); markWorst = 0;
         if (still <= 0 && dt < .5f) { auto& p = paces[pages_.empty() ? tab : 6]; p.n++; p.sum += dt; p.slow += dt > .0215f; p.bad += dt > .05f; }
         // automatic effects: if the console can't keep up, drop shadows and drifting
         gfx::lite = st.fx == 2 || (st.fx == 0 && st.slow); if (st.fx || st.slow || scan || job || art::busy() || still > 0 || viewT < 1 || !ghosts.empty()) return;
@@ -794,23 +818,23 @@ public:
     int refusedBefore = 0;
     bool ready() { return !job && !scan && !art::busy(); }
     bool frame(const Input& in, float dt) {
-        fdt = dt; time += dt; setLite(); mark("taking over the library"); scanPoll(dt); mark("pictures"); art::upload(dt); mark("console status"); statPoll(); mark("messages"); listen(); mark("covers"); if (gfx::refused != refusedBefore) { if (refusedBefore < 40) note("graphics memory was full, " + std::to_string(gfx::textures()) + " small pictures and " + std::to_string(art::used() >> 20) + " MB of art kept"); refusedBefore = gfx::refused; } hdPoll(); boostPoll(dt); songOver(); mark("finished jobs"); poll(dt); mark("buttons"); watch(dt);
+        fdt = dt; time += dt; setLite(); mark("taking over the library"); scanPoll(dt); mark("pictures"); art::upload(dt); mark("console status"); statPoll(); btPoll(dt); if (thumping && !--thumping) plat::buzz(false); mark("messages"); listen(); mark("covers"); if (gfx::refused != refusedBefore) { if (refusedBefore < 40) note("graphics memory was full, " + std::to_string(gfx::textures()) + " small pictures and " + std::to_string(art::used() >> 20) + " MB of art kept"); refusedBefore = gfx::refused; } hdPoll(); boostPoll(dt); songOver(); mark("finished jobs"); poll(dt); mark("buttons"); watch(dt);
         if (!leaving && job) { if ((in.held & ~prevHeld & B_B) && job->canCancel) job->cancel = true; }
         else if (!leaving) {
-            uint32_t down = in.held & ~prevHeld; if (framing()) { frameInput(in, down, dt); wasTouch = false; prevHeld = in.held; } else { holdA(in, down, dt); const uint32_t dirs = B_UP | B_DOWN | B_LEFT | B_RIGHT; if (down) { rep = .36f; repN = 0; press(down); } else if (in.held & dirs) { if ((rep -= dt) <= 0) { repN++; rep = pops.empty() && !onHome() ? std::max(.034f, .09f - .0035f * repN) : .085f; press(in.held & dirs); } } // long lists speed up while a direction is held
+            uint32_t down = in.held & ~prevHeld; if (facing()) { faceInput(in, down, dt); wasTouch = false; prevHeld = in.held; } else if (framing()) { frameInput(in, down, dt); wasTouch = false; prevHeld = in.held; } else if (eyeing() && pops.empty()) { eyeInput(in, down); wasTouch = false; prevHeld = in.held; } else { holdA(in, down, dt); const uint32_t dirs = B_UP | B_DOWN | B_LEFT | B_RIGHT; if (down) { rep = .36f; repN = 0; press(down); } else if (in.held & dirs) { if ((rep -= dt) <= 0) { repN++; rep = pops.empty() && !onHome() ? std::max(.034f, .09f - .0035f * repN) : .085f; press(in.held & dirs); } } // long lists speed up while a direction is held
             touch(in, dt); }
         }
         prevHeld = in.held; focusT += dt; toastT -= dt; viewT += dt; titleT += dt; squish *= std::exp(-dt * 11); if (tabX >= 0) tabX += (dockX(tab) - tabX) * (1 - std::exp(-dt * 15));
         mark("drawing"); struct Showing { App* a; ~Showing() { a->mark("showing"); } } showing{this};
         auto scene = [&] {
             SDL_SetRenderDrawColor(gfx::ren, th.base.r, th.base.g, th.base.b, 255); SDL_RenderClear(gfx::ren);
-            if (car() && details.empty() && st.bg) stage(dt); else { stNow = stNext = stOld = Stage(); backdrop(dt); } if (details.empty()) { grid(dt); drawGhosts(dt); preload(); } else drawDetails(dt); header(); dock(); if (pops.empty() && !framing()) hints();
+            if (car() && details.empty()) stage(dt); else { stNow = stNext = stOld = Stage(); backdrop(dt); } if (details.empty()) { grid(dt); drawGhosts(dt); preload(); } else drawDetails(dt); header(); dock(); if (pops.empty() && !framing() && !eyeing() && !facing()) hints();
         };
         bool under = !leaving && back < 0 && soft <= 0 && ((!pops.empty() && !pops.back().clear) || job); keptFor += dt; artLate = art::busy() ? 0 : artLate + dt; // a menu is open: the screen behind it is painted once and kept
         if (leaving) { if (!zoomKept && leaveT <= 0 && gfx::hold(true)) { scene(); gfx::hold(false); zoomKept = true; } if (!zoomKept) scene(); keptPops = 0; }
         else if (!under) { keptPops = 0; zoomKept = false; scene(); }
         else { bool fresh = keptPops != pops.size() + 1 || (in.held & ~(B_UP | B_DOWN)) || in.touching || keptFor > 1 || (artLate < .5f && keptFor > .15f); if (fresh) { if (gfx::hold(true)) { scene(); gfx::hold(false); keptFor = 0; keptPops = pops.size() + 1; gfx::held(); } else scene(); } else gfx::held(); }
-        if (framing()) drawFrame(); for (size_t i = 0; i < pops.size(); i++) drawPopup(pops[i], dt); if (job) drawJob();
+        if (framing()) drawFrame(); if (facing()) drawFacing(); if (eyeing()) drawEye(dt); for (size_t i = 0; i < pops.size(); i++) drawPopup(pops[i], dt); if (job) drawJob();
         if (toastT > 0) { float a = ease(std::min(toastT, 3.2f - toastT) / .25f), w = std::min(900.f, gfx::textW(toast, 18) + 48); Rect r{640 - w / 2, 610 + (1 - a) * 14, w, 46}; gfx::glow({r.x + 4, r.y + 6, r.w - 8, r.h - 4}, 21, 12, fade(th.shade, .35f * a)); gfx::rrG(r, 23, fade(mix(th.a, th.accent, .8f), a), fade(mix(th.b, th.accent, .65f), a), 3.14f); gfx::text(toast, 640, r.y + 23, 18, fade(th.onAccent, a), true, gfx::C, w - 30); }
         if (leaving) { // the chosen tile grows until it fills the screen
             leaveT += dt; if (resuming) {
@@ -873,13 +897,13 @@ int main(int argc, char** argv) {
         {
             bool shown = false, fine = false; Input in; uint64_t last = SDL_GetPerformanceCounter(), seen = last, began = last; const float hz = SDL_GetPerformanceFrequency();
             while (plat::pump(in)) {
-                uint64_t n = SDL_GetPerformanceCounter(); float gap = (n - seen) / hz; seen = n; if (app->resting(in, gap)) { SDL_Delay(15); continue; }
+                uint64_t n = SDL_GetPerformanceCounter(); float gap = (n - seen) / hz; seen = n; if (app->resting(in, gap)) { app->slept(); SDL_Delay(15); continue; }
                 int want = gfx::lite ? std::min(1280, plat::outputWidth()) : plat::outputWidth(); // the handheld screen is 720p: never draw more than it can show
                 if (want != w) { w = want; SDL_SetWindowSize(win, w, w * 9 / 16); gfx::resize(w); }
                 if (!fine && (n - began) / hz > 12) { fine = true; healthy(); } float dt = (n - last) / hz; last = n; app->pace(dt); if (!app->frame(in, std::min(.05f, dt))) break; gfx::endFrame(); if (!shown) { shown = true; ::note("first picture shown"); }
             }
         }
-        app->stop(); healthy(); ::note("closed normally");
+        app->stop(); healthy(); ::note("closed normally"); if (home) { plat::closing(); plat::quit(); return rc; } // the console cleans up the graphics itself: with a game already in front, doing it here could wait forever
     } else ::note(std::string("stopped: no picture, ") + SDL_GetError());
     gfx::quit(); if (win) SDL_DestroyWindow(win); plat::quit(); SDL_Quit(); return rc;
 }

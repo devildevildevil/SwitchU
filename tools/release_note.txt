@@ -1,1 +1,1 @@
-Updates now come straight from the public page, without a key and without GitHub's hourly limit. SwitchU no longer closes when the memory gets tight while it loads pictures.
+All console settings in one place, an album in your theme, buttons that follow a PlayStation controller, collections in your own order, filters with an amount, a tool to fit your user picture, moving user pictures, haptic feedback from 0 to 3, and a logbook that opens like a book.

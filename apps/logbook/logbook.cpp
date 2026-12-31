@@ -6,13 +6,14 @@
 #include <cmath>
 class Logbook : public Kit {
     struct Item { Entry e; std::vector<std::pair<uint64_t, int>> plays; }; // plays: when, seconds
-    std::vector<Item> items; int focus = 0, unit = 0, back_ = 0, sort = 0; float scroll = 0, turn = 1; bool loaded = false; std::string want; float x0 = 0, y0 = 0, s0 = 0, fling = 0, lastY = 0; bool drag = false, was = false, free_ = false; float again = 0; uint32_t old = 0; std::map<std::string, std::string> kinds; std::vector<std::pair<Rect, int>> spots; decltype(th) plain; int paint = -1, tint[5] = {0, 0, 0, 1, 6}; float shut = -1, hello = 0; bool snapped = false; SDL_Texture* label = nullptr; // paint: the color being edited; tint: cover, page, accent and the two bookmarks, 0 follows the theme; hello: the greeting before the title
+    std::vector<Item> items; int focus = 0, unit = 0, back_ = 0, sort = 0; float scroll = 0, turn = 1; bool loaded = false; std::string want; float x0 = 0, y0 = 0, s0 = 0, fling = 0, lastY = 0; bool drag = false, was = false, free_ = false; float again = 0; uint32_t old = 0; std::map<std::string, std::string> kinds; std::vector<std::pair<Rect, int>> spots; decltype(th) plain; int paint = -1, tint[5] = {0, 0, 0, 1, 6}; float shut = -1, hello = 0, opening = 0, late = 0; bool snapped = false; SDL_Texture* label = nullptr; // paint: the color being edited; tint: cover, page, accent and the two bookmarks, 0 follows the theme; hello: the greeting before the title
     static constexpr float LX = 62, RX = 652, TOP = 44, PW2 = 566, PH2 = 584, LN = 34, ROW = 3 * LN, LIST = 124; static constexpr int UNITS = 3;
     struct { Col paper, paper2, line, ink, soft, mark; } pg;
     static std::string hm(int m) { char b[24]; snprintf(b, sizeof b, "%02dh %02dm", m / 60, m % 60); return b; }
     static std::string shortly(int m) { return m >= 60 ? std::to_string(m / 60) + "h" + (m % 60 ? " " + std::to_string(m % 60) + "m" : "") : std::to_string(m) + "m"; }
 public:
-    bool canvas() override { return loaded; } bool lively() override { return turn < 1 || shut >= 0 || hello < 3.2f || art::busy() || std::fabs(fling) > 8; } const char* home() override { return "pen"; }
+    static constexpr float WHITE = 1, CLOSED = 2, UNFOLD = .75f; // it fades in from white, lies closed for a second, and opens
+    bool intro() const override { return opening < CLOSED + UNFOLD; } bool canvas() override { return true; } bool quiet() override { return !loaded && opening < CLOSED + UNFOLD; } bool lively() override { return opening < CLOSED + UNFOLD || turn < 1 || shut >= 0 || hello < 3.2f || art::busy() || std::fabs(fling) > 8; } const char* home() override { return "pen"; }
     void begin() override {
         plain = th; { std::vector<uint8_t> b; if (readFile(colors(), b)) { std::string t(b.begin(), b.end()); sscanf(t.c_str(), "%d,%d,%d,%d,%d", tint, tint + 1, tint + 2, tint + 3, tint + 4); for (int i = 0; i < 5; i++) tint[i] = std::clamp(tint[i], 0, 9); } }
         std::string a = toolArg; size_t p = a.find("/@"); if (p != std::string::npos) want = a.substr(p + 2); art::start(plat::limitedMemory() ? 10u << 20 : 24u << 20); push([] { Sheet s; s.title = "Activity Logbook"; return s; }); read();
@@ -58,7 +59,7 @@ public:
     void sorting() { sort = (sort + 1) % 3; order(items.empty() ? "" : items[focus].e.id); }
     float most() const { return std::max(0.f, float(items.size() * ROW) - (TOP + PH2 - LIST - 6)); }
     void canvasInput(const Input& in, uint32_t down, float dt) override {
-        if (shut >= 0) return; if (paint >= 0) { // the color panel
+        if (shut >= 0 || opening < CLOSED + UNFOLD) { was = in.touching; return; } if (paint >= 0) { // the color panel
             if (down & B_UP) paint = (paint + 4) % 5; if (down & B_DOWN) paint = (paint + 1) % 5; if (down & B_LEFT) color(paint, tint[paint] - 1); if (down & B_RIGHT) color(paint, tint[paint] + 1); if (down & B_Y) { tint[0] = tint[1] = tint[2] = 0; tint[3] = 1; tint[4] = 6; } if (down & (B_A | B_B | B_PLUS)) { saveColors(); return; }
             if (in.touching) { if (!was) { x0 = in.tx; y0 = in.ty; } } else if (was) { bool hit = panel().has(x0, y0); for (auto& s : spots) if (s.second >= 1000 && s.first.has(x0, y0)) { int k = s.second - 1000, row = k / 10, c = k % 10; hit = true; if (row < 3) { paint = row; tint[row] = c; } else if (c == tint[3] && paint != 3) paint = 3; else if (c == tint[4] && paint != 4) paint = 4; else { if (paint < 3) paint = 3; tint[paint] = c; } // a finger on a number picks it up, the next color is where it goes
                  } if (!hit) saveColors(); } was = in.touching; return;
@@ -75,7 +76,7 @@ public:
     void page(float x) { gfx::rr({x, TOP, PW2, PH2}, 14, pg.paper, pg.paper2); Rect c{x, TOP, PW2, PH2}; gfx::clip(&c); bool list = x == RX; if (list) { Rect head{x, TOP, PW2, LIST - 8 - TOP}; gfx::rect({x + 12, LIST - 9, PW2 - 24, 2}, fade(pg.mark, .45f), fade(pg.mark, .45f)); c = {x, LIST - 7, PW2, TOP + PH2 - LIST + 7}; gfx::clip(&c); (void)head; } int n = list ? int(scroll / LN) : 0; for (float y = list ? LIST + n * LN - scroll : TOP + 40; y < TOP + PH2 - 8; y += LN, n++) if (!list || n % 3 != 1 || n / 3 >= (int)items.size()) gfx::rect({x + 12, y, PW2 - 24, 1}, fade(pg.line, .75f), fade(pg.line, .75f)); // no line runs through an item
         gfx::clip(nullptr); }
     void canvasDraw(float dt) override {
-        look2(); if (loaded) hello += dt; art::upload(dt); turn = std::min(1.f, turn + dt * 5); if (shut >= 0) { shutting(dt); return; } if (dee::on) dee::backdrop(time, false); book(); if (paint >= 0) palette(); else hints_();
+        look2(); art::upload(dt); if (opening < CLOSED + UNFOLD) { if (loaded) for (size_t i = 0; i < items.size() && i < 6; i++) art::get(items[i].e); if (opening < CLOSED - .06f || (loaded && (drawn || !art::busy() || (late += dt) > .7f))) opening += dt; unfold(); return; } /* the pictures are ready when the pages show */ hello += dt; turn = std::min(1.f, turn + dt * 5); if (shut >= 0) { shutting(dt); return; } if (dee::on) dee::backdrop(time, false); book(); if (paint >= 0) palette(); else hints_();
         if (toastT > 0) { float a = ease(std::min(toastT, 3.6f - toastT) / .2f), tw = std::min(1000.f, gfx::textW(toast, 18) + 48); Rect q{640 - tw / 2, 600, tw, 46}; gfx::rrG(q, 23, fade(mix(th.a, th.accent, .8f), a), fade(mix(th.b, th.accent, .65f), a), 3.14f); gfx::text(toast, 640, q.y + 23, 18, rgb(0xFFFFFF, a), true, gfx::C, tw - 30); }
     }
     Col coverMain() const { return tint[0] ? rgb(coverOf(tint[0])) : mix(mix(th.a, th.b, .5f), th.accent, .62f); }
@@ -85,18 +86,25 @@ public:
     }
     Col markOf(int i) const { return tint[3 + i] ? rgb(bookmarkOf(tint[3 + i])) : i ? th.b : th.a; }
     void bookmarks() const { // two ribbons between the pages
-        for (int i = 0; i < 2; i++) { Rect r{RX + PW2 - 1, i ? 126.f : 92.f, i ? 42.f : 56.f, 36}; Col c = markOf(i); gfx::glow({r.x + 4, r.y + 5, r.w - 8, r.h - 4}, 4, 7, rgb(0, .22f)); for (int y = 0; y < 36; y++) { float t = 1 - std::fabs(2 * (y + .5f) / 36 - 1), w = r.w - 17 * t; gfx::rectH({r.x, r.y + y, w, 1}, lo(c, .13f), c); } }
+        for (int i = 0; i < 2; i++) { Rect r{RX + PW2 - 1, i ? 126.f : 92.f, i ? 42.f : 56.f, 36}; Col c = markOf(i); for (int k = 1; k <= 3; k++) gfx::rr({r.x, r.y + k, r.w + k, r.h + k}, 3, rgb(0, .07f)); Col tail = lo(c, .30f); gfx::rect(r, tail, tail); /* the end is folded back: nothing shows through the notch but its own color */ for (int y = 0; y < 36; y++) { float t = 1 - std::fabs(2 * (y + .5f) / 36 - 1), w = r.w - 17 * t; gfx::rectH({r.x, r.y + y, w, 1}, lo(c, .13f), c); } }
     }
     Col coverA() const { return tint[0] ? rgb(coverOf(tint[0])) : mix(th.a, th.accent, .62f); } Col coverB() const { return tint[0] ? mix(rgb(coverOf(tint[0])), rgb(0), .20f) : mix(th.b, th.accent, .62f); }
     static constexpr float SHUT = .95f;
     void shutting(float dt) { // the left cover turns over the pages, the closed book glides to the middle, and everything fades to the color Home starts with
-        const float W = 604, top = 22, H = 628, X = 640; if (!snapped) { snapped = true; if (gfx::hold(true)) { SDL_SetRenderDrawColor(gfx::ren, th.base.r, th.base.g, th.base.b, 255); SDL_RenderClear(gfx::ren); book(); gfx::hold(false); } else shut = SHUT * .5f; }
-        shut += dt; float c = std::clamp(shut / SHUT, 0.f, 1.f), g = std::clamp(c / .62f, 0.f, 1.f), f = g < .5f ? 2 * g * g : 1 - 2 * (1 - g) * (1 - g), k = std::cos(f * float(M_PI)), dx = -W / 2 * f; SDL_SetRenderDrawColor(gfx::ren, th.base.r, th.base.g, th.base.b, 255); SDL_RenderClear(gfx::ren);
-        gfx::glow({X + dx - (k > 0 ? W * k : 0) + 6, top + 14, W + (k > 0 ? W * k : 0) - 12, H - 10}, 26, 22, fade(th.shade, light ? .35f : .7f)); gfx::heldPart({X, top, W, H}, {X + dx, top, W, H}); float dark = 1 - std::fabs(k);
+        if (!snapped) { snapped = true; if (gfx::hold(true)) { SDL_SetRenderDrawColor(gfx::ren, th.base.r, th.base.g, th.base.b, 255); SDL_RenderClear(gfx::ren); book(); gfx::hold(false); } else shut = SHUT * .5f; }
+        shut += dt; float c = std::clamp(shut / SHUT, 0.f, 1.f); leaves(c); float o = std::clamp((c - .55f) / .42f, 0.f, 1.f); gfx::rect({0, 0, 1280, 720}, fade(th.base, o * o * (3 - 2 * o)), fade(th.base, o * o * (3 - 2 * o))); if (c >= 1) { gfx::drop(); closing = true; }
+    }
+    bool drawn = false;
+    void unfold() { // the same movement backwards: closed in the middle of the screen, then the cover swings to the left
+        if (loaded && !drawn && opening >= CLOSED - .05f) { drawn = true; turn = 1; if (gfx::hold(true)) { SDL_SetRenderDrawColor(gfx::ren, th.base.r, th.base.g, th.base.b, 255); SDL_RenderClear(gfx::ren); book(); gfx::hold(false); } else opening = CLOSED + UNFOLD; }
+        float g = std::clamp((opening - CLOSED) / UNFOLD, 0.f, 1.f), in = std::clamp(opening / WHITE, 0.f, 1.f); in = in * in * (3 - 2 * in); leaves(.62f * (1 - g), g <= 0); if (in < 1) gfx::rect({0, 0, 1280, 720}, rgb(0xFFFFFF, 1 - in), rgb(0xFFFFFF, 1 - in)); if (g >= 1) gfx::drop();
+    }
+    void leaves(float c, bool solid = false) { // c: 0 open to .62 closed
+        const float W = 604, top = 22, H = 628, X = 640; float g = std::clamp(c / .62f, 0.f, 1.f), f = g < .5f ? 2 * g * g : 1 - 2 * (1 - g) * (1 - g), k = std::cos(f * float(M_PI)), dx = -W / 2 * f; SDL_SetRenderDrawColor(gfx::ren, th.base.r, th.base.g, th.base.b, 255); SDL_RenderClear(gfx::ren);
+        gfx::glow({X + dx - (k > 0 ? W * k : 0) + 6, top + 14, W + (k > 0 ? W * k : 0) - 12, H - 10}, 26, 22, fade(th.shade, light ? .35f : .7f)); if (!solid) gfx::heldPart({X, top, W, H}, {X + dx, top, W, H}); float dark = 1 - std::fabs(k);
         if (k > .004f) { Rect q{X + dx - W * k, top - 6 * dark, W * k, H + 12 * dark}; gfx::heldPart({X - W, top, W, H}, q); gfx::rectH(q, rgb(0, .10f * dark), rgb(0, .42f * dark)); }
         else if (k < -.004f) { Rect q{X + dx, top - 6 * dark, W * -k, H + 12 * dark}; jelly(q, std::min(26.f, q.w / 2), coverMain()); gfx::rr(q, std::min(26.f, q.w / 2), rgb(0, .35f * dark)); float in = std::clamp((-k - .8f) / .2f, 0.f, 1.f); if (in > 0) { if (!label) label = IMG_LoadTexture(gfx::ren, (plat::res() + "/logbook/cover.png").c_str()); Rect l{q.x + q.w / 2 - 230, q.y + 170, 460, 159}; if (label) { SDL_SetTextureBlendMode(label, SDL_BLENDMODE_BLEND); SDL_SetTextureColorMod(label, 0, 0, 0); gfx::tex(label, {l.x + 3, l.y + 7, l.w, l.h}, .28f * in); SDL_SetTextureColorMod(label, 255, 255, 255); gfx::tex(label, l, in); } else gfx::text("Activity Logbook", l.x + 230, l.y + 80, 32, rgb(0xFFFFFF, in), true, gfx::C); } }
         for (float y = TOP + 22; y < TOP + PH2 - 20; y += 31) { gfx::ring({X + dx - 15, y - 4, 26, 13}, 6.5f, 3.6f, rgb(0x9AA2AE)); gfx::ring({X + dx - 14, y - 3.4f, 24, 11}, 5.5f, 1.3f, rgb(0xF4F7FA, .9f)); }
-        float o = std::clamp((c - .55f) / .42f, 0.f, 1.f); gfx::rect({0, 0, 1280, 720}, fade(th.base, o * o * (3 - 2 * o)), fade(th.base, o * o * (3 - 2 * o))); if (c >= 1) { gfx::drop(); closing = true; }
     }
     Rect panel() const { return {170, 384, 940, 280}; }
     void palette() {
@@ -110,7 +118,7 @@ public:
                 if (one || two) gfx::text(one && two ? "1 2" : one ? "1" : "2", q.x + 18, q.y + 18, one && two ? 15 : 19, rgb(0x241F33), true, gfx::C); else if (!k) gfx::text("Auto", q.x + 18, q.y + 18, 11, i == 1 && light ? rgb(0x3F3848) : rgb(0xFFFFFF), true, gfx::C); spots.push_back({grow(q, 9), 1000 + i * 10 + k});
             }
         }
-        gfx::text(paint >= 3 ? "Left and right: color of bookmark " + std::to_string(paint - 2) + "     Up and down: part     Y  Original colors     A  Done" : "Left and right: color     Up and down: part     Y  Original colors     A  Done", 640, p.y + p.h - 25, 15, fade(ink, .75f), true, gfx::C);
+        gfx::text(paint >= 3 ? "Left and right: color of bookmark " + std::to_string(paint - 2) + "     Up and down: part     {Y}  Original colors     {A}  Done" : "Left and right: color     Up and down: part     {Y}  Original colors     {A}  Done", 640, p.y + p.h - 25, 15, fade(ink, .75f), true, gfx::C);
     }
     void book() {
         spots.clear();
@@ -120,12 +128,12 @@ public:
     }
     void hints_() {
         float w = 40; std::vector<std::pair<const char*, std::string>> v{{"B", "Close"}, {"+", "Colors"}, {"Y", "Sort"}}; if (!items.empty()) v.push_back({"X", "Options"}); taps.clear(); for (auto& k : v) w += gfx::textW(k.second, 17, true) + 48; pearl({1280 - w - 8, 657, w + 40, 50}, 22); float x = 1256; for (auto& k : v) { float e = x; hintAt(x, k.first, k.second, 682); spots.push_back({{x, 655, e - x + 10, 60}, k.first[0] == 'B' ? 21 : k.first[0] == 'Y' ? 20 : k.first[0] == '+' ? 22 : 12}); }
-        if (!items.empty()) gfx::text("L / R  Day, week, year     ‹ ›  Earlier, later", 44, 682, 16, th.dim, true);
+        if (!items.empty()) gfx::text("{L} / {R}  Day, week, year     ‹ ›  Earlier, later", 44, 682, 16, th.dim, true);
     }
-    void hintAt(float& x, const char* k, const std::string& l, float y) { float w = gfx::textW(l, 17, true); x -= w; gfx::text(l, x, y, 17, th.text, true); x -= 24; gfx::ring({x - 10, y - 11, 22, 22}, 11, 1.8f, th.text); gfx::text(k, x + 1, y, 13, th.text, true, gfx::C); x -= 24; }
+    void hintAt(float& x, const char* k, const std::string& l, float y) { float w = gfx::textW(l, 17, true); x -= w; gfx::text(l, x, y, 17, th.text, true); x -= 24; gfx::button(k, x + 1, y, 22, th.text); x -= 24; }
     void face(const Entry& e, Rect r, float rad) { Art* a = art::get(e); Col c0 = mix(th.panelA, th.a, .4f), c1 = mix(th.panelB, th.b, .5f); if (!a) { gfx::rr(r, rad, c0, c1); gfx::icon(e.kind == Kind::Rom ? "pad" : e.kind == Kind::Homebrew ? "apps" : "console", r.x + r.w / 2, r.y + r.h / 2, r.w * .5f, rgb(0xFFFFFF)); return; } gfx::texRound(a->tile, r, rad, ease(a->age / .2f)); }
     void right() {
-        static const char* by[] = {"time played", "times played", "last played"}; float g = std::clamp(hello / .35f, 0.f, 1.f) * (1 - std::clamp((hello - 1.9f) / .55f, 0.f, 1.f)), t2 = std::clamp((hello - 2.4f) / .6f, 0.f, 1.f); gfx::text("thank you for logging back!", RX + 36, TOP + 37, 20, fade(pg.ink, .75f * g), true); gfx::text("Activity Logbook", RX + 36, TOP + 36, 25, fade(pg.ink, t2), true); gfx::text(by[sort], RX + PW2 - 24, TOP + 38, 16, pg.ink, true, gfx::R); spots.push_back({{RX + PW2 - 190, TOP + 8, 180, 54}, 20}); if (items.empty()) { float y = 300; for (auto& l : gfx::wrap("Nothing here yet. Games, emulated games and homebrew appear after you use them.", 19, false, PW2 - 90, 4)) { gfx::text(l, RX + PW2 / 2, y, 19, pg.soft, false, gfx::C); y += 28; } return; }
+        static const char* by[] = {"time played", "times played", "last played"}; float g = std::clamp(hello / .35f, 0.f, 1.f) * (1 - std::clamp((hello - 1.9f) / .55f, 0.f, 1.f)), t2 = std::clamp((hello - 2.4f) / .6f, 0.f, 1.f); gfx::text("thank you for loging-back!", RX + 36, TOP + 37, 20, fade(pg.ink, .75f * g), true); gfx::text("Activity Logbook", RX + 36, TOP + 36, 25, fade(pg.ink, t2), true); gfx::text(by[sort], RX + PW2 - 24, TOP + 38, 16, pg.ink, true, gfx::R); spots.push_back({{RX + PW2 - 190, TOP + 8, 180, 54}, 20}); if (items.empty()) { float y = 300; for (auto& l : gfx::wrap("Nothing here yet. Games, emulated games and homebrew appear after you use them.", 19, false, PW2 - 90, 4)) { gfx::text(l, RX + PW2 / 2, y, 19, pg.soft, false, gfx::C); y += 28; } return; }
         Rect area{RX, LIST - 8, PW2, TOP + PH2 - LIST}; if (!free_) { float w = scroll, y = focus * ROW; if (y < w) w = y; if (y + ROW > w + area.h - 12) w = y + ROW - area.h + 12; w = std::clamp(w, 0.f, most()); scroll += (w - scroll) * .30f; if (std::fabs(w - scroll) < .4f) scroll = w; } gfx::clip(&area);
         for (int i = std::max(0, int(scroll / ROW) - 1); i < (int)items.size(); i++) { float y = LIST + i * ROW - scroll; if (y > TOP + PH2) break; auto& e = items[i].e; bool f = i == focus; Rect r{RX + 28, y + 3, PW2 - 48, 2 * LN - 6}; if (f) { gfx::rrG(r, 15, fade(mix(th.a, pg.paper, .45f), 1), fade(mix(th.b, pg.paper, .45f), 1), 0); gfx::ringG(r, 15, 2.4f, th.a, th.b, 0); if (dee::on) dee::gloss(r, 15, .7f); } spots.push_back({{r.x, std::max(r.y, LIST - 8.f), r.w, r.h}, 100 + i}); // each item fills the space between two lines of the paper and leaves the next line free
             Col ink = f ? darkPage() ? rgb(0x1E1B28) : rgb(0x2A2438) : pg.ink; float m = r.y + r.h / 2; gfx::text(std::to_string(i + 1), r.x + 25, m, i < 3 ? 29 : 23, i < 3 && !f ? pg.mark : ink, true, gfx::C); face(e, {r.x + 52, r.y + 3, r.h - 6, r.h - 6}, 11); std::string n = std::to_string(e.opens) + "x"; float nw = gfx::textW(n, 27, true), tx = r.x + 122; gfx::text(n, r.x + r.w - 16, m, 27, ink, true, gfx::R); gfx::text(e.name, tx, m - 12, 22, ink, true, gfx::L, r.x + r.w - 30 - nw - tx); gfx::text(shortly(e.minutes), tx, m + 15, 17, f ? fade(ink, .85f) : pg.soft, false); }
