@@ -1,4 +1,4 @@
-# Como instalar o SwitchU (Beta 1)
+# Como instalar o SwitchU (Beta 1.1)
 Siga na ordem e não pule nada. Os nomes entre **negrito** aparecem na tela exatamente assim, em inglês.
 
 **Escolha o seu caso:**
@@ -15,7 +15,7 @@ Siga na ordem e não pule nada. Os nomes entre **negrito** aparecem na tela exat
 ---
 
 ## Antes de tudo: baixe os arquivos no PC
-1. Entre no GitHub com a sua conta e abra a página **iiSwitchU**.
+1. Abra <https://github.com/devildevildevil/SwitchU>. A página é pública, não precisa de conta.
 2. Clique no botão verde **Code** e depois em **Download ZIP**.
 3. Clique com o botão direito no arquivo baixado e escolha **Extrair tudo**.
 4. Abra a pasta extraída. Dentro dela existe uma pasta chamada **SD card**. É ela que importa.
@@ -33,7 +33,7 @@ O SD card aparece como um disco no Windows. Você sabe que é o certo quando vê
 São dois jeitos. O jeito 1 atualiza pela internet, e depois disso você nunca mais precisa tirar o SD card.
 
 ### Jeito 1 - Pela internet, com o SwitchU Updater
-O Updater da versão 0.13 ainda não sabe atualizar o próprio SwitchU. Por isso, **só desta vez**, um arquivo precisa ser copiado à mão.
+O Updater da versão 0.13 ainda não sabe atualizar o próprio SwitchU. Por isso, **só desta vez**, um arquivo precisa ser copiado à mão. Se o seu SwitchU já é a Beta 1 ou mais novo, pule para o passo 2.
 
 **1. Copie um único arquivo**
 1. No PC, abra `SD card` > `switch` > `switchu-updates`. Ali está o arquivo `switchu-updates.nro`.
@@ -41,30 +41,15 @@ O Updater da versão 0.13 ainda não sabe atualizar o próprio SwitchU. Por isso
 3. Copie o arquivo do PC para lá e escolha **Substituir o arquivo no destino**.
 4. Ejete o SD card com segurança, devolva ao console e ligue pelo **ATMOSPHERE**, como sempre.
 
-**2. Conecte o Updater ao GitHub (só uma vez)**
+**2. Atualize**
+1. Com o Wi-Fi ligado, abra **System** > **SwitchU Updater**. Na versão 0.13 ele aparece como **Updates**.
+2. Escolha **SwitchU and its apps** > **Update to Beta 1.1**. Se quiser atualizar também os outros homebrews, volte uma tela e use **Update everything**.
+3. Espere terminar. Nada é trocado antes de todos os arquivos chegarem e serem conferidos.
+4. Escolha **Close and open the new SwitchU**. Pronto.
 
-A página do projeto é privada, então o console precisa de uma chave. Ela só consegue **ler** essa página e nada mais.
-1. No console, com o Wi-Fi ligado, abra **System** > **Updates**.
-2. Escolha **SwitchU and its apps** > **Connect with a PC or phone**. Aparece um endereço, como `http://192.168.0.12:8080/1234`.
-3. No PC ou no celular, **na mesma rede Wi-Fi**, digite esse endereço no navegador. Deixe a tela do Switch aberta.
-4. A página mostra os passos. Clique no link do GitHub e preencha:
-   - **Token name:** `Switch`
-   - **Expiration:** o prazo que você preferir. Quando vencer, é só fazer outra chave.
-   - **Repository access:** marque **Only select repositories** e escolha **iiSwitchU**
-   - **Permissions:** clique em **Add permissions**, marque **Contents** e confira que ficou em **Read-only**
-5. Clique em **Generate token** e copie a chave. Ela começa com `github_pat_`.
-6. Cole a chave na página do passo 3 e clique em **Send to the Switch**. O console mostra **Connected**.
+**3. Confira:** em **System** > **System information**, a linha **SwitchU** diz **Beta 1.1**.
 
-Não mande essa chave para ninguém.
-
-**3. Atualize**
-1. Ainda no Updater, escolha **SwitchU and its apps** > **Update to Beta 1**. Se quiser atualizar também os outros homebrews, volte uma tela e use **Update everything**.
-2. Espere terminar. Nada é trocado antes de todos os arquivos chegarem e serem conferidos.
-3. Escolha **Close and open the new SwitchU**. Pronto.
-
-**4. Confira:** em **System** > **System information**, a linha **SwitchU** diz **Beta 1**.
-
-Nas próximas versões, basta o passo 3.
+Nas próximas versões, basta o passo 2.
 
 ### Jeito 2 - Pelo PC
 1. No PC, abra a pasta `SD card`.
@@ -133,8 +118,7 @@ Tente nesta ordem. Nada disso mexe em jogos ou saves.
 | O SwitchU não abre | Depois de três tentativas seguidas, o menu da Nintendo volta sozinho |
 | Nem isso funcionou | No PC, apague **só** o arquivo `atmosphere/contents/0100000000001000/exefs.nsp` do SD card |
 | A versão nova veio com problema | No Updater: **SwitchU and its apps** > **Put the previous version back** |
-| O Updater diz que não aceitou a chave | Refaça a chave. O erro mais comum é esquecer **Contents: Read-only** ou não escolher **iiSwitchU** |
-| O endereço não abre no PC | PC e Switch precisam estar na mesma rede, e a tela do Switch com o endereço precisa ficar aberta |
+| O Updater da Beta 1 diz *Try again later* ou pede uma chave | É um limite do GitHub por hora. Espere uma hora e tente de novo. Da Beta 1.1 em diante isso não acontece mais |
 | Suspeito do overclock | Apague a pasta `atmosphere/contents/00FF0000B0057C10` do SD card. O resto continua funcionando |
 
 **Antes de atualizar o Atmosphère, o pacote ou o firmware:** vá em **System** > **HOME Menu** > **Turn off and restart**. Só ligue de novo depois de repetir a cópia do SwitchU.

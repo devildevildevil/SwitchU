@@ -1,5 +1,5 @@
 # SwitchU
-A front end for a Nintendo Switch 1 running Atmosphère inspired by iisu: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Beta 1.**
+A front end for a Nintendo Switch 1 running Atmosphère inspired by iisu: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Beta 1.1.**
 
 Step-by-step installation, in Portuguese: **[COMO INSTALAR.md](COMO%20INSTALAR.md)**
 
@@ -37,7 +37,7 @@ The project's source is on the branch `source`.
 - Every overclock is at your own risk.
 
 ## Updating
-**System > SwitchU Updater > SwitchU and its apps.** This page is private, so the console needs a key once: a fine-grained token for this repository only, with *Contents: Read-only*. The app shows how. Every file is compared and checked, only what changed is downloaded, and *Put the previous version back* undoes it.
+**System > SwitchU Updater > SwitchU and its apps.** Every file is compared and checked, only what changed is downloaded, and *Put the previous version back* undoes it.
 
 ## Credits
 - The part behind the HOME Menu is [uLaunch](https://github.com/XorTroll/uLaunch) 1.2.6 by XorTroll (GPL-2.0), built with a patch that is on the branch `source`.
