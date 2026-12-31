@@ -1,5 +1,5 @@
 # SwitchU
-A front end for a Nintendo Switch 1 running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Beta 1.**
+A front end for a Nintendo Switch 1 running Atmosphère inspired by iisu: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Beta 1.**
 
 Step-by-step installation, in Portuguese: **[COMO INSTALAR.md](COMO%20INSTALAR.md)**
 
