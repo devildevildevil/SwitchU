@@ -25,8 +25,9 @@ The project's source is on the branch `source`.
 | **Cheatchu** | Cheats for the open game, offline only |
 | **Flipnotchu** | Drawing and animation |
 | **Activity Logbook** | What you played, when and for how long |
-| **tico-nect** | Downloads TICO's emulators from their own page and connects them |
+| **tico-nect** | Downloads TICO's emulators from their own page and connects them for easy access |
 | **SwitchU Updater** | Updates SwitchU, its apps and your other homebrew over the internet |
+| **Achievements and RetroAchievements ready** | connect your account and track your own progress |
 
 ## Boostchu
 - **Off, Boost, Battery saver.** Boost never goes above 1785 MHz for the processor and 921 MHz for graphics, and less in handheld.
