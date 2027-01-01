@@ -1,6 +1,5 @@
 #ifdef __SWITCH__
 #include "library.hpp"
-#include "padkind.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -57,6 +56,7 @@ std::string err(const char* what, Result r);
 bool homeStart(); void homeStop(); AccountUid homeUser(); Result homeSetUser(const AccountUid& u); std::string homeLaunch(uint64_t id); std::string homeNro(const std::string& p, const std::string& args); bool homeSleep(); bool homePower(bool reboot);
 #endif
 static PadState pad; static std::mutex nsLock; static std::string font; static AccountUid user; static bool haveUser, psmOk, lblOk, audOk, nifmOk, pdmOk, romfsOk;
+void listen(bool all) { padInitializeWithMask(&pad, all ? 0x1000000FFULL | 0x100000000ULL : BIT(HidNpadIdType_No1) | BITL(HidNpadIdType_Handheld)); } // everyone may press while the page of controllers is open
 bool init() {
 #ifdef SWU_HOME
     romfsOk = homeStart();
@@ -78,7 +78,7 @@ bool init() {
 #ifdef SWU_HOME
     watching = true; if (R_SUCCEEDED(threadCreate(&dog, watch, nullptr, nullptr, 0x4000, 0x2B, -2))) { if (R_FAILED(threadStart(&dog))) { threadClose(&dog); watching = false; } } else watching = false;
 #endif
-    padConfigureInput(1, HidNpadStyleSet_NpadStandard); padInitializeDefault(&pad); hidInitializeTouchScreen();
+    padConfigureInput(1, HidNpadStyleSet_NpadStandard); listen(false); hidInitializeTouchScreen();
     mkdir("sdmc:/config", 0777); mkdir("sdmc:/config/switchu", 0777); return true;
 }
 void quit() {
@@ -140,24 +140,7 @@ std::string userName() {
 }
 static AudioTarget target() { AudioTarget t = AudioTarget_Speaker; audctlGetDefaultTarget(&t); return t; }
 // Which controller is in the player's hands? MissionControl shows every pad to the system as a Pro Controller, but its Bluetooth record still says who made it. A pad on the cable (sys-con) is looked up on the USB bus.
-struct Linked { BtdrvAddress address; u8 pad[2]; u32 profile, sniff, slot; u8 burst, zero[0x11]; u16 vid, pid; u8 rest[0x22]; char name[0xF9]; u8 pad2[3]; }; static_assert(offsetof(Linked, vid) == 0x26 && offsetof(Linked, name) == 0x4C && sizeof(Linked) == 0x148); // our own names for it: they changed between versions of the library
-template <class T> static Result linked(Result (*ask)(BtmProfile, T*, size_t, s32*), Linked* l, s32* n) { static_assert(sizeof(T) == sizeof(Linked)); return ask(BtmProfile_Hid, reinterpret_cast<T*>(l), 8, n); }
-// The console shows every other maker's controller as a Pro Controller, so several places are asked who made it. Whatever they say goes to the log once.
-static int family() {
-    static std::mutex one; std::lock_guard<std::mutex> only1(one); static int ready = 0, was = 0, age = 0; static u64 last = ~0ull; if (padIcons) return padIcons == 1 ? 0 : padIcons + 2; if (!ready) ready = R_SUCCEEDED(hidsysInitialize()) ? 1 : -1;
-    HidsysUniquePadId p[2] = {}; s32 n = 0; Result r0 = ready > 0 ? hidsysGetUniquePadsFromNpad(HidNpadIdType_No1, p, 2, &n) : 1; if (R_FAILED(r0) || n < 1) { n = 0; p[0] = {}; } if (!n && !hidGetNpadStyleSet(HidNpadIdType_No1)) { last = ~0ull; return was = 0; }
-    if (p[0].id == last && (was || ++age % 5)) return was; last = p[0].id; HidNpadInterfaceType how = HidNpadInterfaceType(0); BtdrvAddress a = {}; bool know = false; if (n && R_FAILED(hidsysGetUniquePadInterface(p[0], &how))) how = HidNpadInterfaceType(0);
-    if (n && how != HidNpadInterfaceType_USB && how != HidNpadInterfaceType_Rail) know = R_SUCCEEDED(hidsysGetUniquePadBluetoothAddress(p[0], &a)); u16 vid = 0, pid = 0; int kind = -1, on = -1; const char* by = "nobody";
-    if (how != HidNpadInterfaceType_USB && how != HidNpadInterfaceType_Rail) {
-        if (R_SUCCEEDED(btmInitialize())) { static Linked c[8]; s32 got = 0; if (R_SUCCEEDED(linked(btmGetDeviceCondition, c, &got))) { on = std::clamp<s32>(got, 0, 8); int only = -1, sony = 0; for (int i = 0; i < on; i++) { auto& h = c[i]; int k = padKind(h.vid, h.pid, std::string(c[i].name, strnlen(c[i].name, sizeof c[i].name))); if (know && !memcmp(c[i].address.address, a.address, 6)) { kind = k; vid = h.vid; pid = h.pid; by = "connected devices"; } if (k > 0) { sony++; only = i; } } if (kind < 0 && (!know || on == 1) && sony == 1) { a = c[only].address; know = true; auto& h = c[only]; kind = padKind(h.vid, h.pid, c[only].name); vid = h.vid; pid = h.pid; by = "the only match"; } } btmExit(); }
-        if (kind < 1 && know) { static SetSysBluetoothDevicesSettings d[10]; s32 got = 0; auto take = [&](const SetSysBluetoothDevicesSettings& x, const char* w) { int k = padKind(x.vid, x.pid, std::string(x.name2, strnlen(x.name2, sizeof x.name2))); if (k > kind) { kind = k; vid = x.vid; pid = x.pid; by = w; } };
-            if (R_SUCCEEDED(setsysInitialize())) { if (R_SUCCEEDED(setsysGetBluetoothDevicesSettings(&got, d, 10))) for (s32 i = 0; i < got && i < 10; i++) if (!memcmp(d[i].addr.address, a.address, 6)) take(d[i], "paired devices"); setsysExit(); }
-            if (kind < 1 && R_SUCCEEDED(btdrvInitialize())) { memset(&d[0], 0, sizeof d[0]); if (R_SUCCEEDED(btdrvGetPairedDeviceInfo(a, &d[0]))) take(d[0], "the Bluetooth driver"); btdrvExit(); }
-            if (kind < 0) { char f[96]; snprintf(f, sizeof f, "sdmc:/config/MissionControl/controllers/%02x%02x%02x%02x%02x%02x", a.address[0], a.address[1], a.address[2], a.address[3], a.address[4], a.address[5]); struct stat q; if (stat(f, &q) == 0) { kind = 4; by = "MissionControl"; } } } // it only keeps a folder for controllers it translates
-    }
-    if (kind < 1 && how != HidNpadInterfaceType_Rail && (how == HidNpadInterfaceType_USB || !know) && R_SUCCEEDED(usbHsInitialize())) { UsbHsInterfaceFilter f = {}; f.Flags = UsbHsInterfaceFilterFlags_idVendor; f.idVendor = 0x054C; static UsbHsInterface u[4]; s32 got = 0; if (R_SUCCEEDED(usbHsQueryAllInterfaces(&f, u, sizeof u, &got)) && got > 0) { vid = 0x054C; pid = u[0].device_desc.idProduct; kind = padKind(vid, pid, ""); by = "the cable"; } usbHsExit(); }
-    was = std::max(kind, 0); static std::string told; char b[192]; snprintf(b, sizeof b, "controller: %s buttons, told by %s, maker %04x:%04x, link %d, address %s, %d connected", was == 5 ? "PlayStation 5" : was ? "PlayStation 4" : "Nintendo", by, vid, pid, int(how), know ? "known" : "unknown", on); if (told != b) note(told = b); return was;
-}
+int family(); // pads_switch.cpp
 Status status() {
     Status s; s.pad = family(); u32 b = 100; PsmChargerType c = PsmChargerType_Unconnected;
     if (psmOk) { psmGetBatteryChargePercentage(&b); psmGetChargerType(&c); } s.battery = b; s.charging = c != PsmChargerType_Unconnected;

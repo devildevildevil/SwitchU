@@ -42,7 +42,7 @@ void sprite(const std::string& name, float cx, float cy, float size, float deg, 
 struct Fit { float k, c, s, vw, vh, cx, cy, tw, th; }; // a turned picture behind a window: k its scale; c, s the turn; vw, vh how much of it the window needs; cx, cy the spot in the middle
 Fit fit(float tw, float th, Rect w, float zoom, float x, float y, float deg);
 void texFit(SDL_Texture* t, Rect r, float rad, float alpha, const Fit& f, int flip); void texWhole(SDL_Texture* t, Rect window, float alpha, const Fit& f, int flip); // flip: 1 left and right, 2 top and bottom
-extern std::vector<std::string> lemon; /* its files: regular, bold, italic, bold italic */ void face(int f, bool italic); // the typeface for what follows: 0 ours, 1 to 8 those of text tiles; 8 is Lemon Milk, which the user puts on the card. Set it back to 0
+extern std::vector<std::string> lemon; /* its files: regular, bold, italic, bold italic */ void face(int f, bool italic); void freshFaces(); // the typeface for what follows: 0 ours, 1 to 8 those of text tiles; 8 is Lemon Milk, which the user puts on the card. Set it back to 0
 enum Align { L, C, R };
 float text(const std::string& s, float x, float y, float size, Col c, bool bold = false, Align a = L, float maxW = 0);
 extern int ps; // the controller in use: 0 Nintendo, 4 and 5 PlayStation. Words write a button as {A}, {ZL} or {+}, and it shows the way that controller names it

@@ -10,7 +10,7 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 - It must run well on a Switch 1 without overclock: no live blur, no heavy effects.
 - It must be the front end of the console itself: a replacement for the HOME Menu, like a super theme. Replacing only the Homebrew Menu is not enough, and must never be described as if it were the real thing.
 - The user chooses features before they are applied.
-- Personal use. The name is SwitchU and the GitHub repository stays private.
+- The name is SwitchU. The GitHub repository is public.
 - Game pictures and iiSU's icons are downloaded by the app, never included in delivered files.
 - Deliveries: an app to test on the PC, and the source for GitHub.
 - The README starts with a complete installation guide that works without internet and after formatting the card. It is updated with every version, and a copy is on the card and in the install kit.
@@ -22,6 +22,8 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 - X menus go from the shortest to the longest choice; Close it is always first while the game is open.
 - Never open a screen of Nintendo for something SwitchU can do itself.
 - The guide holds the complete installation, from an empty card to the finished console.
+- Every screen of Nintendo gets a counterpart in SwitchU. Nintendo's own stays reachable as the last line, for what is still missing.
+- A fan project without profit, free as a base for others. Everything used, by the user or by Claude, is credited to its maker in romfs/credits.txt.
 
 ## Errors and risks
 | No. | Version | What happened | Cause | Rule |
@@ -140,6 +142,11 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 | E112 | Beta 1.4 | PlayStation controllers still showed Nintendo's buttons on the console | Only one list was asked who made the controller, and when that call failed nothing said so | Ask several places, write the answer to the log, and give the user a setting |
 | E113 | Beta 1.4 | A white band stood in the middle of the Collections tab | The fade started where a wide picture was already showing on its left | The color of the theme covers everything left of the fade, the same as for games |
 | E114 | Beta 1.4 | Choosing Wi-Fi left SwitchU for Nintendo's screen | There was no page of our own | Search, connect and forget in SwitchU; the screen never waits for the network; a wrong password is not kept |
+| E115 | Beta 1.5 | The Wi-Fi search found nothing and said nothing | One command was asked once, half a second after the search began, and an unreadable answer looked like no networks | Ask every command again and again while searching; show a search line with its result or the reason; keep the console's answers in diagnostics.txt |
+| E116 | Beta 1.5 | The controller in use was still not recognized, and no trace was left | Only the first player was asked, by Bluetooth address, and the log of that start was gone after two more | Ask for the controller touched last; use its missing serial number and MissionControl's folders when addresses don't match; show on screen who told what |
+| E117 | Beta 1.5 | Pairing, button layout, amiibo and DNS left for Nintendo's screens | SwitchU only opened those screens | Own pages; a layout that locks the user out undoes itself after 15 seconds |
+| E118 | Beta 1.5 | The picture of a collection faded out on the left and changed at its own pace | Made like the pages of games | The whole cover on the whole screen, read from the same clock as the tile |
+| E119 | Beta 1.5 | Work of others was used without naming all of them | Credits were written by hand in several places | One list for the console and GitHub; a check compares it with what the source really uses |
 
 ## Adding an error
 1. Write a test in `check.py` or `unit.cpp` that fails while the error is there.

@@ -341,19 +341,17 @@
     static bool sameStage(const Stage& a, const Stage& b) { return a.mode == b.mode && a.id == b.id; }
     static int stageSize(const Stage& s) { return s.mode == 2 || s.mode == 5 ? art::Screen : art::Square; }
     static constexpr float WALL = 500; // from here on the picture shows
-    void wall(Art* a, float al, float zoom = 1) { // fills everything right of the text; a wide picture may reach behind it
-        int w, h; SDL_QueryTexture(a->tile, nullptr, nullptr, &w, &h); bool wide = w > h * 1.3f; Rect r = wide ? Rect{0, 0, 1280, 720} : Rect{WALL, 0, 1280 - WALL, 720}; float k = std::max(r.w / w, r.h / h) * zoom, W = w * k, H = h * k; Rect cut{r.x, r.y, r.w, r.h}; gfx::Cut c(cut); gfx::tex(a->tile, {r.x + (r.w - W) * .5f, (720 - H) * .3f, W, H}, al);
+    void wall(Art* a, float al, float zoom = 1, bool all = false) { // fills everything right of the text; a wide picture may reach behind it
+        int w, h; SDL_QueryTexture(a->tile, nullptr, nullptr, &w, &h); bool wide = w > h * 1.3f; Rect r = wide || all ? Rect{0, 0, 1280, 720} : Rect{WALL, 0, 1280 - WALL, 720}; float k = std::max(r.w / w, r.h / h) * zoom, W = w * k, H = h * k; Rect cut{r.x, r.y, r.w, r.h}; gfx::Cut c(cut); gfx::tex(a->tile, {r.x + (r.w - W) * .5f, (720 - H) * .3f, W, H}, al);
     }
     bool stageArt(const Stage& s, float al) { // true when nothing below it can be seen
         if (al <= 0 || !s.mode) return false; if (s.mode == 3) { gfx::rect({0, 0, 1280, 720}, fade(mix(th.base, s.a, st.light ? .42f : .30f), al), fade(mix(th.base2, s.b, st.light ? .42f : .30f), al)); return al >= 1; }
         if (s.mode == 4) { rotation(s.id, al); return false; } Art* a = art::get(s.e, stageSize(s)); if (!a) return false; if (s.mode == 1) { if (!a->blur) return false; gfx::tex(a->blur, {0, 0, 1280, 720}, al); return al >= 1; }
         wall(a, al, gfx::lite ? 1 : 1.035f - .035f * ease(stT)); return al >= 1;
     }
-    void rotation(const std::string& id, float al) { // the covers of a collection, one after the other, pale and without moving
-        auto f = strips.find(id); if (f == strips.end()) { std::vector<Entry> v; for (auto& g : lib.groupOf(st, id)) if (g.kind == Kind::Title || g.kind == Kind::Homebrew || !g.cover.empty() || !g.art.empty()) { v.push_back(g); if (v.size() >= 40) break; } f = strips.emplace(id, std::move(v)).first; } auto& v = f->second; int n = (int)v.size(); if (!n) return;
-        auto& s = slides["wall " + id]; if (s.at < 0 || s.now >= n || s.next >= n) { s = Slides(); s.next = n > 1 ? 1 : 0; s.at = time; } auto pic = [&](int i) { const Entry& e = v[i]; return e.hero.empty() ? art::get(e, art::Screen) : art::get(fileEntry(e.hero, "x:"), art::Screen); }; const float P = st.light ? .34f : .30f;
-        if (n > 1) { if (time > s.at) { s.t += std::min(time - s.at, .1f); s.at = time; } if (s.t > SHOW - FADE - 1 && !pic(s.next)) s.t = SHOW - FADE - 1; if (s.t >= SHOW) { s.t -= SHOW; s.now = s.next; s.next = (s.now + 1) % n; } alive = time; }
-        float k = n > 1 && s.t > SHOW - FADE ? (s.t - SHOW + FADE) / FADE : 0; k = k * k * (3 - 2 * k); if (Art* a = pic(s.now)) wall(a, al * P * (1 - k) * ease(a->age / .4f)); if (k > 0) if (Art* a = pic(s.next)) wall(a, al * P * k);
+    void rotation(const std::string& id, float al) { // the cover of a collection's tile on the whole screen, pale, in step with the tile
+        auto f = strips.find(id); if (f == strips.end()) return; auto& v = f->second; int n = (int)v.size(); auto& s = slides[id]; if (!n || s.at < 0 || s.now >= n || s.next >= n) return; auto pic = [&](int i) { const Entry& e = v[i]; return e.hero.empty() ? art::get(e, art::Screen) : art::get(fileEntry(e.hero, "x:"), art::Screen); }; const float P = st.light ? .34f : .30f;
+        float k = n > 1 && s.t > SHOW - FADE ? (s.t - SHOW + FADE) / FADE : 0; k = std::clamp(k * k * (3 - 2 * k), 0.f, 1.f); Art *a = pic(s.now), *b = n > 1 ? pic(s.next) : nullptr; if (a) wall(a, al * P * (b ? 1 - k : 1) * ease(a->age / .4f), 1, true); if (b && k > 0) wall(b, al * P * k, 1, true); // the next one is loaded before it is needed
     }
     bool poster(const Entry& e) const { return isGame(e) && (!e.hero.empty() || e.kind == Kind::Title || (e.kind == Kind::Rom && (!e.cover.empty() || !e.art.empty())) || (e.kind == Kind::Homebrew && !e.cover.empty())); } // has a picture worth filling the screen with
     void stage(float dt) {
@@ -362,7 +360,6 @@
         if (!sameStage(stNext, stNow) && (stWait > .11f || !stNow.mode)) { bool plain = stNext.mode == 0 || stNext.mode >= 3; if (stNext.mode == 5) plain = false; Art* a = plain ? nullptr : art::get(stNext.e, stageSize(stNext)); if (plain || (a && (stNext.mode != 1 || a->blur))) { stOld = stNow; stNow = stNext; stT = 0; } }
         stT = std::min(1.f, stT + dt * 3.4f); float k = ease(stT); auto pixel = [](const Stage& s) { return s.mode == 2 || s.mode == 5; }; gfx::rect({0, 0, 1280, 720}, th.base, st.bg ? th.base2 : th.base); if (!(stT >= 1 && stNow.mode)) stageArt(stOld, stNow.mode ? 1 : 1 - k); if (stNow.mode == 4 || stOld.mode == 4) { if (stT < 1 && stNow.mode == 4) gfx::rect({0, 0, 1280, 720}, fade(th.base, k), fade(th.base, k)); } stageArt(stNow, k);
         float d = st.light ? .90f : .80f, px = pixel(stNow) ? (pixel(stOld) ? 1 : k) : pixel(stOld) && stT < 1 ? 1 - k : 0; if (px > 0) { Col on = fade(th.base, px), off = fade(th.base, 0); gfx::rect({0, 0, WALL + 2, 720}, on, on); float at = WALL + 2, was = 1; for (int i = 1; i <= 6; i++) { float u = i / 6.f, a = 1 - u * u * (3 - 2 * u); gfx::rectH({at, 0, 65, 720}, fade(th.base, was * px), fade(th.base, a * px)); at += 65; was = a; } gfx::rect({0, 400, 1280, 320}, off, fade(th.base, .92f * px)); } // the color of the theme on the left, the game on the right
-        if (stNow.mode == 4) { gfx::rect({0, 0, WALL + 2, 720}, th.base, th.base); float at = WALL + 2, was = 1; for (int i = 1; i <= 6; i++) { float u = i / 6.f, a = 1 - u * u * (3 - 2 * u); gfx::rectH({at, 0, 65, 720}, fade(th.base, was), fade(th.base, a)); at += 65; was = a; } gfx::rect({0, 470, 1280, 250}, fade(th.base, 0), fade(th.base, .85f)); }
         if (stNow.mode == 1 || stNow.mode == 3) { float w = stNow.mode == 3 ? (st.light ? .30f : .20f) : st.light ? .66f : .64f; gfx::rect({0, 0, 1280, 720}, fade(th.base, w * k), fade(th.base, w * k)); gfx::rect({0, 350, 1280, 370}, fade(th.base2, 0), fade(th.base2, d)); }
     }
     void carousel(float dt) {

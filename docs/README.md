@@ -1,5 +1,5 @@
 # SwitchU
-A front end for a Nintendo Switch 1 running Atmosphère inspired by iisu: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Beta 1.4.**
+A front end for a Nintendo Switch 1 running Atmosphère inspired by iisu: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Beta 1.5.**
 
 Step-by-step installation, in Portuguese: **[COMO INSTALAR.md](COMO%20INSTALAR.md)**
 
@@ -7,6 +7,7 @@ Step-by-step installation, in Portuguese: **[COMO INSTALAR.md](COMO%20INSTALAR.m
 |---|---|
 | `SD card` | Everything that goes on the console's SD card. Copy its contents to the root of the card |
 | `COMO INSTALAR.md` | The installation guide |
+| `CREDITS.md` | Everyone whose work is in SwitchU |
 | [Releases](../../releases) | The same files, one by one. SwitchU Updater reads them |
 
 The project's source is on the branch `source`.
@@ -39,9 +40,21 @@ The project's source is on the branch `source`.
 ## Updating
 **System > SwitchU Updater > SwitchU and its apps.** Every file is compared and checked, only what changed is downloaded, and *Put the previous version back* undoes it.
 
-## Credits
-- The part behind the HOME Menu is [uLaunch](https://github.com/XorTroll/uLaunch) 1.2.6 by XorTroll (GPL-2.0), built with a patch that is on the branch `source`.
-- Boostchu follows the way [sys-clk](https://github.com/retronx-team/sys-clk) by the RetroNX team sets speeds ("beer-ware").
-- Emulators come from [TICO](https://github.com/ticohq/tico) by danfromtico, cheats from [switch-cheats-db](https://github.com/HamletDuFromage/switch-cheats-db).
+## A fan project, free for everyone
+SwitchU is made by a fan, for fans. It has **no profit and no commercial purpose**, and nobody may be charged for it.
 
-A personal project inspired on iiSU visuals. It has no connection to iiSU, and includes no games, emulators, keys or firmware.
+**Anyone may download it, use it, change it and take it as the base for their own project**, one that fits them better. The source is on the branch `source`. Two things are asked:
+- keep the credits, and add your own;
+- respect the license of every part. uLaunch and our patch to it are GPL-2.0, and the typefaces, services and libraries belong to their makers.
+
+## Credits
+None of this would exist without the work of others. **[CREDITS.md](CREDITS.md)** names everyone, what of theirs is used, and under which license. The same list is on the console under **Settings > System > Credits**. Above all:
+- [uLaunch](https://github.com/XorTroll/uLaunch) 1.2.6 by XorTroll is the part behind the HOME Menu, built with a patch that is on the branch `source`.
+- [iiSU](https://iisu.network) by the iiSU Network inspired the look.
+- Boostchu follows the way [sys-clk](https://github.com/retronx-team/sys-clk) by the RetroNX team sets speeds.
+- Emulators come from [TICO](https://github.com/ticohq/tico) by danfromtico, cheats from [switch-cheats-db](https://github.com/HamletDuFromage/switch-cheats-db) by HamletDuFromage and the authors of the cheats.
+- The typefaces are Cal Sans UI by Mark Davis for Cal.com, and Lemon Milk by Marsnev, which the console fetches from its maker's page.
+
+Something of yours is here without credit, or should not be here? Open an issue and it will be corrected.
+
+SwitchU has no connection to Nintendo, iiSU or any project named here, and includes no games, emulators, keys or firmware.

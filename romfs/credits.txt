@@ -1,0 +1,43 @@
+# Name | who made it | what it is for here | license | address
+## The idea
+iiSU | iiSU Network | The look that inspired SwitchU. No code or files of iiSU are included | Theirs | https://iisu.network
+Nintendo 3DS HOME Menu, Flipnote Studio, Activity Log | Nintendo | Inspiration for the 3dee theme, Flipnotchu and the Activity Logbook. Nothing of Nintendo is included | Theirs | https://www.nintendo.com
+## Part of SwitchU
+uLaunch | XorTroll | The part behind the HOME Menu (version 1.2.6, with our patch) | GPL-2.0 | https://github.com/XorTroll/uLaunch
+sys-clk | RetroNX team | Boostchu sets speeds the way it does | Beer-ware | https://github.com/retronx-team/sys-clk
+libnx | switchbrew and contributors | Talks to the console | ISC | https://github.com/switchbrew/libnx
+devkitPro and devkitA64 | devkitPro | Builds everything for the console | Several free licenses | https://devkitpro.org
+SDL2, SDL2_ttf, SDL2_image | Sam Lantinga and the SDL community | Pictures, text and sound | zlib | https://www.libsdl.org
+FreeType, HarfBuzz, libpng, libjpeg-turbo, libwebp, zlib | Their own projects | Used by SDL for fonts and pictures | Free licenses | https://freetype.org
+curl | Daniel Stenberg and contributors | Downloads | curl license | https://curl.se
+dr_mp3, dr_wav | David Reid, with minimp3 by lieff | Plays MP3 and WAV | Public domain | https://github.com/mackron/dr_libs
+stb_vorbis | Sean Barrett | Plays Ogg | Public domain | https://github.com/nothings/stb
+SKK-JISYO.ML | SKK Openlab | Words for the Japanese keyboard, shortened | GPL-2.0 or later | https://github.com/skk-dev/dict
+## Typefaces
+Cal Sans UI | Mark Davis (WORDMARK), for Cal.com | SwitchU's letters | OFL 1.1 | https://github.com/calcom/sans-ui
+Lemon Milk | Marsnev (Muhammad Ariq Syauqi) | For text tiles. Fetched from its own page when you ask for it | Free for use without profit, all rights reserved | https://www.dafont.com/lemon-milk.font
+Lora | Cyreal | Text tiles: Serif | OFL 1.1 | https://github.com/cyrealtype/Lora-Cyrillic
+Bebas Neue | Ryoichi Tsunekawa, Dharma Type | Text tiles: Poster | OFL 1.1 | https://github.com/dharmatype/Bebas-Neue
+Caveat | Pablo Impallari | Text tiles: Handwriting | OFL 1.1 | https://github.com/googlefonts/caveat
+Pacifico | Vernon Adams | Text tiles: Brush | OFL 1.1 | https://github.com/googlefonts/Pacifico
+Fredoka | Milena Brandão and Ben Nathan (Hafontia) | Text tiles: Round | OFL 1.1 | https://github.com/hafontia/Fredoka-One
+Space Mono | Colophon Foundry | Text tiles: Typewriter | OFL 1.1 | https://github.com/googlefonts/spacemono
+VT323 | Peter Hull | Text tiles: Pixel | OFL 1.1 | https://github.com/phoikoi/VT323
+## Services SwitchU asks, when you use them
+iiDB | iiSU Network | Icons, wide pictures, logos, sound clips | Theirs and their contributors' | https://iisu.network
+SteamGridDB | SteamGridDB and its artists | Covers and wide pictures | Theirs and the artists' | https://www.steamgriddb.com
+Libretro Thumbnails | The libretro team | Covers of emulated games | The libretro project | https://thumbnails.libretro.com
+RetroAchievements | RetroAchievements.org | Achievements of emulated games | Theirs | https://retroachievements.org
+nlib | nlib and its contributors | Facts and pictures of Switch games | Theirs | https://nlib.cc
+Wikipedia | Its authors | Game descriptions | CC BY-SA | https://www.wikipedia.org
+switch-cheats-db | HamletDuFromage, and the author of every cheat | Cheats for Cheatchu | Theirs | https://github.com/HamletDuFromage/switch-cheats-db
+Homebrew App Store | fortheusers.org | Versions of homebrew for the Updater | Theirs | https://fortheusers.org
+TICO | danfromtico | The emulators tico-nect downloads, each by its own authors | Theirs | https://github.com/ticohq/tico
+## What it runs with
+Atmosphère | SciresM, TuxSH, hexkyz and the Atmosphère-NX team | The custom firmware | GPL-2.0 | https://github.com/Atmosphere-NX/Atmosphere
+Hekate | CTCaer | The menu before the console starts | GPL-2.0 | https://github.com/CTCaer/hekate
+MissionControl | ndeadly | Controllers of other makers over Bluetooth | GPL-2.0 | https://github.com/ndeadly/MissionControl
+Homebrew in the Updater | ITotalJustice, J-D-K, WerWolv, XorTroll, HamletDuFromage, averne, exelix11, masagrator, ppkantorski, CTCaer, tomvita, xlanor, zdm65477730, XITRIX and more | Apps SwitchU Updater can keep up to date, always from their own pages | Each its own | https://github.com
+sys-con | cathery, and o0Zz's version | Controllers of other makers over a cable | GPL-3.0 | https://github.com/o0Zz/sys-con
+Greeny | JhondyDario | Achievements inside Switch games | Theirs | https://github.com/JhondyDario/Greeny
+Switchbrew wiki | Its authors | How the console works | Theirs | https://switchbrew.org

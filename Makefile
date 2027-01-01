@@ -40,7 +40,7 @@ include $(DEVKITPRO)/libnx/switch_rules
 TARGET		:=	switchu
 APP_TITLE	:=	SwitchU
 APP_AUTHOR	:=	Personal project
-APP_VERSION	:=	1.0.0-beta.1.4
+APP_VERSION	:=	1.0.0-beta.1.5
 BUILD		:=	build
 SOURCES		:=	source
 DATA		:=	data

@@ -1,5 +1,5 @@
 # SwitchU
-The front end of a Nintendo Switch running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Version: Beta 1.4.** Its six apps are Boostchu (overclock), Cheatchu (cheats), Flipnotchu (drawing), Activity Logbook, tico-nect (emulators) and SwitchU Updater.
+The front end of a Nintendo Switch running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Version: Beta 1.5.** Its six apps are Boostchu (overclock), Cheatchu (cheats), Flipnotchu (drawing), Activity Logbook, tico-nect (emulators) and SwitchU Updater.
 
 | Works with | |
 |---|---|
@@ -226,7 +226,19 @@ For other homebrew it compares the homebrew on the card with the newest release 
 Atmosphere itself is only shown: its files are in use while the console runs, so the app that manages your pack (CNX Updater or AIO Switch Updater) is opened for it.
 
 ## Controllers
-With a PlayStation controller, every button in SwitchU and its apps shows as on that controller: ○ is A, × is B, △ is X, □ is Y, and L1 to R3, Options and Create (or Share) for the rest. Over Bluetooth with MissionControl it is recognized by its maker's number, its name, or MissionControl's own folder for it; on a cable with sys-con, through USB. If it still shows the wrong ones, choose them yourself: **Settings > Controllers > Button pictures** (Automatic, Nintendo, PlayStation 4, PlayStation 5). The apps follow it too.
+With a PlayStation controller, every button in SwitchU and its apps shows as on that controller: ○ is A, × is B, △ is X, □ is Y, and L1 to R3, Options and Create (or Share) for the rest. In color for PlayStation 4, in one color for PlayStation 5, like the real ones. **Settings > Controllers > Button pictures** says what was found and who told it; if it is wrong, choose the pictures yourself there.
+
+**Settings > Controllers > Controllers** (or the Controllers tile) is SwitchU's own page for them: **Pair a new controller** searches for 40 seconds, the list shows player, connection and battery. **A** on a controller shakes it, gives it another player number, disconnects it or opens **Change the buttons**. There every button gets another job; after saving, SwitchU asks if the buttons still work and puts the old ones back after 15 seconds without an answer. Joy-Con are changed on Nintendo's screen.
+
+**Amiibo** (**Settings > System**): look at one, change its name, restore it, erase a game's data or its owner. Only the first owner of a new amiibo is still set on Nintendo's screen.
+
+### What still opens a screen of Nintendo
+| Screen | Why |
+|---|---|
+| Mii editor | SwitchU has no Mii editor of its own yet |
+| New software for Joy-Con and Pro Controller | Only Nintendo's own program may write it safely |
+| Buttons of Joy-Con, holding one Joy-Con sideways, first owner of an amiibo | Not in SwitchU yet |
+| Nintendo account, friends, eShop, parental controls | Need Nintendo's servers or its PIN |
 
 DualSense, DualShock 4 and Xbox One/Elite 2 controllers work over Bluetooth through [MissionControl](https://github.com/ndeadly/MissionControl). **System > Controllers** shows whether it is on and how to pair.
 
@@ -265,9 +277,9 @@ Pages of 7 x 3 spaces, empty until you fill them.
 - A **collection** with more than one game shows their covers one after the other, in random order: each drifts a little and fades into the next. *Resize and adjust* can remove the background behind its name.
 - In **System**, hold **A** (or **X** > *Move*) on an option to put it somewhere else. *Quick settings* is not listed there; it can stand on Home as a *System tool*.
 - **Pictures** on tiles can be .jpg, .png or .gif; a GIF moves. Behind see-through parts lies the color of the screen. *Resize and adjust* > **Filter** blurs a picture or turns it into large pixels, and **Amount** says how much. Files from `/custom` are chosen from a list with a preview beside it.
-- The **Wi-Fi** tile opens SwitchU's own **Internet** window, the same as **Settings > Internet > Choose a network**: networks in reach and saved ones, **Y** searches again. **A** on a new network asks for the password with SwitchU's keyboard; on a saved one it connects, changes the password or forgets it. Networks with a hidden name and airplane mode are there too. A password that did not work is not kept, and passwords are never written to the card. Cables, fixed addresses, DNS and proxy stay in **Nintendo's network screen**, the last line.
+- The **Wi-Fi** tile opens SwitchU's own **Internet** window, the same as **Settings > Internet > Choose a network**. **Search for networks nearby** is the first line (**Y** does the same), and networks appear while it searches. **A** on a new network asks for the password with SwitchU's keyboard; on a saved one it connects, changes the password, forgets it, or opens **Address, DNS and proxy**. Hidden networks and airplane mode are there too. A password that did not work is not kept, and passwords are never written to the card. If the search finds nothing, the first line says why, and `/config/switchu/diagnostics.txt` on the card keeps the console's answers, without names or passwords.
 - **Editing a collection** has two parts, changed with **L / R**: *Choose* adds and removes games, *Order* moves them (**A** picks one up, **A** puts it down; a finger can hold and drag). A collection opened from Home looks and works the same as in the Collections tab.
-- **Text tiles** can use the typeface *Lemon Milk*. Its license doesn't allow us to include it: download it from its maker and put the .otf files into `/custom/fonts` on the SD card. Your own go in `/config/switchu/pictures`.
+- **Text tiles** can use the typeface *Lemon Milk* by Marsnev, free for use without profit. Choose it and press **Get Lemon Milk**: SwitchU fetches it from its maker's page into `/custom/fonts`. Your own pictures go in `/config/switchu/pictures`.
 - The **keyboard** is SwitchU's own: finger, or **A** type, **B** delete, **Y** space, **ZL** shift, **ZR** symbols and accents, **L / R** cursor, **+** done, **X** cancel. The key left of Space (or **-**) changes the language: English, Portuguese, Japanese, Korean, and signs from the 90s and 2000s such as ★ and ♪. In Japanese, *変換* turns kana into kanji; in Korean, letters join into syllables by themselves.
 - **Find a cover** in the X menu searches by name, without an account: libretro for emulated games, the Homebrew App Store for apps, and Wikipedia. **Y** tries another name. Covers that clearly match arrive by themselves.
 - Special tiles: recently played, recent games list, top played (by hours), achievements, collections, picture, custom, text, clock, battery, Wi-Fi.
@@ -373,6 +385,5 @@ Send `/config/switchu/log.txt` (and `log-previous.txt`). They show each start st
 ## Build it again
 Uploading `SwitchU-source.zip` to the GitHub repository starts the build by itself (`.github/workflows/make-nro.yml`); the result is `SwitchU-sd-card.zip` under Releases. With devkitPro installed, `make` works too. `tools/make_kit.py` puts the install kit together, and `tools/make_guide.py` turns this file into the offline guide.
 
-Font: Cal Sans UI, SIL Open Font License (`romfs/fonts/OFL.txt`). Text tiles: Lora, Bebas Neue, Caveat, Pacifico, Fredoka, Space Mono and VT323, same license, shortened and renamed.
-Japanese dictionary: SKK-JISYO.ML (SKK Openlab, GPL-2.0 or later), shortened by `tools/make_dictionary.py`.
-Sound decoding: dr_mp3, dr_wav (David Reid) and stb_vorbis (Sean Barrett), public domain, in `source/third_party`.
+## Credits and use
+SwitchU is a fan project without profit or commercial use. Anyone may download it, change it and build something better for themselves on it; please keep the credits, and keep the license of every part. Everyone whose work is in it, or made it possible, is in **[CREDITS.md](docs/CREDITS.md)** and on the console under **Settings > System > Credits**. The list lives in `romfs/credits.txt`; `tools/make_credits.py` writes the document from it. Nothing is added to SwitchU without its line there.
