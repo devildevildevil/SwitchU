@@ -71,7 +71,7 @@
     void wifiSearch() { wifiOn = !stat.airplane && plat::wifiSearch(); wifiT = 0; }
     void wifiPoll(float dt) { if (!wifiOn || job) return; Page* c = card(); if (!c || c->key != "wifi") { wifiOn = false; return; } if ((wifiT += dt) < .5f) return; wifiT = 0; if (!plat::wifiBusy()) { wifiOn = false; redo(); } }
     void wifiGo(const Network& n, const std::string& pass, bool hidden = false) {
-        pops.clear(); wifiOn = false; start("Connecting to " + wifi::shown(n.ssid), [n, pass, hidden](Job& j) { return plat::wifiJoin(n, pass, hidden, j.cancel); }, [this, n](const std::string& e) { stat = plat::status(); if (e.empty()) say("Connected to " + wifi::shown(n.ssid)); else say(e); if (card() && card()->key == "wifi") { redo(); if (e.empty()) card()->focus = 0; } });
+        pops.clear(); wifiOn = false; start("Connecting", [n, pass, hidden](Job& j) { return plat::wifiJoin(n, pass, hidden, j.cancel); }, [this, n](const std::string& e) { stat = plat::status(); if (e.empty()) say("Connected to " + wifi::shown(n.ssid)); else say(e); if (card() && card()->key == "wifi") { redo(); if (e.empty()) card()->focus = 0; } });
     }
     void wifiAsk(const Network& n, bool hidden = false) { pops.clear(); std::string p; bool maybe = n.lock < 0; if (!typeIn((maybe ? "Password, or cancel if there is none: " : "Password of ") + wifi::shown(n.ssid), p, 64) || p.empty()) { if (maybe) confirm("Connect without a password?", "Connect", [this, n, hidden] { Network o = n; o.auth = o.enc = 1; wifiGo(o, "", hidden); }); return; } std::string w = wifi::wrong(p, n.auth); if (!w.empty()) { say(w); return; } wifiGo(n, p, hidden); }
     void wifiMenu(const Network& n) {
