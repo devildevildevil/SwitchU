@@ -1,4 +1,4 @@
-# Como instalar o SwitchU (Beta 1.4)
+# Como instalar o SwitchU (Beta 1.5)
 Siga na ordem e não pule nada. Os nomes entre **negrito** aparecem na tela exatamente assim, em inglês.
 
 **Escolha o seu caso:**
@@ -43,11 +43,11 @@ O Updater da versão 0.13 ainda não sabe atualizar o próprio SwitchU. Por isso
 
 **2. Atualize**
 1. Com o Wi-Fi ligado, abra **System** > **SwitchU Updater**. Na versão 0.13 ele aparece como **Updates**.
-2. Escolha **SwitchU and its apps** > **Update to Beta 1.4**. Se quiser atualizar também os outros homebrews, volte uma tela e use **Update everything**.
+2. Escolha **SwitchU and its apps** > **Update to Beta 1.5**. Se quiser atualizar também os outros homebrews, volte uma tela e use **Update everything**.
 3. Espere terminar. Nada é trocado antes de todos os arquivos chegarem e serem conferidos.
 4. Escolha **Close and open the new SwitchU**. Pronto.
 
-**3. Confira:** em **System** > **System information**, a linha **SwitchU** diz **Beta 1.4**.
+**3. Confira:** em **System** > **System information**, a linha **SwitchU** diz **Beta 1.5**.
 
 Nas próximas versões, basta o passo 2.
 
