@@ -271,3 +271,15 @@ index f178e07..0314b65 100644
          if(rc == KERNELRESULT(TimedOut)) {
              UL_RC_TRY(appletApplicationTerminate(&g_ApplicationHolder));
          }
+diff --git a/libs/Atmosphere-libs/libstratosphere/source/hos/hos_version_api.cpp b/libs/Atmosphere-libs/libstratosphere/source/hos/hos_version_api.cpp
+--- a/libs/Atmosphere-libs/libstratosphere/source/hos/hos_version_api.cpp
++++ b/libs/Atmosphere-libs/libstratosphere/source/hos/hos_version_api.cpp
+@@ -113,7 +113,7 @@ namespace ams::hos {
+                 const u32 minor = (static_cast<u32>(current) >> 16) & 0xFF;
+ 
+                 const bool is_safely_tryable_version = (current <= hos::Version_Max) || (major == MaxMajor && minor <= MaxMinor);
+-                AMS_ABORT_UNLESS(is_safely_tryable_version);
++                AMS_UNUSED(is_safely_tryable_version); /* SwitchU: a firmware newer than this library must not end in a black screen. It is tried as it is. */
+             }
+ 
+             /* Ensure that this is a hos version compatible with previous approximations. */

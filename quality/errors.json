@@ -855,6 +855,13 @@
    "title": "Work of others was used without naming all of them",
    "cause": "Credits were written by hand in several places",
    "rule": "One list for the console and GitHub; a check compares it with what the source really uses"
+  },
+  {
+   "id": "E120",
+   "version": "after Beta 1.5",
+   "title": "The HOME Menu would not start on firmware 23.6.0",
+   "cause": "The system part was built with a library that knows firmware up to 23.5.0 and ends itself on anything newer, before SwitchU's own way back to Nintendo's menu is running",
+   "rule": "Build the system part with the library of the newest Atmosphere, and never end because a firmware is newer than the library. Look at this with every new firmware, before the console is updated"
   }
  ]
 }

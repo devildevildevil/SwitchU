@@ -30,7 +30,7 @@ jobs:
         run: echo "sum=$(sha256sum /tmp/app/home/system-part.patch | cut -c1-16)" >> "$GITHUB_OUTPUT"
       - id: kept
         uses: actions/cache@v4
-        with: { path: part, key: "system-part-1.2.6-${{ steps.patch.outputs.sum }}" }
+        with: { path: part, key: "system-part-1.2.6-ams-1.12.3-${{ steps.patch.outputs.sum }}" }
       - name: Build the system part (uLaunch 1.2.6 by XorTroll, with our patch)
         if: steps.kept.outputs.cache-hit != 'true'
         shell: bash
@@ -41,7 +41,9 @@ jobs:
           curl -fsSL -o /tmp/dkp-toolchain-vars-1.0.2-1-any.pkg.tar.xz https://wii.leseratte10.de/devkitPro/other-stuff/dkp-toolchain-vars-1.0.2-1-any.pkg.tar.xz; sha256sum /tmp/dkp-toolchain-vars*; $S dkp-pacman --noconfirm -U /tmp/dkp-toolchain-vars-1.0.2-1-any.pkg.tar.xz
           git config --global --add safe.directory '*'
           git clone -q --depth 1 --branch 1.2.6 --recurse-submodules --shallow-submodules https://github.com/XorTroll/uLaunch /tmp/ul
-          cd /tmp/ul; [ "$(git rev-parse HEAD)" = 6e0e1de633eec601fb527aadb602abe3bc817541 ]; git apply /tmp/app/home/system-part.patch
+          cd /tmp/ul; [ "$(git rev-parse HEAD)" = 6e0e1de633eec601fb527aadb602abe3bc817541 ]
+          ams=6a7cd000308f1db6598363505531c480d179b184 # the library of Atmosphere 1.12.3, the first that knows firmware 23.6.0. uLaunch 1.2.7 is the same source as 1.2.6, built with it
+          git -C libs/Atmosphere-libs fetch -q --depth 1 origin $ams; git -C libs/Atmosphere-libs checkout -q $ams; git apply /tmp/app/home/system-part.patch
           git clone -q https://github.com/switchbrew/libnx; git -C libnx checkout -q 846b36e; make -C libnx/ -j"$(nproc)" > /dev/null; cp -r libnx/nx/external/bsd/include libnx/nx
           make -j"$(nproc)" LIBNX=$PWD/libnx/nx/ usystem uloader 2>&1 | tee build.log | tail -40 || { grep -n -A3 -iE 'error|undefined' build.log | head -60 >> "$GITHUB_STEP_SUMMARY"; exit 1; }
           mkdir -p "$GITHUB_WORKSPACE/part"; cp -r SdOut/ulaunch/bin/uSystem "$GITHUB_WORKSPACE/part/"

@@ -147,6 +147,7 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 | E117 | Beta 1.5 | Pairing, button layout, amiibo and DNS left for Nintendo's screens | SwitchU only opened those screens | Own pages; a layout that locks the user out undoes itself after 15 seconds |
 | E118 | Beta 1.5 | The picture of a collection faded out on the left and changed at its own pace | Made like the pages of games | The whole cover on the whole screen, read from the same clock as the tile |
 | E119 | Beta 1.5 | Work of others was used without naming all of them | Credits were written by hand in several places | One list for the console and GitHub; a check compares it with what the source really uses |
+| E120 | after Beta 1.5 | The HOME Menu would not start on firmware 23.6.0 | The system part was built with a library that knows firmware up to 23.5.0 and ends itself on anything newer, before SwitchU's own way back to Nintendo's menu is running | Build the system part with the library of the newest Atmosphere, and never end because a firmware is newer than the library. Look at this with every new firmware, before the console is updated |
 
 ## Adding an error
 1. Write a test in `check.py` or `unit.cpp` that fails while the error is there.

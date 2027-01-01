@@ -4,7 +4,7 @@ The front end of a Nintendo Switch running Atmosphère: Switch games, emulated g
 | Works with | |
 |---|---|
 | Console | Nintendo Switch 1 |
-| Firmware | 23.0.1 |
+| Firmware | 23.0.1. The part behind the HOME Menu is also built for 23.5.0 and 23.6.0, but has not been tried on a console with them yet |
 | Atmosphère | 1.12.2, from the CNX pack 23.5.0-2, with emuMMC |
 
 A personal project modeled on iiSU, the Android launcher. It has no connection to iiSU, contains none of its code, and does not include its artwork. No games, emulators, keys or firmware are included.
