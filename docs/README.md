@@ -1,5 +1,6 @@
 # swiiSU
-A front end for a Nintendo Switch 1 running Atmosphère inspired by iisu: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Beta 1.5.**
+*Called SwitchU up to Beta 1.5. Updating from there moves everything to the new names by itself.*
+A front end for a Nintendo Switch 1 running Atmosphère inspired by iisu: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Beta 1.6.**
 
 Step-by-step installation, in Portuguese: **[COMO INSTALAR.md](COMO%20INSTALAR.md)**
 
@@ -15,8 +16,8 @@ The project's source is on the branch `source`.
 | Works with | |
 |---|---|
 | Console | Nintendo Switch 1 |
-| Firmware | 23.0.1 |
-| Atmosphère | 1.12.2, with emuMMC |
+| Firmware | 23.0.1, tried on the console. Built for 23.5.0 and 23.6.0 too, not tried there yet |
+| Atmosphère | 1.12.2 for firmware 23.0.1, 1.12.3 for 23.6.0. With emuMMC |
 
 ## The apps
 | App | What it does |

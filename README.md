@@ -1,5 +1,5 @@
 # swiiSU
-The front end of a Nintendo Switch running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Version: Beta 1.5.** Its six apps are boostSU (overclock), cheatSU (cheats), flipSU (drawing), Activity Logbook, tico-nect (emulators) and swiiSU UPDATER.
+The front end of a Nintendo Switch running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Version: Beta 1.6.** Its six apps are boostSU (overclock), cheatSU (cheats), flipSU (drawing), Activity Logbook, tico-nect (emulators) and swiiSU UPDATER.
 
 | Works with | |
 |---|---|
@@ -93,7 +93,7 @@ The first version of this file (0.10.0) did stop the console. This one, made in 
 
 ### Step 7 - Turn it on
 1. Put the card in the console and start **ATMOSPHERE** from Hekate.
-2. Hold **R** while opening any installed game. The Homebrew Menu opens; choose **swiiSU**. Without an installed game, open the Album instead; that is enough for this step.
+2. Hold **R** while opening any installed game. The Homebrew Menu opens; choose **swiiSU**. Without an installed game, as on a console that was just formatted, open the Album instead; that is enough for this step.
 3. Go to **System > HOME Menu > Turn on and restart**.
 4. The console now starts straight into swiiSU, and the **HOME** button comes back to it.
 
@@ -115,12 +115,12 @@ The first version of this file (0.10.0) did stop the console. This one, made in 
 | **System > System information** | Firmware 23.0.1, Atmosphère 1.12.2, emuMMC |
 
 ### Update swiiSU
-Repeat step 5 with the newer kit, and step 6 if you use the start-up pictures. Settings and Home stay. **Coming from a version with the old project name**: the first start moves everything from the old folder to `/config/swiisu` and removes the old app files; there is nothing to do by hand. If **System > HOME Menu** then offers *Turn on*, the part that runs in the background is newer too: turn it on again.
+Repeat step 5 with the newer kit, and step 6 if you use the start-up pictures. Settings and Home stay. **Coming from SwitchU, the name up to Beta 1.5**: the first start moves everything from `/config/switchu` to `/config/swiisu`, gives the apps their new folders and removes the old files; there is nothing to do by hand. *Put the previous version back* in the updater also brings the old names back. If **System > HOME Menu** then offers *Turn on*, the part that runs in the background is newer too: turn it on again.
 
 ### Update the pack, Atmosphère or the firmware
-1. **First: System > HOME Menu > Turn off and restart.** A system part for another version can keep the console from starting.
+1. **First: System > HOME Menu > Turn off and restart.** A system part for another version can keep the console from starting. SwitchU Beta 1.5 and older stop on firmware 23.6.0 before any way back works: update to swiiSU first.
 2. Update the pack.
-3. Repeat step 5, because a pack puts its own Hekate pictures back. Step 6 only if the pack is still 23.5.0-2.
+3. Repeat step 5, because a pack puts its own Hekate pictures back. Step 6 only if the pack is still 23.5.0-2: our `package3` belongs to Atmosphère 1.12.2, and a newer firmware does not start with it.
 4. Turn the HOME Menu on again. If it doesn't start, see below and wait for a matching version.
 
 ### If the console doesn't start properly

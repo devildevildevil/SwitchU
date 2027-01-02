@@ -10,7 +10,7 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 - It must run well on a Switch 1 without overclock: no live blur, no heavy effects.
 - It must be the front end of the console itself: a replacement for the HOME Menu, like a super theme. Replacing only the Homebrew Menu is not enough, and must never be described as if it were the real thing.
 - The user chooses features before they are applied.
-- The name is swiiSU. The GitHub repository is public.
+- The name is swiiSU, in capitals SWIISU, since Beta 1.6. Before that it was SwitchU. The GitHub repository is public.
 - Game pictures and iiSU's icons are downloaded by the app, never included in delivered files.
 - Deliveries: an app to test on the PC, and the source for GitHub.
 - The README starts with a complete installation guide that works without internet and after formatting the card. It is updated with every version, and a copy is on the card and in the install kit.
@@ -18,12 +18,16 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 - flipSU may stand in the list of recent games, but never takes the Recently played tile.
 - The drawing app is called flipSU. It is flat and simple, without drop shadows.
 - Boot files: the user wants the tested new package3 put in place with each version (asked for 0.12.0). The original is always kept on the card and in the kit, and the reply says how to put it back.
-- The apps are called cheatSU ("Cheat Engine for Nintendo Switch Games, based on swiiSU.") and flipSU ("Flipnote-based homebrew").
+- The apps are called flipSU ("Flipnote-based homebrew"), boostSU, cheatSU ("Cheat Engine for Nintendo Switch Games, based on swiiSU."), Activity Logbook, tico-nect and swiiSU UPDATER.
 - X menus go from the shortest to the longest choice; Close it is always first while the game is open.
 - Never open a screen of Nintendo for something swiiSU can do itself.
 - The guide holds the complete installation, from an empty card to the finished console.
 - Every screen of Nintendo gets a counterpart in swiiSU. Nintendo's own stays reachable as the last line, for what is still missing.
 - A fan project without profit, free as a base for others. Everything used, by the user or by Claude, is credited to its maker in romfs/credits.txt.
+- It must work on the firmware in use and on every later one. With each new firmware the system part is looked at before the console is updated.
+- A freshly formatted console with a fresh Atmosphere can install it without errors: the published files hold everything it needs.
+- Whoever uses an older version can always update to the newest one, also across a change of names, and can go back.
+- App icons are simple: one sign and the name in the project's own typeface, drawn by tools/make_tool_icons.py.
 
 ## Errors and risks
 | No. | Version | What happened | Cause | Rule |
@@ -39,7 +43,7 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 | E09 | 0.6 | Text hard to read over game art | The layer over the art was too weak: in light with dark covers and, found later by this test, in dark with light covers. | At least 4.5 to 1 contrast behind the game's name, in both themes. |
 | E10 | 0.6 | The iiDB key may only go to iiDB | Known risk: the pictures are on another address. | Never send the key when downloading pictures. |
 | E11 | 0.6 | Damaged Starter Pack zip | Known risk: a download can stop halfway. | Check every file in the zip and refuse damaged ones. |
-| E12 | 0.6 | Renaming the project must not lose settings | The folders changed from Mare to swiiSU. | Bring along the old folder, settings and paths. |
+| E12 | 0.6 | Renaming the project must not lose settings | The folders changed from Mare to another name. | Bring along the old folder, settings and paths. |
 | E13 | 0.4 | The bottom menu was replaced against the user's wish | The icons were redone in iiSU's style, but the previous ones were better. | The bottom menu must match the approved picture. |
 | E14 | 0.3 | The selection glided and rotated | An invented animation, unlike iiSU. | The selection jumps at once, with a still gradient. |
 | E15 | 0.6 | The icon generator broke | Two functions with the same name in one file. | Run the whole generator and compare with the current icons. |
@@ -147,7 +151,9 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 | E117 | Beta 1.5 | Pairing, button layout, amiibo and DNS left for Nintendo's screens | swiiSU only opened those screens | Own pages; a layout that locks the user out undoes itself after 15 seconds |
 | E118 | Beta 1.5 | The picture of a collection faded out on the left and changed at its own pace | Made like the pages of games | The whole cover on the whole screen, read from the same clock as the tile |
 | E119 | Beta 1.5 | Work of others was used without naming all of them | Credits were written by hand in several places | One list for the console and GitHub; a check compares it with what the source really uses |
-| E120 | after Beta 1.5 | The HOME Menu would not start on firmware 23.6.0 | The system part was built with a library that knows firmware up to 23.5.0 and ends itself on anything newer, before swiiSU's own way back to Nintendo's menu is running | Build the system part with the library of the newest Atmosphere, and never end because a firmware is newer than the library. Look at this with every new firmware, before the console is updated |
+| E120 | Beta 1.6 | The HOME Menu would not start on firmware 23.6.0 | The system part was built with a library that knows firmware up to 23.5.0 and ends itself on anything newer, before swiiSU's own way back to Nintendo's menu is running | Build the system part with the library of the newest Atmosphere, and never end because a firmware is newer than the library. Look at this with every new firmware, before the console is updated |
+| E121 | Beta 1.6 | A new name could have locked out everybody on Beta 1.5 | Its updater refuses the whole list of files when a single one lies in a folder it does not know | Every release keeps update.json with the old folders beside swiisu.json with the new ones. The new version moves everything on its first start, and putting the old version back also brings the old names back |
+| E122 | Beta 1.6 | The guide left out a console without games | It said to hold R while opening a game, and a formatted console has none | Every step of the guide is followed on an empty card with plain Atmosphere before a release |
 
 ## Adding an error
 1. Write a test in `check.py` or `unit.cpp` that fails while the error is there.

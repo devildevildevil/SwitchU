@@ -1,16 +1,23 @@
-# Como instalar o swiiSU (Beta 1.5)
+# Como instalar o swiiSU (Beta 1.6)
 Siga na ordem e não pule nada. Os nomes entre **negrito** aparecem na tela exatamente assim, em inglês.
 
 **Escolha o seu caso:**
 
 | Você está assim | Faça |
 |---|---|
-| Já uso o swiiSU e quero a versão nova | [Parte A](#parte-a---atualizar-um-swiisu-que-já-está-no-console) |
+| Já uso o swiiSU, ou o antigo SwitchU, e quero a versão nova | [Parte A](#parte-a---atualizar-um-swiisu-que-já-está-no-console) |
 | Meu Switch já abre o Atmosphère, mas não tem o swiiSU | [Parte B](#parte-b---instalar-pela-primeira-vez) |
 | O SD card é novo ou foi formatado | [Parte C](#parte-c---sd-card-novo), depois a Parte B |
 | Algo deu errado | [Parte D](#parte-d---se-algo-der-errado) |
 
-**Serve para:** Switch 1 desbloqueado, firmware 23.0.1, Atmosphère 1.12.2 e emuMMC.
+**Serve para:** Switch 1 desbloqueado, com emuMMC.
+
+| Firmware | Atmosphère | Situação |
+|---|---|---|
+| 23.0.1 | 1.12.2 | Testado no console |
+| 23.5.0 e 23.6.0 | 1.12.3 | Preparado, ainda não testado num console |
+
+**Não use o SwitchU Beta 1.5 ou mais antigo na 23.6.0:** o console não liga com ele no lugar do menu. Atualize para o swiiSU antes de atualizar a firmware.
 
 ---
 
@@ -33,21 +40,34 @@ O SD card aparece como um disco no Windows. Você sabe que é o certo quando vê
 São dois jeitos. O jeito 1 atualiza pela internet, e depois disso você nunca mais precisa tirar o SD card.
 
 ### Jeito 1 - Pela internet, com o swiiSU UPDATER
-O Updater da versão 0.13 ainda não sabe atualizar o próprio swiiSU. Por isso, **só desta vez**, um arquivo precisa ser copiado à mão. Se o seu swiiSU já é a Beta 1 ou mais novo, pule para o passo 2.
+**1. De qual versão você vem?**
 
-**1. Copie um único arquivo**
-1. No PC, abra `SD card` > `switch` > `swiisu-updater`. Ali está o arquivo `swiisu-updater.nro`.
-2. No SD card do console, abra `switch` > `swiisu-updater`.
-3. Copie o arquivo do PC para lá e escolha **Substituir o arquivo no destino**.
-4. Ejete o SD card com segurança, devolva ao console e ligue pelo **ATMOSPHERE**, como sempre.
+| Seu programa se chama | Faça |
+|---|---|
+| **swiiSU** ou **SwitchU** Beta 1.1 ou mais novo | Nada. Vá para o passo 2 |
+| **SwitchU** Beta 1 | Vá para o passo 2. Se ele disser *Try again later*, espere uma hora e tente de novo |
+| **SwitchU** 0.13 ou mais antigo | Use o [Jeito 2](#jeito-2---pelo-pc) |
+
+O **SwitchU agora se chama swiiSU**. Ao atualizar, tudo passa sozinho para os nomes novos na primeira vez que ele abre: Home, configurações, contas, desenhos, cheats e cópias de saves. Não apague nem renomeie nada à mão.
+
+| Antes | Agora |
+|---|---|
+| SwitchU | swiiSU |
+| SwitchU Updater | swiiSU UPDATER |
+| Boostchu | boostSU |
+| Cheatchu | cheatSU |
+| Flipnotchu | flipSU |
+| Connect to TICO | tico-nect |
+| Activity Logbook | o mesmo |
 
 **2. Atualize**
-1. Com o Wi-Fi ligado, abra **System** > **swiiSU UPDATER**. Na versão 0.13 ele aparece como **Updates**.
-2. Escolha **swiiSU and its apps** > **Update to Beta 1.5**. Se quiser atualizar também os outros homebrews, volte uma tela e use **Update everything**.
+1. Com o Wi-Fi ligado, abra **System** > **swiiSU UPDATER**. No SwitchU ele aparece como **SwitchU Updater**.
+2. Escolha **swiiSU and its apps** (no SwitchU, **SwitchU and its apps**) > **Update to Beta 1.6**. Se quiser atualizar também os outros homebrews, volte uma tela e use **Update everything**.
 3. Espere terminar. Nada é trocado antes de todos os arquivos chegarem e serem conferidos.
-4. Escolha **Close and open the new swiiSU**. Pronto.
+4. Escolha **Close and open the new swiiSU** (no SwitchU, **Close and open the new SwitchU**).
+5. Abra **System** > **HOME Menu**. Se aparecer **Turn on**, ligue de novo: a parte que fica por trás do menu também mudou nesta versão.
 
-**3. Confira:** em **System** > **System information**, a linha **swiiSU** diz **Beta 1.5**.
+**3. Confira:** em **System** > **System information**, a linha **swiiSU** diz **Beta 1.6**.
 
 Nas próximas versões, basta o passo 2.
 
@@ -71,7 +91,7 @@ Home, configurações, saves e jogos continuam como estavam nos dois jeitos.
 
    Se eles estiverem dentro de outra pasta chamada `SD card`, você copiou a pasta em vez do conteúdo. Apague essa pasta do disco do console e refaça.
 3. Ligue o console pelo **ATMOSPHERE**.
-4. **Segure o botão R** e abra qualquer jogo instalado, sem soltar o R. Abre o Homebrew Menu.
+4. **Segure o botão R** e abra qualquer jogo instalado, sem soltar o R. Abre o Homebrew Menu. **Console recém-formatado, sem nenhum jogo?** Abra o **Álbum** no lugar do jogo: para estes passos é suficiente.
 5. Escolha **swiiSU**.
 6. Vá em **System** > **HOME Menu** > **Turn on and restart**.
 7. O console reinicia direto no swiiSU, e o botão HOME passa a voltar para ele.
@@ -100,7 +120,7 @@ Home, configurações, saves e jogos continuam como estavam nos dois jeitos.
 **Atenção: formatar apaga tudo, inclusive o emuMMC com seus jogos e saves.** Se o SD card já foi usado, copie antes para o PC as pastas `emuMMC`, `Nintendo`, `config`, `roms`, `retroarch`, `switch`, `JKSV` e `save`, se existirem.
 
 1. **Formatar:** no Hekate, **Tools** > **Partition SD Card**, deixe o tamanho do emuMMC em 0, depois **Next Step** e **Start**.
-2. **Pacote do CFW:** copie o **conteúdo** do pacote CNX 23.5.0-2 para a raiz do SD card. Ele vem **sempre antes** do swiiSU.
+2. **Custom firmware:** copie o **conteúdo** do pacote que você usa para a raiz do SD card. Ele vem **sempre antes** do swiiSU. Serve um pacote pronto, como o CNX, ou o Atmosphère puro, que já traz o Homebrew Menu. O swiiSU não precisa de nenhum outro arquivo.
 3. **Pastas salvas:** se você guardou alguma no PC, devolva agora. Se o Windows perguntar sobre arquivos de `atmosphere` ou `bootloader`, fique com os do pacote.
 4. **emuMMC:** se você devolveu a pasta `emuMMC`, pule este passo. Se não, no Hekate, **emuMMC** > **Create emuMMC** > **SD File**. Demora de 20 a 40 minutos.
 5. **Conferir:** em **emuMMC**, a tela precisa dizer **Enabled**.
