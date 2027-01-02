@@ -660,7 +660,7 @@ def _():  # everyone is named, on the console and on GitHub
             if 'third_party' in q: continue
             for f in fs:
                 if f.endswith(('.cpp', '.hpp', '.inl')): hosts |= {'.'.join(h.split('.')[-2:]) for h in re.findall(r'https://([a-z0-9.-]+\.[a-z]+)', open(f'{q}/{f}').read())}
-    known = {'nlib.cc', 'libretro.com', 'retroachievements.org', 'steamgriddb.com', 'wikipedia.org', 'iisu.network', 'fortheusers.org'}; need(known & hosts <= {h for h in known if h.split('.')[0] in low}, 'a service has no credit'); new = {h for h in hosts if h not in known and not any(k in h for k in skip)}; need(not new, f'give these a line in romfs/credits.txt: {new}')
+    known = {'nlib.cc', 'libretro.com', 'retroachievements.org', 'steamgriddb.com', 'wikipedia.org', 'iisu.network', 'fortheusers.org', 'syncthing.net'}; need(known & hosts <= {h for h in known if h.split('.')[0] in low}, 'a service has no credit'); new = {h for h in hosts if h not in known and not any(k in h for k in skip)}; need(not new, f'give these a line in romfs/credits.txt: {new}')
     g = open(R + '/docs/README.md').read(); need(all(x in g for x in ('no profit', 'Anyone may download', 'CREDITS.md')), 'the page does not say how it may be used'); b = Box(); b.run('l,a,wait:20,l,wait:10,' + 'up,up,up,a,wait:30,shot:a.png', asan())
     import zipfile; z = b.d + '/m.zip'; f = R + '/romfs/fonts/bold.ttf'; w = zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED); [w.write(f, n) for n in ('LEMONMILK-Regular.otf', 'LEMONMILK-Bold.otf')]; w.close(); need('getMilk()' in open(R + '/source/tiles.inl').read() and not [x for _, _, q in os.walk(R + '/romfs') for x in q if 'lemon' in x.lower()], 'the font is not fetched from its maker')
 @test('E120')

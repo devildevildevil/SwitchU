@@ -1,3 +1,7 @@
+#ifdef _WIN32
+#undef _WIN32_WINNT
+#define _WIN32_WINNT 0x0601 // for WSAPoll
+#endif
 #include "engine.hpp"
 #include "guard.hpp"
 #include "library.hpp"
