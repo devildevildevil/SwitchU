@@ -1,6 +1,7 @@
 #pragma once
 // The part of syncSU that runs beside the screen: finds devices, keeps the protected connections, and lets each folder do its work. One thread does everything; the screen gives orders and
 // reads a picture of the state, both through one lock.
+#include "job.hpp"
 #include "tree.hpp"
 #include <SDL2/SDL.h>
 #include <atomic>
@@ -30,7 +31,7 @@ private:
     struct Spot { std::vector<std::string> addr; uint64_t when = 0; std::string name; bool asks = false, shown = false; }; struct Plan { uint64_t next = 0, lookup = 0; int tries = 0; bool waits = false; std::string last; std::vector<std::string> found; };
     struct Find { sec::Id id{}; std::string what; bool dns = false, probe = false; }; struct Got { sec::Id id{}; std::vector<std::string> addr; bool probe = false; std::string from; };
     std::string card, store, name = "Nintendo Switch"; sec::Identity who; std::vector<Device> devices; std::vector<Share> shares; std::set<std::string> declined; std::map<std::string, std::unique_ptr<Tree>> trees; std::list<Link> links; std::map<sec::Id, Spot> spots; std::map<sec::Id, Plan> plans; std::vector<View::Offer> offers; std::deque<std::string> sweepList;
-    std::mutex m, fm; View shown; std::vector<std::function<void()>> orders; std::deque<std::string> events; SDL_Thread *th = nullptr, *finder = nullptr; std::atomic<bool> stop{false}; std::deque<Find> finds; std::vector<Got> gots; int fdTcp = -1, fdUdp = -1; std::string ip, trouble; uint64_t nextCry = 0, nextLook = 0, nextView = 0, nextIp = 0, rateAt = 0; int64_t inAll = 0, outAll = 0, inWas = 0, outWas = 0; double inRate = 0, outRate = 0; int64_t instance = 0; uint32_t change = 0; int swept = 0; bool busy = false;
+    std::mutex m, fm; View shown; std::vector<std::function<void()>> orders; std::deque<std::string> events; SDL_Thread *th = nullptr, *finder = nullptr; std::atomic<bool> stop{false}; Job halt; /* only to end a question to the internet early */ std::deque<Find> finds; std::vector<Got> gots; int fdTcp = -1, fdUdp = -1; std::string ip, trouble; uint64_t nextCry = 0, nextLook = 0, nextView = 0, nextIp = 0, rateAt = 0; int64_t inAll = 0, outAll = 0, inWas = 0, outWas = 0; double inRate = 0, outRate = 0; int64_t instance = 0; uint32_t change = 0; int swept = 0; bool busy = false;
     static int run(void* p), runFinder(void* p); void order(std::function<void()> f); void say(const std::string& s); bool load(); bool save(); Device* device(const sec::Id& id); Share* shareOf(const std::string& id); void grow(const Share& s, bool fresh); bool openPorts(); void closePorts(); uint64_t ms() const { return SDL_GetTicks64(); }
     void cry(const std::string& to = ""); void hear(); void plan(); Link* dial(const std::string& addr, const sec::Id* aim, bool probe); void accept(); void drive(Link& l, bool r, bool w); void hello(Link& l); void message(Link& l, int type, std::string& body); void cluster(Link& l); void meet(Link& l); void feed(Link& l); void shut(Link& l, const std::string& why); void drop(const sec::Id& id, const std::string& why); Link* up(const sec::Id& id); void retell(const std::string& id); void paint(); void send(Link& l, const std::string& b); void offersOf(Link& l); bool join(Link& l, const bep::Folder& f);
 };
