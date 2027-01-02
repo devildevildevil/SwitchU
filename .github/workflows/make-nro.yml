@@ -116,22 +116,23 @@ jobs:
         with: { name: swiisu-switch, path: sd, if-no-files-found: error }
       - uses: actions/upload-artifact@v4
         with: { name: debug, path: debug }
-  publish: # only for a commit whose message starts with "Release"
+  publish: # only for a commit whose message starts with "Release", or with "Candidate": the same, left as a draft that nobody else sees
     needs: nro
-    if: startsWith(github.event.head_commit.message, 'Release')
+    if: startsWith(github.event.head_commit.message, 'Release') || startsWith(github.event.head_commit.message, 'Candidate')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: swiisu-switch, path: sd }
       - name: Put the version online, every file by itself for the updater and one zip for a first install
-        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", MESSAGE: "${{ github.event.head_commit.message }}" }
         run: |
+          python3 tools/check_release.py sd
           python3 tools/make_update.py sd out
           name=$(python3 -c "import json;print(json.load(open('out/swiisu.json'))['name'])"); tag=$(echo "$name" | tr 'A-Z ' 'a-z-')
-          gh release view "$tag" >/dev/null 2>&1 && gh release delete "$tag" --yes --cleanup-tag
+          if gh release view "$tag" >/dev/null 2>&1; then gh release delete "$tag" --yes --cleanup-tag || true; fi
           gh release create "$tag" --draft --target "$GITHUB_SHA" --title "swiiSU $name" --notes-file tools/release_note.txt out/*
-          gh release edit "$tag" --draft=false --latest
+          case "$MESSAGE" in Release*) gh release edit "$tag" --draft=false --latest;; esac
       - uses: actions/download-artifact@v4
         with: { name: debug, path: debug }
       - name: Keep what is needed to read a crash log, on a branch of its own
