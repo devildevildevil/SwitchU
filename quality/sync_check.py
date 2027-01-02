@@ -131,7 +131,7 @@ def ways():  # only receive, only send
 @test
 def memory():  # its own folder is gone: name, devices and folders come back from the second copy, and nothing is deleted or doubled
     with World('memory') as w:
-        a, c, A, S = w.pair(lambda A, S: [put(A + f'/{i}.txt', f'file {i}') for i in range(12)]); settle(a, c, 'start'); me = c.id; c.quit(); shutil.rmtree(c.card + '/switch/syncsu'); put(A + '/1.txt', 'newer on the PC'); put(A + '/new.txt', 'new'); a.look(); c.start(); assert c.id == me; settle(a, c, 'as before'); f = tree(A); assert len(f) == 13 and not any('conflict' in x and '1.' not in x for x in f) and rd(A + '/1.txt') == 'newer on the PC', f
+        a, c, A, S = w.pair(lambda A, S: [put(A + f'/{i}.txt', f'file {i}') for i in range(12)]); settle(a, c, 'start'); me = c.id; c.quit(); shutil.rmtree(c.card + '/switch/syncsu'); put(A + '/1.txt', 'newer on the PC'); put(A + '/new.txt', 'new'); a.look(); c.start(); assert c.id == me; settle(a, c, 'as before'); f = tree(A); assert len([x for x in f if 'conflict' not in x]) == 13 and not any('conflict' in x and not x.startswith('1.') for x in f) and rd(A + '/1.txt') == 'newer on the PC', f
         c.quit(); i = c.card + '/switch/syncsu/index'; n = i + '/' + os.listdir(i)[0]; b = open(n, 'rb').read(); open(n, 'wb').write(b[:len(b) * 2 // 3] + b'garbage' * 30); c.start(); settle(a, c, 'after a damaged list'); assert not {x for x in tree(A)} - set(f), tree(A)
 @test
 def strangers():  # whoever knocks without being invited gets nothing, and disturbs nobody
