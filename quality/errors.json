@@ -27,7 +27,8 @@
   "App icons are simple: one sign and the name in the project's own typeface, drawn by tools/make_tool_icons.py.",
   "The pages on GitHub state the minimum versions: firmware 23.0.1 and Atmosphere 1.12.2, and for every newer firmware the Atmosphere it needs.",
   "Nobody has to turn the HOME Menu on again after an update. A version must be enough for a complete update, also for whoever still uses the old name.",
-  "Everything the user sets stays until the user no longer wants it. No update of swiiSU, of a pack or of Atmosphere may take it away."
+  "Everything the user sets stays until the user no longer wants it. No update of swiiSU, of a pack or of Atmosphere may take it away.",
+  "Drawings are kept in /custom/flipSU, a folder that other apps leave alone."
  ],
  "errors": [
   {
@@ -925,6 +926,13 @@
    "title": "swiiSU crashed when a Switch game was opened",
    "cause": "The screen is painted once into a kept picture. The graphics memory was full, SDL does not report that, and drawing into such a picture ends the app",
    "rule": "Every picture to draw into is made in one place that asks the driver whether it got memory. Without it the screen is painted the plain way"
+  },
+  {
+   "id": "E129",
+   "version": "Beta 1.8",
+   "title": "Everything drawn in flipSU was lost with the settings folder",
+   "cause": "Drawings lay in /config/swiisu/flipnote, and a pack emptied /config",
+   "rule": "What the user makes lives in the user's own folder: /custom/flipSU. Earlier drawings move there by themselves, a file with the same name gets a number, and tiles follow"
   }
  ]
 }

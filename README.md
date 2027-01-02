@@ -44,7 +44,8 @@ Formatting erases **everything on it, and emuMMC is on it**. Copy these folders 
 |---|---|
 | `emuMMC` | The whole emuMMC: its games, users and saves. The most important one |
 | `Nintendo` | Installed games of the original system |
-| `config/swiisu` | Your Home, settings, pictures and flipnotes |
+| `config/swiisu` | Your Home, settings and pictures |
+| `custom` | Your own pictures and songs, and in `custom/flipSU` everything you draw |
 | `backup/swiisu` | Your save copies, and a small second copy of your settings |
 | `JKSV`, `save` | Other save copies |
 | `roms`, `retroarch`, `switch` | Emulated games, emulators and homebrew |
@@ -160,9 +161,9 @@ Draw page after page and watch them move. An app of our own, flat and simple, in
 - **Drawing:** finger, or left stick with **A** (**B** erases). Pen, eraser, patterns, fill, line, select and move; five sizes, eight colors, two layers, and the pages before showing through.
 - **Buttons:** **L / R** pages (R at the end makes a new one), **-** play, **Y** undo, **right stick** redo, **ZL** color, **ZR** layer, **X** tools with the buttons, **+** menu.
 - **Layers:** front and back, at the bottom left. The buttons below show only the layer you draw on, swap the two, make them one, or empty the one you draw on.
-- **Sound:** four sounds per page out of twelve, and music from `/config/swiisu/flipnote/music`. There is no microphone recording.
-- **Old flipnotes:** put `.ppm` files from the handheld in `/config/swiisu/flipnote/old`, then *Open old flipnotes*. Their sounds and music come along.
-- **Sharing:** a moving picture (GIF) in `/config/swiisu/flipnote/shared`. On Home, choose an empty space, then *Add to this space > Picture*, and it moves there. Drawings save themselves in `/config/swiisu/flipnote`.
+- **Sound:** four sounds per page out of twelve, and music from `/custom/flipSU/music`. There is no microphone recording.
+- **Old flipnotes:** put `.ppm` files from the handheld in `/custom/flipSU/old`, then *Open old flipnotes*. Their sounds and music come along.
+- **Sharing:** a moving picture (GIF) in `/custom/flipSU/shared`. On Home, choose an empty space, then *Add to this space > Picture*, and it moves there. Drawings save themselves in `/custom/flipSU`.
 
 ## cheatSU
 Cheats for the game that is open. Start a game, load your save, press **HOME**, then **X** on it > *Cheats* (or **System > cheatSU**). **Only for games played alone and offline.** Save in the game first.

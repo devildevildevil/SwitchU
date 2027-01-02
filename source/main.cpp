@@ -879,7 +879,7 @@ static int script(App& app, std::string s) {
 #endif
 
 int main(int argc, char** argv) {
-    plat::started(argc > 0 ? argv[0] : nullptr); startedAt(); adoptOldName(); ::note("swiiSU " SWU_VERSION); const int back = keep::bring(); const bool home = plat::isHome(); int fell = 0;
+    plat::started(argc > 0 ? argv[0] : nullptr); startedAt(); adoptOldName(); ::note("swiiSU " SWU_VERSION); const int back = keep::bring(); moveDrawings(); const bool home = plat::isHome(); int fell = 0;
     auto giveUp = [](const char* why) { ::note(why); std::string r = setHome(false); healthy(); if (r.empty()) plat::power(true); return r.empty(); }; // Nintendo's menu returns with the restart
     if (home) { fell = crashes(); if (fell >= 3 && giveUp("three failed starts: going back to Nintendo's HOME Menu")) return 0; } // counted before anything can fail
     if (!plat::init()) { ::note("stopped: the system services did not start"); return 1; } ::note(std::string("services ready") + (plat::limitedMemory() ? ", limited memory" : ", full memory")); std::string note;

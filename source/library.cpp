@@ -389,10 +389,11 @@ static const struct { const char *was, *is; } kWas[] = { // the names up to Beta
     {"/switch/switchu/switchu.nro", "/switch/swiisu/swiisu.nro"}, {"/switch/switchu-updates/switchu-updates.nro", "/switch/swiisu-updater/swiisu-updater.nro"}, {"/switch/cheatchu/cheatchu.nro", "/switch/cheatsu/cheatsu.nro"},
     {"/switch/flipnotchu/flipnotchu.nro", "/switch/flipsu/flipsu.nro"}, {"/switch/boostchu/boostchu.nro", "/switch/boostsu/boostsu.nro"}, {"/switch/connect-to-tico/connect-to-tico.nro", "/switch/tico-nect/tico-nect.nro"},
     {"/config/switchu/cheatchu/", "/config/swiisu/cheatsu/"}, {"/config/switchu/", "/config/swiisu/"}};
+const char* kDrawings = "/custom/flipSU"; // the user's own folder: packs empty /config, and nobody else touches this one
 static void swapAll(std::string& s, const std::string& a, const std::string& b) { for (size_t p = 0; (p = s.find(a, p)) != std::string::npos; p += b.size()) s.replace(p, a.size(), b); }
 void modern(std::string& s) {
     std::string o = kOld; swapAll(s, "/switch/" + o + "-flipnote/" + o + "-flipnote.nro", "/switch/flipsu/flipsu.nro"); swapAll(s, "/switch/" + o + "-ce/" + o + "-ce.nro", "/switch/cheatsu/cheatsu.nro"); swapAll(s, "/switch/" + o + "-updates/" + o + "-updates.nro", "/switch/swiisu-updater/swiisu-updater.nro"); swapAll(s, "/switch/" + o + "/" + o + ".nro", kSelf); for (const char* n : {kOld, kOlder}) swapAll(s, std::string("/config/") + n + "/", "/config/swiisu/");
-    for (auto& w : kWas) swapAll(s, w.was, w.is);
+    for (auto& w : kWas) swapAll(s, w.was, w.is); swapAll(s, "/config/swiisu/flipnote/", std::string(kDrawings) + "/");
 }
 bool wentBack() { return exists(plat::sd() + "/config/switchu"); } // to a version with the old name: that folder is the true one then
 std::string formerly(const std::string& path) { if (path == "/ulaunch/bin/uMenu/swiisu") return exists(plat::sd() + "/ulaunch/bin/uMenu/switchu") ? "/ulaunch/bin/uMenu/switchu" : ""; for (auto& w : kWas) if (path == w.is && exists(plat::sd() + w.was)) return w.was; return ""; }
@@ -400,6 +401,11 @@ static bool remade(const std::string& f) { for (const char* n : {"log", "diagnos
 static void moveInto(const std::string& from, const std::string& to) { // nothing that is already there is replaced
     if (!exists(from)) return; if (!exists(to) && rename(from.c_str(), to.c_str()) == 0) return; makeDirs(to); for (auto& i : list(from)) { std::string a = from + "/" + i.name, b = to + "/" + i.name; if (i.dir) moveInto(a, b); else if (!exists(b)) rename(a.c_str(), b.c_str()); else if (remade(i.name)) remove(a.c_str()); } rmdir(from.c_str());
 }
+static bool same(const std::string& a, const std::string& b) { std::vector<uint8_t> x, y; return readFile(a, x) && readFile(b, y) && x == y; }
+static int takeOver(const std::string& from, const std::string& to) { // everything moves; a file with the same name but something else inside gets a number
+    int n = 0; if (!exists(from)) return 0; makeDirs(to); for (auto& i : list(from)) { std::string a = from + "/" + i.name, b = to + "/" + i.name; if (i.dir) { n += takeOver(a, b); continue; } if (exists(b)) { if (same(a, b)) { remove(a.c_str()); continue; } size_t d = i.name.rfind('.'); if (d == std::string::npos) d = i.name.size(); for (int k = 2; exists(b); k++) b = to + "/" + i.name.substr(0, d) + " (" + std::to_string(k) + ")" + i.name.substr(d); } n += rename(a.c_str(), b.c_str()) == 0; } rmdir(from.c_str()); return n;
+}
+void moveDrawings() { std::string s = plat::sd(), was = s + "/config/swiisu/flipnote"; if (!exists(was) || !exists(s + "/switch")) return; int n = takeOver(was, s + kDrawings); if (n) note("drawings moved to " + std::string(kDrawings) + ": " + std::to_string(n) + " files"); }
 static std::string dirOf(const std::string& p) { return p.substr(0, p.rfind('/')); } static std::string starOf(const std::string& p) { size_t q = p.rfind('/') + 1; return p.substr(0, q) + "." + p.substr(q) + ".star"; } // the Homebrew Menu keeps its favorites like this
 static void dropApp(const std::string& f) { remove(f.c_str()); remove(starOf(f).c_str()); rmdir(dirOf(f).c_str()); }
 void adoptOldName() {
@@ -492,7 +498,7 @@ std::vector<std::string> customFiles(bool sound) { // also one folder deep
     std::vector<std::string> v; auto in = [&](const std::string& d) { for (auto& i : list(plat::sd() + d)) { std::string k = i.dir ? "" : kindOf(i.name); if (!k.empty() && (k == "Music") == sound && i.name.find_first_of("\t\n") == std::string::npos) v.push_back(d + "/" + i.name); } }; in(kCustom); for (auto& i : list(plat::sd() + kCustom)) if (i.dir && i.name[0] != '.') in(std::string(kCustom) + "/" + i.name); std::sort(v.begin(), v.end(), [](const std::string& a, const std::string& b) { return lower(a) < lower(b); }); return v;
 }
 std::vector<std::string> pictures() { ArtMap m; addArt(m, "/config/swiisu/pictures"); std::vector<std::string> v; for (auto& p : m) v.push_back(p.second); return v; }
-std::vector<std::string> drawings() { std::vector<std::string> v; for (auto& i : list(plat::sd() + "/config/swiisu/flipnote/shared")) if (!i.dir && i.name.size() > 4 && lower(i.name.substr(i.name.size() - 4)) == ".gif") v.push_back("/config/swiisu/flipnote/shared/" + i.name); std::sort(v.begin(), v.end()); return v; }
+std::vector<std::string> drawings() { std::vector<std::string> v; for (auto& i : list(plat::sd() + kDrawings + "/shared")) if (!i.dir && i.name.size() > 4 && lower(i.name.substr(i.name.size() - 4)) == ".gif") v.push_back(std::string(kDrawings) + "/shared/" + i.name); std::sort(v.begin(), v.end()); return v; }
 void Store::played(const std::string& id, uint64_t now) {
     recent.erase(std::remove_if(recent.begin(), recent.end(), [&](auto& r) { return r.first == id; }), recent.end());
     recent.insert(recent.begin(), {id, now}); if (recent.size() > 60) recent.resize(60); save();

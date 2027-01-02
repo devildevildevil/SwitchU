@@ -104,7 +104,7 @@
     }
 
     // ---- files from /custom: the picture on the left, the names on the right ----
-    void previewRow(Popup& p, const std::string& f, const std::string& value, std::function<void()> go) { bool m = kindOf(f) == "Music"; p.preview = true; p.rows.push_back({f.rfind("/config/swiisu/flipnote/", 0) == 0 ? called(f) : stem(f), go, value, false, nullptr, nullptr, m ? "note" : "album"}); p.rows.back().file = f; }
+    void previewRow(Popup& p, const std::string& f, const std::string& value, std::function<void()> go) { bool m = kindOf(f) == "Music"; p.preview = true; p.rows.push_back({f.rfind(kDrawings, 0) == 0 ? called(f) : stem(f), go, value, false, nullptr, nullptr, m ? "note" : "album"}); p.rows.back().file = f; }
     void drawPreview(const Popup& p, float al, float ox, float oy) {
         Rect s = sheet(p), r{s.x + 24 + ox, s.y + 78 + oy, 440, s.h - 130}; const std::string f = p.rows.empty() ? "" : p.rows[std::clamp(p.focus, 0, (int)p.rows.size() - 1)].file; gfx::rr(r, 20, fade(th.base, al), fade(th.base2, al)); gfx::ring(r, 20, 1.6f, fade(th.text, .14f * al)); float cx = r.x + r.w / 2, cy = r.y + r.h / 2; if (f.empty()) { gfx::icon("album", cx, cy, 90, fade(th.dim, .5f * al)); return; }
         if (kindOf(f) == "Music") { float d = 230, sp = time * .8f; alive = time; gfx::rr({cx - d / 2, cy - d / 2, d, d}, d / 2, rgb(0x1E1B28, .92f * al)); for (float k : {.84f, .68f, .52f}) gfx::ring({cx - d * k / 2, cy - d * k / 2, d * k, d * k}, d * k / 2, 1.4f, rgb(0xFFFFFF, .14f * al)); gfx::rrG({cx - 42, cy - 42, 84, 84}, 42, fade(th.a, al), fade(th.b, al), sp); gfx::icon("note", cx, cy, 46, rgb(0xFFFFFF, al)); }

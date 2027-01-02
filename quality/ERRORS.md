@@ -31,6 +31,7 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 - The pages on GitHub state the minimum versions: firmware 23.0.1 and Atmosphere 1.12.2, and for every newer firmware the Atmosphere it needs.
 - Nobody has to turn the HOME Menu on again after an update. A version must be enough for a complete update, also for whoever still uses the old name.
 - Everything the user sets stays until the user no longer wants it. No update of swiiSU, of a pack or of Atmosphere may take it away.
+- Drawings are kept in /custom/flipSU, a folder that other apps leave alone.
 
 ## Errors and risks
 | No. | Version | What happened | Cause | Rule |
@@ -163,6 +164,7 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 | E126 | Beta 1.7 | The console crashed when HOME was pressed after leaving swiiSU or tico-nect | The network was opened and never closed. Under the Homebrew Menu all apps share one process, so several unclosed clients piled up in the console's network service, which stopped with 2162-0002 and took the console along. That this was the cause follows from the order in the logs, there is no proof inside Nintendo's service | Close everything that was opened before leaving, in every app. Never hand the loader a file that is not there: it ends the console with 2347-0003 |
 | E127 | Beta 1.7 | A new installation never offered the HOME Menu | The setup guide ended with the Homebrew Menu. Who set swiiSU up again after the update of a pack believed it was complete, and the console kept starting with Nintendo's menu | The last step of the guide turns the HOME Menu on and offers the restart |
 | E128 | Beta 1.5 | swiiSU crashed when a Switch game was opened | The screen is painted once into a kept picture. The graphics memory was full, SDL does not report that, and drawing into such a picture ends the app | Every picture to draw into is made in one place that asks the driver whether it got memory. Without it the screen is painted the plain way |
+| E129 | Beta 1.8 | Everything drawn in flipSU was lost with the settings folder | Drawings lay in /config/swiisu/flipnote, and a pack emptied /config | What the user makes lives in the user's own folder: /custom/flipSU. Earlier drawings move there by themselves, a file with the same name gets a number, and tiles follow |
 
 ## Adding an error
 1. Write a test in `check.py` or `unit.cpp` that fails while the error is there.
