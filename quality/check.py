@@ -809,12 +809,12 @@ def _():  # what strangers send to syncSU, and which of two changes wins
 def syncing(*names, **env): w = tempfile.mkdtemp(dir=T); r = sp.run([sys.executable, Q + '/sync_check.py', sync('synctool', Q + '/sync_tool.cpp'), w, *names], capture_output=True, text=True, env={**os.environ, 'SWU_SYNCTHING': '', 'SWU_SYNCBASE': str(21000 + int(PORT[-4:])), **env}); need(r.returncode == 0, '\n'.join(l for l in r.stdout.split('\n') if 'FAILED' in l)[:1500] + r.stderr[-300:])
 @test('E132')
 def _():  # two devices, three devices, power cuts, conflicts, an emptied folder: nothing may be lost
-    syncing(); syncing('chaos1', 'chaos2', 'chaos3', 'chaos14', 'chaos110')
+    syncing(); syncing('chaos1', 'chaos2', 'chaos14', 'chaos110', 'chaos207', 'mesh1', 'mesh2')
 @test('E133')
 def _():  # the same with the real Syncthing on the other side
     real = os.environ.get('SWU_SYNCTHING') or shutil.which('syncthing')
     if not real: return 'skipped: Syncthing is not on this machine. Set SWU_SYNCTHING to the program'
-    syncing(SWU_SYNCTHING=real); syncing('chaos7', 'chaos8', 'chaos110', SWU_SYNCTHING=real)
+    syncing(SWU_SYNCTHING=real); syncing('chaos7', 'chaos110', 'mesh3', 'mesh4', SWU_SYNCTHING=real)
 @test('E134')
 def _():  # new apps reach everybody, also through the updaters of earlier versions, which refuse folders they don't know
     import release; d = T + '/newapps'; paths = [f'/switch/{n}/{n}.nro' for n in ('swiisu', 'filesu', 'syncsu')]

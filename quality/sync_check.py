@@ -44,7 +44,7 @@ class Su:  # a console, or a PC that runs the same
     def kill(s): s.p.kill(); s.p.wait()
 class St:  # the real Syncthing
     def __init__(s, root, name):
-        Su.n += 1; s.port = BASE + Su.n; s.gui = s.port + 40; s.home = f'{root}/{name}'; s.f = s.home + '/f'; os.makedirs(s.f); sp.run([REAL, 'generate', '--home=' + s.home, '--no-port-probing'], capture_output=True); x = rd(s.home + '/config.xml'); s.key = re.search('<apikey>([^<]+)', x)[1]; s.id = re.search('<device id="([^"]+)"', x)[1]; x = x.replace('127.0.0.1:8384', f'127.0.0.1:{s.gui}').replace('<listenAddress>default', f'<listenAddress>tcp://0.0.0.0:{s.port}')
+        Su.n += 1; s.port = BASE + Su.n; s.gui = s.port + 40; s.home = f'{root}/{name}'; s.f = s.home + '/f'; os.makedirs(s.f); [os.path.exists(s.home + '/config.xml') or sp.run([REAL, 'generate', '--home=' + s.home, x], capture_output=True) for x in ('--no-port-probing', '--no-default-folder')]; x = rd(s.home + '/config.xml'); s.key = re.search('<apikey>([^<]+)', x)[1]; s.id = re.search('<device id="([^"]+)"', x)[1]; x = x.replace('127.0.0.1:8384', f'127.0.0.1:{s.gui}').replace('<listenAddress>default', f'<listenAddress>tcp://0.0.0.0:{s.port}')
         for k, v in dict(globalAnnounceEnabled='false', localAnnounceEnabled='false', relaysEnabled='false', natEnabled='false', crashReportingEnabled='false', urAccepted='-1', startBrowser='false', reconnectionIntervalS='3', autoUpgradeIntervalH='0').items(): x = re.sub(f'<{k}>[^<]*', f'<{k}>{v}', x)
         open(s.home + '/config.xml', 'w').write(x); s.start()
     def start(s): s.p = sp.Popen([REAL, 'serve', '--home=' + s.home, '--no-browser', '--no-restart', '--no-upgrade'], stdout=open(s.home + '/log.txt', 'a'), stderr=sp.STDOUT); until(lambda: s.ask('GET', 'system/ping'), 'Syncthing starts')
@@ -147,7 +147,7 @@ def strangers():  # whoever knocks without being invited gets nothing, and distu
             except (OSError, ssl.SSLError): pass
         u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); [u.sendto(r.choice([b'', b'\x2e\xa7\xd9\x0b']) + r.randbytes(r.randrange(1, 900)), ('127.0.0.1', BASE + 90)) for _ in range(300)]
         put(A + '/y.txt', 'y'); settle(a, c, 'still working'); [s.close() for s in keep]; z = Su(w.root, 'stranger'); w.all.append(z); z.knows(c); until(lambda: c.state()['near'] and c.state()['near'][0]['asks'], 'a device that is not known asks'); time.sleep(1); z.share(c); time.sleep(3); assert not z.state()['devices'][0]['on'] and z.state()['devices'][0]['waits'] and not c.state()['offers'] and not tree(z.f), z.state()
-def chaos(seed):  # whatever comes to mind, with power cuts and pauses; in the end both must be the same
+def chaos(seed, three=False):  # whatever comes to mind, with power cuts and pauses; in the end both must be the same
     R = random.Random(seed); words = ['a', 'b', 'Gr\u00f6\u00dfe', 'c d', 'save.sav', 'x.txt', 'roms', 'pic.png', '\u00e9']
     def act(D):
         t = tree(D); fs = [x for x, v in t.items() if v != 'dir']; ds = [''] + [x for x, v in t.items() if v == 'dir']; k = R.random(); two = lambda d: (d + '/' if d else '') + R.choice(words) + str(R.randrange(4))
@@ -162,25 +162,27 @@ def chaos(seed):  # whatever comes to mind, with power cuts and pauses; in the e
                 elif x: os.rename(D + '/' + x, D + '/dir' + str(R.randrange(4)))
         except OSError: pass
     with World(f'chaos{seed}') as w:
-        a, c, A, S = w.pair()
+        if three: # a server that talks to both, and both to each other
+            b, a, c = w.pc('SERVER'), w.pc('PC'), w.console(); b.knows(a); a.knows(b); b.knows(c); a.knows(c); c.knows(a); c.knows(b); b.share(a, c); a.share(b, c); c.share(a, b); A, S = a.f, c.f; until(lambda: a.quiet() and b.quiet() and c.quiet(), 'the first exchange')
+        else: a, c, A, S = w.pair(); b = None
         for _ in range(12):
             off = R.random() < .35
             if off: a.hold(True)
-            for _ in range(R.randrange(1, 9)): act(A if R.random() < .5 else S); time.sleep(R.random() * .15)
-            a.look(); c.look(); time.sleep(R.random() * 1.5)
+            for _ in range(R.randrange(1, 9)): act(b.f if b and R.random() < .3 else A if R.random() < .5 else S); time.sleep(R.random() * .15)
+            [x.look() for x in (a, b, c) if x]; time.sleep(R.random() * 1.5)
             if R.random() < .35: c.kill(); c.start()
             if c.folder()['trouble'] == 2: c.do('decide', 'ff', R.randrange(2))
             if off: a.hold(False)
         def quiet():
-            for x in (a, c):
+            for x in (a, b, c):
                 if isinstance(x, Su) and x.folder()['trouble'] == 2: x.do('decide', 'ff', 1)
-            a.look(); c.look(); time.sleep(1.5); return not diff(A, S) and a.quiet() and c.quiet()
+            [x.look() for x in (a, b, c) if x]; time.sleep(1.5); return not diff(A, S) and not (b and diff(A, b.f)) and all(x.quiet() for x in (a, b, c) if x)
         try: until(quiet, f'chaos {seed}', 120)
         except AssertionError as e: raise AssertionError(f'{e} {list(diff(A, S).items())[:6]} {c.folder()} {c.state()["events"][:8]}')
 if __name__ == '__main__':
     EXE, DIR = sys.argv[1:3]; only = sys.argv[3:]; bad = 0
     for n in only or TESTS:
         t = time.time()
-        try: chaos(int(n[5:])) if n.startswith('chaos') else TESTS[n](); print(f'ok {n} {time.time() - t:.0f} s', flush=True)
+        try: chaos(int(n[5:])) if n.startswith('chaos') else chaos(int(n[4:]), True) if n.startswith('mesh') else TESTS[n](); print(f'ok {n} {time.time() - t:.0f} s', flush=True)
         except Exception as e: bad += 1; print(f'FAILED {n}: {e!r}'[:1800], flush=True)
     sys.exit(bad)

@@ -40,7 +40,7 @@ include $(DEVKITPRO)/libnx/switch_rules
 TARGET		:=	swiisu
 APP_TITLE	:=	swiiSU
 APP_AUTHOR	:=	Personal project
-APP_VERSION	:=	1.0.0-beta.1.7
+APP_VERSION	:=	1.0.0-beta.1.8
 BUILD		:=	build
 SOURCES		:=	source
 DATA		:=	data

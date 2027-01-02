@@ -13,6 +13,7 @@ Order Version::against(const Version& o, bool* higher) const {
     } return r;
 }
 void Version::bump(uint64_t device, uint64_t now) { size_t i = 0; while (i < c.size() && c[i].first < device) i++; if (i < c.size() && c[i].first == device) c[i].second = std::max(c[i].second + 1, now); else c.insert(c.begin() + i, {device, std::max<uint64_t>(1, now)}); }
+void Version::join(const Version& o) { for (auto& k : o.c) { size_t i = 0; while (i < c.size() && c[i].first < k.first) i++; if (i < c.size() && c[i].first == k.first) c[i].second = std::max(c[i].second, k.second); else c.insert(c.begin() + i, k); } } // knows of both
 int32_t blockFor(int64_t size) { int32_t b = 128 << 10; while (b < 16 << 20 && size >= 2000ll * b) b *= 2; return b; }
 std::string hashAll(const std::string& h) { uint8_t o[32]; sec::sha(h.data(), h.size(), o); return std::string((char*)o, 32); }
 bool beats(const Info& a, const Info& b) { bool high; Order o = a.ver.against(b.ver, &high); if (o == Newer) return true; if (o == Older) return false; if (a.invalid != b.invalid) return b.invalid; if (o == Same) return false; if (a.time != b.time) return a.time > b.time; if (a.ns != b.ns) return a.ns > b.ns; return high; }

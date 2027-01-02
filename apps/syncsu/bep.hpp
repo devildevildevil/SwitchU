@@ -9,7 +9,7 @@ namespace bep {
 enum Order { Same, Newer, Older, Apart }; // Apart: both were changed without knowing of each other
 struct Version { std::vector<std::pair<uint64_t, uint64_t>> c; // device, counter; by device
     Order against(const Version& o, bool* higher = nullptr) const; // higher: who counts as the better one when apart, the same on every device
-    void bump(uint64_t device, uint64_t now); bool operator==(const Version& o) const { return against(o) == Same; } bool none() const { return c.empty(); } };
+    void bump(uint64_t device, uint64_t now); void join(const Version& o); bool operator==(const Version& o) const { return against(o) == Same; } bool none() const { return c.empty(); } };
 typedef std::shared_ptr<const std::string> Hashes; // 32 bytes for every block
 struct Info {
     std::string name; int type = 0; /* 0 file, 1 folder, the rest links */ int64_t size = 0, time = 0; int32_t ns = 0; uint32_t perm = 0644; bool gone = false, invalid = false, noPerm = true;

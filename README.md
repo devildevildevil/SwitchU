@@ -1,5 +1,5 @@
 # swiiSU
-The front end of a Nintendo Switch running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Version: Beta 1.7.** Its six apps are boostSU (overclock), cheatSU (cheats), flipSU (drawing), Activity Logbook, tico-nect (emulators) and swiiSU UPDATER.
+The front end of a Nintendo Switch running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Version: Beta 1.8.** Its eight apps are boostSU (overclock), cheatSU (cheats), flipSU (drawing), fileSU (files), syncSU (the same folders on PC and server), Activity Logbook, tico-nect (emulators) and swiiSU UPDATER.
 
 | Works with | |
 |---|---|
@@ -46,7 +46,7 @@ Formatting erases **everything on it, and emuMMC is on it**. Copy these folders 
 | `Nintendo` | Installed games of the original system |
 | `config/swiisu` | Your Home, settings and pictures |
 | `custom` | Your own pictures and songs, and in `custom/flipSU` everything you draw |
-| `backup/swiisu` | Your save copies, and a small second copy of your settings |
+| `backup` | Your save copies, a small second copy of your settings, and what syncSU put aside |
 | `JKSV`, `save` | Other save copies |
 | `roms`, `retroarch`, `switch` | Emulated games, emulators and homebrew |
 | `atmosphere/contents` | Mods and cheats |
@@ -164,6 +164,24 @@ Draw page after page and watch them move. An app of our own, flat and simple, in
 - **Sound:** four sounds per page out of twelve, and music from `/custom/flipSU/music`. There is no microphone recording.
 - **Old flipnotes:** put `.ppm` files from the handheld in `/custom/flipSU/old`, then *Open old flipnotes*. Their sounds and music come along.
 - **Sharing:** a moving picture (GIF) in `/custom/flipSU/shared`. On Home, choose an empty space, then *Add to this space > Picture*, and it moves there. Drawings save themselves in `/custom/flipSU`.
+
+## fileSU
+Looks through the SD card, and through what can be read of the console's own memory. **System > fileSU**.
+- **A** opens a folder, a picture or a text; **X** shows everything else: rename, move, copy, details, new folder, delete. **Y** chooses several at once. Any file can also be looked at byte by byte.
+- **At your own risk:** a notice before the first use has to be accepted.
+- **Deleting asks twice.** The second time, **A** keeps the files. There is no trash.
+- **What belongs to the system can't be changed:** Atmosphère (the folders of mods and cheats are yours), Hekate, the emuMMC, Nintendo's folders, the start files, and swiiSU with its apps and settings. Every change asks `source/guard.cpp` for every single file. The console's memory is only read.
+- Nothing is replaced: when a name is taken, the newcomer gets a number.
+
+## syncSU
+Keeps folders the same on the console, a PC and a server. The other side runs [Syncthing](https://syncthing.net) 1.x or 2.x. **System > syncSU**; the steps are in `docs/README.md`.
+- **Finding each other:** devices announce themselves on the network. *Search harder* asks every address for networks that hide them. An address, an ID, a page for the phone and a code to scan do the rest. A server somewhere else is found by its address, or by its ID over Syncthing's public lookup (not tried on a console yet). Relays are not used.
+- **Three ways:** both directions, only send, only receive. Folders that belong to the console, such as the album, are only sent.
+- **Several devices** can share one folder, so a server can stand between the PC and the console.
+- **Nothing gets lost:** what others replace or delete waits in `/backup/syncsu` for 30 days; two changes that did not know of each other stay as two files; a power cut in the middle is put right at the next start; if the folder, or more than half of it, is suddenly gone, it asks before anything is deleted elsewhere.
+- **Only while it is open.** The console stays awake as long as something is on its way.
+- **Protected:** TLS 1.3, and each device is known by its key. Strangers get no further than the greeting. This console's key, devices and folders are in `/switch/syncsu`, with a second copy in `/backup/syncsu/.keep`.
+- It speaks the Block Exchange Protocol of Syncthing by itself (`apps/syncsu/bep.cpp`), over wolfSSL, which `tools/get_wolfssl.sh` fetches. The tests run against the real program when `SWU_SYNCTHING` names it: `quality/sync_check.py`.
 
 ## cheatSU
 Cheats for the game that is open. Start a game, load your save, press **HOME**, then **X** on it > *Cheats* (or **System > cheatSU**). **Only for games played alone and offline.** Save in the game first.
@@ -382,7 +400,7 @@ Send `/config/swiisu/log.txt` (and `log-previous.txt`). They show each start ste
 | `source/clip.cpp` | Sound clips |
 | `source/platform_pc.cpp` | PC stand-in |
 | `source/kit.hpp` | The shared look of the five apps |
-| `apps/cheatsu`, `apps/updates`, `apps/flipsu`, `apps/logbook`, `apps/tico` | cheatSU, Updates, flipSU, Activity Logbook and tico-nect (`make APP=cheatsu` and so on) |
+| `apps/cheatsu`, `apps/updates`, `apps/flipsu`, `apps/logbook`, `apps/tico`, `apps/boost`, `apps/filesu`, `apps/syncsu` | cheatSU, Updates, flipSU, Activity Logbook, tico-nect, boostSU, fileSU and syncSU (`make APP=cheatsu` and so on) |
 
 ## Build it again
 Uploading `swiiSU-source.zip` to the GitHub repository starts the build by itself (`.github/workflows/make-nro.yml`); the result is `swiiSU-sd-card.zip` under Releases. With devkitPro installed, `make` works too. `tools/make_kit.py` puts the install kit together, and `tools/make_guide.py` turns this file into the offline guide.

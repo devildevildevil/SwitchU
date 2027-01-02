@@ -41,5 +41,5 @@ private:
     const bep::Info* winner(const std::string& n) const; bool needs(const std::string& n); void consider(const std::string& n); void considerAll(); void fail(const std::string& n, const std::string& why, int secs);
     bool lookStep(int ms), readSome(int ms); void endRead(); void settled(const Found& f, const std::string& h); void missing(), suspects(); void tidyOld(); void tidyParts(); std::string aside() const;
     bool pullStep(int ms, const Ask& ask); int begin(const std::string& n); bool advance(Pull& p, int ms, const Ask& ask, bool& dead); bool finish(Pull& p); void stop(Pull& p); bool remove(const std::string& n, const bep::Info& w); std::string clear(const std::string& n, const bep::Info& now, bool& retry); std::string keep(const std::string& n); std::string parents(const std::string& n);
-    std::string conflict(const std::string& n, uint64_t by); bool giveWay(const std::string& d); static int32_t ids; int64_t clock() const; std::string marker() const { return root + "/.stfolder"; } bool there() const;
+    std::string conflict(const std::string& n, uint64_t by); bool giveWay(const std::string& d); void revive(Own& i); static int32_t ids; int64_t clock() const; std::string marker() const { return root + "/.stfolder"; } bool there() const;
 };
