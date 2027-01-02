@@ -880,6 +880,7 @@ int main(int argc, char** argv) {
     if (!home) fell = crashes(); if (fell) ::note("closed by a crash the last " + std::to_string(fell) + " time(s)"); // never leaves the user in a loop
     if (!home && fell >= 2 && exists(plat::sd() + kKept) && plat::launchNro(kKept, "").empty()) { ::note("opened the original Homebrew Menu instead"); healthy(); plat::quit(); return 0; } art::off = fell > 0;
     if (argc > 1 && std::string(argv[1]) == "--restore-menu") { note = setMain(false); if (note.empty()) note = "Back to normal. The original Homebrew Menu is in place."; } else if (!home && plat::runningFrom() == kSelf) refreshMain();
+    renewHome();
     if (SDL_Init(SDL_INIT_VIDEO | (home ? 0 : SDL_INIT_AUDIO) | SDL_INIT_GAMECONTROLLER) != 0 && SDL_Init(SDL_INIT_VIDEO) != 0) { ::note(std::string("stopped: SDL, ") + SDL_GetError()); plat::quit(); return 1; }
     int w = plat::outputWidth(), h = w * 9 / 16, flags = getenv("SWU_SCRIPT") ? SDL_WINDOW_HIDDEN : 0;
     SDL_Window* win = SDL_CreateWindow("swiiSU", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, flags); int rc = 1;

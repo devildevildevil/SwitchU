@@ -61,7 +61,7 @@ bool scanAll(Library& l); // false: the SD card stopped answering, keep the old 
 void scanFixed(Library& l);
 void scanRoms(Library& l);
 void startSaves(); void putLater(const std::string& path, const std::string& text); void flushSaves(); void stopSaves(); bool saveFailed();
-void adoptOldName(), oldNameAgain(); void modern(std::string& s); extern const char* kAdded; std::string addSong(Store& st, const std::string& file);
+void adoptOldName(), oldNameAgain(); void modern(std::string& s); std::string formerly(const std::string& path); /* the same file under its old name, if that is on the card */ extern const char* kAdded; std::string addSong(Store& st, const std::string& file);
 void note(const std::string& s); int runJob(void* job); /* the thread of a Job: whatever goes wrong inside becomes a message */ double startedAt(); // log.txt
 extern char lastStep[64]; void step(const char* s); // what the picture worker is doing, written to the log if the app crashes
 int crashes(); void healthy(); // starts in a row that ended in a crash; healthy() resets the count
@@ -72,7 +72,7 @@ void saveRomCache(const Library& l); void loadNames(Library& l); void saveNames(
 extern const char *kSelf, *kMenu, *kKept;
 bool isMain();
 std::string setMain(bool on); // "" on success, otherwise what to tell the user (nothing was changed)
-bool homeReady(); bool homeTool(const std::string& path); bool homeOn(); std::string setHome(bool on); // swiiSU as the real HOME Menu; takes effect after a restart
+bool homeReady(); bool homeTool(const std::string& path); bool homeOn(); void renewHome(); bool homeTooNewForOld(); std::string setHome(bool on); // swiiSU as the real HOME Menu; takes effect after a restart
 bool copyChecked(const std::string& from, const std::string& to);
 void refreshMain();           // after an update, brings the installed copy up to date
 struct Item { std::string name; bool dir; };

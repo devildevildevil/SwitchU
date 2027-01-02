@@ -20,13 +20,15 @@ Siga na ordem e não pule nada. Os nomes entre **negrito** aparecem na tela exat
 
 | Sua firmware | Atmosphère, no mínimo | Situação |
 |---|---|---|
-| 23.0.1 | 1.12.2 | Testado no console |
+| 23.0.1 | 1.12.2 | Testado no console em todas as versões até a Beta 1.5 |
 | 23.5.0 | 1.12.2 | Preparado, ainda não testado num console |
 | 23.6.0 | 1.12.3 | Preparado, ainda não testado num console |
 
+A Beta 1.6 foi testada no PC, com os arquivos reais da Beta 1.5 e o Atmosphère puro. Ela ainda não rodou num console. Se algo der errado, segure **L e R** enquanto o console liga: o menu da Nintendo volta.
+
 Para ver as suas: **Configurações do console** > **Console**. O número depois de `AMS` é o do Atmosphère.
 
-> **O SwitchU Beta 1.5 e os mais antigos não funcionam na firmware 23.6.0:** o console não chega a nenhum menu. Atualize primeiro para o swiiSU, ligue de novo o HOME Menu e só depois atualize a firmware.
+> **O SwitchU Beta 1.5 e os mais antigos não podem ser o HOME Menu na firmware 23.6.0:** o console não chega a nenhum menu. Atualize primeiro para o swiiSU, abra-o uma vez e só depois atualize a firmware.
 
 ---
 
@@ -73,8 +75,9 @@ O **SwitchU agora se chama swiiSU**. Ao atualizar, tudo passa sozinho para os no
 1. Com o Wi-Fi ligado, abra **System** > **swiiSU UPDATER**. No SwitchU ele aparece como **SwitchU Updater**.
 2. Escolha **swiiSU and its apps** (no SwitchU, **SwitchU and its apps**) > **Update to Beta 1.6**. Se quiser atualizar também os outros homebrews, volte uma tela e use **Update everything**.
 3. Espere terminar. Nada é trocado antes de todos os arquivos chegarem e serem conferidos.
-4. Escolha **Close and open the new swiiSU** (no SwitchU, **Close and open the new SwitchU**).
-5. Abra **System** > **HOME Menu**. Se aparecer **Turn on**, ligue de novo: a parte que fica por trás do menu também mudou nesta versão.
+4. Escolha **Restart now**, ou **Close and open the new swiiSU** se for essa a opção que aparecer.
+
+Na primeira abertura, tudo passa para os nomes novos, e a parte que fica por trás do HOME Menu também é trocada. Você não precisa ligar nada de novo.
 
 **3. Confira:** em **System** > **System information**, a linha **swiiSU** diz **Beta 1.6**.
 
@@ -86,7 +89,7 @@ Nas próximas versões, basta o passo 2.
 3. Copie para a raiz do SD card, ou seja, a primeira tela que aparece quando você abre o disco.
 4. Quando o Windows perguntar, escolha **Substituir os arquivos no destino**.
 5. Ejete o SD card com segurança e ligue o console.
-6. Se **System** > **HOME Menu** oferecer **Turn on**, ligue de novo.
+6. Abra o swiiSU. Se ele já era o HOME Menu, continua sendo.
 
 Home, configurações, saves e jogos continuam como estavam nos dois jeitos.
 

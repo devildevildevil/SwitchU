@@ -23,11 +23,13 @@ The project's source is on the branch `source`.
 
 | Your firmware | Atmosphère, at least | State |
 |---|---|---|
-| 23.0.1 | 1.12.2 | Tried on the console |
+| 23.0.1 | 1.12.2 | Every version up to Beta 1.5 was tried on the console |
 | 23.5.0 | 1.12.2 | Built for it, not tried on a console yet |
 | 23.6.0 | 1.12.3 | Built for it, not tried on a console yet |
 
-> **SwitchU Beta 1.5 and older do not work on firmware 23.6.0**: the console does not reach any menu. Update to swiiSU first, turn the HOME Menu on again, and only then update the firmware.
+Beta 1.6 was tested on a PC, with the real files of Beta 1.5 and plain Atmosphère. It has not run on a console yet. If anything goes wrong, hold **L and R** while the console starts: Nintendo's menu comes back.
+
+> **SwitchU Beta 1.5 and older can't be the HOME Menu on firmware 23.6.0**: the console does not reach any menu. Update to swiiSU first, open it once, and only then update the firmware.
 
 ## The apps
 | App | What it does |

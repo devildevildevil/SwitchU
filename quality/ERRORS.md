@@ -29,6 +29,7 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 - Whoever uses an older version can always update to the newest one, also across a change of names, and can go back.
 - App icons are simple: one sign and the name in the project's own typeface, drawn by tools/make_tool_icons.py.
 - The pages on GitHub state the minimum versions: firmware 23.0.1 and Atmosphere 1.12.2, and for every newer firmware the Atmosphere it needs.
+- Nobody has to turn the HOME Menu on again after an update. A version must be enough for a complete update, also for whoever still uses the old name.
 
 ## Errors and risks
 | No. | Version | What happened | Cause | Rule |
@@ -155,6 +156,7 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 | E120 | Beta 1.6 | The HOME Menu would not start on firmware 23.6.0 | The system part was built with a library that knows firmware up to 23.5.0 and ends itself on anything newer, before swiiSU's own way back to Nintendo's menu is running | Build the system part with the library of the newest Atmosphere, and never end because a firmware is newer than the library. Look at this with every new firmware, before the console is updated |
 | E121 | Beta 1.6 | A new name could have locked out everybody on Beta 1.5 | Its updater refuses the whole list of files when a single one lies in a folder it does not know | Every release keeps update.json with the old folders beside swiisu.json with the new ones. The new version moves everything on its first start, and putting the old version back also brings the old names back |
 | E122 | Beta 1.6 | The guide left out a console without games | It said to hold R while opening a game, and a formatted console has none | Every step of the guide is followed on an empty card with plain Atmosphere before a release |
+| E123 | Beta 1.6 | After an update, the way back to Nintendo's menu would have done nothing | The part in use was only recognized when it had the size of the newest one. Beta 1.6 is the first public version that brings a new part, so turning off, L and R and the three failed starts would all have been skipped | Our part is recognized in every version by size and SHA-256, kept in home-part.txt. The first start after an update or after going back puts the right one in use. Every new part must be known to the version after it |
 
 ## Adding an error
 1. Write a test in `check.py` or `unit.cpp` that fails while the error is there.

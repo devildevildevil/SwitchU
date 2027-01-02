@@ -115,7 +115,7 @@ The first version of this file (0.10.0) did stop the console. This one, made in 
 | **System > System information** | Firmware 23.0.1, Atmosphère 1.12.2, emuMMC |
 
 ### Update swiiSU
-Repeat step 5 with the newer kit, and step 6 if you use the start-up pictures. Settings and Home stay. **Coming from SwitchU, the name up to Beta 1.5**: the first start moves everything from `/config/switchu` to `/config/swiisu`, gives the apps their new folders and removes the old files; there is nothing to do by hand. *Put the previous version back* in the updater also brings the old names back. If **System > HOME Menu** then offers *Turn on*, the part that runs in the background is newer too: turn it on again.
+Repeat step 5 with the newer kit, and step 6 if you use the start-up pictures. Settings and Home stay. **Coming from SwitchU, the name up to Beta 1.5**: the first start moves everything from `/config/switchu` to `/config/swiisu`, gives the apps their new folders and removes the old files; there is nothing to do by hand. *Put the previous version back* in the updater also brings the old names back. The part that runs behind the HOME Menu is replaced by itself on the first start, and the next restart uses it.
 
 ### Update the pack, Atmosphère or the firmware
 1. **First: System > HOME Menu > Turn off and restart.** A system part for another version can keep the console from starting. SwitchU Beta 1.5 and older stop on firmware 23.6.0 before any way back works: update to swiiSU first.

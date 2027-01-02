@@ -25,7 +25,8 @@
   "A freshly formatted console with a fresh Atmosphere can install it without errors: the published files hold everything it needs.",
   "Whoever uses an older version can always update to the newest one, also across a change of names, and can go back.",
   "App icons are simple: one sign and the name in the project's own typeface, drawn by tools/make_tool_icons.py.",
-  "The pages on GitHub state the minimum versions: firmware 23.0.1 and Atmosphere 1.12.2, and for every newer firmware the Atmosphere it needs."
+  "The pages on GitHub state the minimum versions: firmware 23.0.1 and Atmosphere 1.12.2, and for every newer firmware the Atmosphere it needs.",
+  "Nobody has to turn the HOME Menu on again after an update. A version must be enough for a complete update, also for whoever still uses the old name."
  ],
  "errors": [
   {
@@ -881,6 +882,13 @@
    "title": "The guide left out a console without games",
    "cause": "It said to hold R while opening a game, and a formatted console has none",
    "rule": "Every step of the guide is followed on an empty card with plain Atmosphere before a release"
+  },
+  {
+   "id": "E123",
+   "version": "Beta 1.6",
+   "title": "After an update, the way back to Nintendo's menu would have done nothing",
+   "cause": "The part in use was only recognized when it had the size of the newest one. Beta 1.6 is the first public version that brings a new part, so turning off, L and R and the three failed starts would all have been skipped",
+   "rule": "Our part is recognized in every version by size and SHA-256, kept in home-part.txt. The first start after an update or after going back puts the right one in use. Every new part must be known to the version after it"
   }
  ]
 }

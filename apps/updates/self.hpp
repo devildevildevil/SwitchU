@@ -14,7 +14,7 @@ std::string latest(Edition& e, Job* j);                   // "" or a message
 bool parse(const std::string& list, Edition& e);
 std::vector<size_t> differing(const Edition& e, Job* j);  // files that are missing or not the same
 std::string install(const Edition& e, const std::vector<size_t>& which, Job& j, bool& restart);
-bool canUndo(); std::string undo();
+bool canUndo(); std::string undo(bool* off); // off: the HOME Menu had to be turned off for it
 void recover();                                           // the console went off while files changed places: finish it
 void finish(const std::string& own);                      // a running app can't replace itself: done after it has closed
 }

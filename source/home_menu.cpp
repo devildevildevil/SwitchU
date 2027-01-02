@@ -2,20 +2,48 @@
 // uLaunch's system part (uSystem, by XorTroll and contributors, GPL-2.0) takes the place of Nintendo's menu, owns the running game, sleep and the HOME
 // button, and opens a menu of our choice as a library applet. This file is our side of that conversation. The formats below follow uLaunch 1.2.6 exactly.
 #include "library.hpp"
+#include "unzip.hpp"
+#include "version.hpp"
 #include <cstring>
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
 #include <sys/stat.h>
 static const char* kLive = "/atmosphere/contents/0100000000001000/exefs.nsp"; static const char* kPart = "/ulaunch/bin/uSystem/exefs.nsp"; static const char* kOurs = "/ulaunch/bin/uMenu/swiisu";
 static long sizeOf(const std::string& p) { struct stat s; return stat(p.c_str(), &s) ? -1 : (long)s.st_size; }
 bool homeTool(const std::string& p) { return p == "/switch/cheatsu/cheatsu.nro" || p == "/switch/swiisu-updater/swiisu-updater.nro" || p == "/switch/logbook/logbook.nro" || p == "/switch/tico-nect/tico-nect.nro" || p == "/switch/boostsu/boostsu.nro"; } // our own tools work beside a suspended game
 bool homeReady() { std::string d = plat::sd(); return exists(d + kPart) && exists(d + kOurs) && exists(d + "/ulaunch/bin/uMenu/main"); }
-bool homeOn() { long n = sizeOf(plat::sd() + kLive); return n > 0 && n == sizeOf(plat::sd() + kPart); }
+// The part in use was put there by whichever version turned it on. An update brings a new one beside it, so ours is recognized by what it is, not by being the newest.
+// Otherwise the way back to Nintendo's menu would do nothing right after an update.
+static const struct { long size; const char* sha; } kEarlier[] = {{599459, "2088b3affd2d8f2c609d51aad1ded5a63a8c0bf08479f6a5d1cc6248def67d0b"}}; // Beta 1 to Beta 1.5, which kept no record
+struct Kept { int build = 0; long size = 0; std::string sha; };
+static std::string record() { return plat::sd() + "/config/swiisu/home-part.txt"; }
+static Kept kept() { Kept k; std::vector<uint8_t> b; if (!readFile(record(), b)) return k; std::string s(b.begin(), b.end()); char h[65] = ""; if (sscanf(s.c_str(), "%d %ld %64s", &k.build, &k.size, h) != 3) return Kept(); k.sha = h; return k; }
+static void keep(long n, const std::string& sha) { writeSafe(record(), std::to_string(SWU_BUILD) + " " + std::to_string(n) + " " + sha + "\n"); }
+static std::string shaOf(const std::string& p) { std::vector<uint8_t> b; if (!readFile(p, b) || b.empty()) return ""; unzip::Sha h; h.add(b.data(), b.size()); return h.end(); }
+static bool ours(const std::string& sha) { if (sha.empty()) return false; for (auto& e : kEarlier) if (sha == e.sha) return true; return sha == kept().sha || sha == shaOf(plat::sd() + kPart); }
+static bool known(long n) { for (auto& e : kEarlier) if (n == e.size) return true; return n == kept().size; }
+bool homeOn() { long n = sizeOf(plat::sd() + kLive); return n > 0 && (n == sizeOf(plat::sd() + kPart) || known(n)); }
+void renewHome() { // after an update, or after going back: the part in use becomes the one that came with this version. It works from the next restart on
+    std::string live = plat::sd() + kLive, part = plat::sd() + kPart; long n = sizeOf(live), m = sizeOf(part); if (n <= 0 || m <= 0 || (n != m && !known(n))) return; Kept k = kept(); if (k.build == SWU_BUILD && k.size == n && n == m) return; // looked at once per version
+    std::string is = shaOf(live), now = shaOf(part); if (is.empty() || now.empty()) return;
+    if (is != now) { if (!ours(is)) return; std::string fresh = live + ".new"; if (!copyChecked(part, fresh)) { remove(fresh.c_str()); note("the new HOME Menu part could not be written, the one before stays"); return; } if (remove(live.c_str()) != 0) { remove(fresh.c_str()); return; } if (rename(fresh.c_str(), live.c_str()) != 0) { note("the HOME Menu part is missing: Nintendo's menu comes with the next restart"); return; } note("the HOME Menu part of this version is in place, used from the next restart on"); }
+    keep(m, now);
+}
+bool homeTooNewForOld() { // the part of Beta 1.5 and before ends itself on firmware 23.6.0 and newer
+#ifdef __SWITCH__
+    return hosversionGet() >= MAKEHOSVERSION(23, 6, 0);
+#else
+    return getenv("SWU_NEWFIRMWARE") != nullptr;
+#endif
+}
 // Only this one file decides which HOME Menu starts. Themes and everything else in that folder stay as they are.
 std::string setHome(bool on) {
     std::string d = plat::sd(), live = d + kLive, other = live + ".before-swiisu"; if (on == homeOn()) return "";
-    if (!on) { if (sizeOf(live) < 0) return ""; if (remove(live.c_str()) != 0) return "The change could not be saved. Nothing was replaced."; if (exists(other)) rename(other.c_str(), live.c_str()); return ""; }
+    if (!on) { if (sizeOf(live) < 0) return ""; bool again = exists(other) && ours(shaOf(other)); /* an older part of our own is not the menu from before */ if (remove(live.c_str()) != 0) return "The change could not be saved. Nothing was replaced."; remove(record().c_str()); if (again) remove(other.c_str()); else if (exists(other)) rename(other.c_str(), live.c_str()); return ""; }
     if (!homeReady()) return "The HOME Menu files are not on the SD card."; makeDirs(live.substr(0, live.rfind('/'))); std::string fresh = live + ".new"; if (!copyChecked(d + kPart, fresh)) return "The change could not be saved. Nothing was replaced.";
     if (exists(live)) { remove(other.c_str()); if (rename(live.c_str(), other.c_str()) != 0) { remove(fresh.c_str()); return "The change could not be saved. Nothing was replaced."; } }
-    if (rename(fresh.c_str(), live.c_str()) != 0) { if (exists(other)) rename(other.c_str(), live.c_str()); return "The change could not be saved. Nothing was replaced."; } return "";
+    if (rename(fresh.c_str(), live.c_str()) != 0) { if (exists(other)) rename(other.c_str(), live.c_str()); return "The change could not be saved. Nothing was replaced."; } keep(sizeOf(live), shaOf(live)); return "";
 }
 
 #ifdef SWU_HOME
