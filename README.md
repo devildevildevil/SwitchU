@@ -1,6 +1,6 @@
 # swiiSU
 *Called SwitchU up to Beta 1.5. Updating from there moves everything to the new names by itself.*
-A front end for a Nintendo Switch 1 running Atmosphère inspired by iisu: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Beta 1.6.**
+A front end for a Nintendo Switch 1 running Atmosphère inspired by iisu: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Beta 1.7.**
 
 Step-by-step installation, in Portuguese: **[COMO INSTALAR.md](COMO%20INSTALAR.md)**
 
@@ -27,7 +27,7 @@ The project's source is on the branch `source`.
 | 23.5.0 | 1.12.2 | Built for it, not tried on a console yet |
 | 23.6.0 | 1.12.3 | Built for it, not tried on a console yet |
 
-Beta 1.6 was tested on a PC, with the real files of Beta 1.5 and plain Atmosphère. It has not run on a console yet. If anything goes wrong, hold **L and R** while the console starts: Nintendo's menu comes back.
+Beta 1.6 ran on a console with firmware 23.0.1 and Atmosphère 1.12.3. Beta 1.7 was tested on a PC only, and nobody has seen its new HOME Menu part on a console yet. If anything goes wrong, hold **L and R** while the console starts: Nintendo's menu comes back.
 
 > **SwitchU Beta 1.5 and older can't be the HOME Menu on firmware 23.6.0**: the console does not reach any menu. Update to swiiSU first, open it once, and only then update the firmware.
 
@@ -52,6 +52,12 @@ Beta 1.6 was tested on a PC, with the real files of Beta 1.5 and plain Atmosphè
 
 ## Updating
 **System > swiiSU UPDATER > swiiSU and its apps.** Every file is compared and checked, only what changed is downloaded, and *Put the previous version back* undoes it.
+
+## What you set up stays
+Some packs clean the SD card when they update. The CNX Updater empties the folder `/config` and removes the HOME Menu of swiiSU, without listing either. From Beta 1.7 on, nothing is lost:
+- Your Home, pictures, drawings, settings and keys have a second copy in `/switch/swiisu/.keep`. A smaller one, without keys, is in `/backup/swiisu`, together with your copies of game saves.
+- **After updating the pack, open swiiSU once** from the Album or the Homebrew Menu. Everything is put back by itself, and after a restart the console starts with swiiSU again.
+- To really start from zero, delete `/config/swiisu`, `/switch/swiisu/.keep` and `/backup/swiisu`.
 
 ## A fan project, free for everyone
 swiiSU is made by a fan, for fans. It has **no profit and no commercial purpose**, and nobody may be charged for it.
