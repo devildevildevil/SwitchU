@@ -104,6 +104,6 @@ std::string fallbackFont() {
     return env("SWU_FALLBACK", "");
 #endif
 }
-std::string address() { return getenv("SWU_OFFLINE") ? "" : "127.0.0.1"; } void buzz(bool) {}
+std::string address() { if (const char* f = getenv("SWU_IPFILE")) { std::vector<uint8_t> b; readFile(f, b); return std::string(b.begin(), b.end()); } return getenv("SWU_OFFLINE") ? "" : env("SWU_IP", "127.0.0.1"); } void buzz(bool) {}
 }
 #endif
