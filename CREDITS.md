@@ -20,6 +20,8 @@ swiiSU is made by a fan, for fans, without profit. None of it would exist withou
 | [SDL2, SDL2_ttf, SDL2_image](https://www.libsdl.org) | Sam Lantinga and the SDL community | Pictures, text and sound | zlib |
 | [FreeType, HarfBuzz, libpng, libjpeg-turbo, libwebp, zlib](https://freetype.org) | Their own projects | Used by SDL for fonts and pictures | Free licenses |
 | [curl](https://curl.se) | Daniel Stenberg and contributors | Downloads | curl license |
+| [wolfSSL](https://github.com/wolfSSL/wolfssl) | wolfSSL Inc. | The protected connections of syncSU, which is under the same license | GPL-3.0 |
+| [Syncthing](https://syncthing.net) | The Syncthing Foundation and contributors | syncSU follows its published way of speaking. Nothing of its code is included | MPL-2.0 |
 | [dr_mp3, dr_wav](https://github.com/mackron/dr_libs) | David Reid, with minimp3 by lieff | Plays MP3 and WAV | Public domain |
 | [stb_vorbis](https://github.com/nothings/stb) | Sean Barrett | Plays Ogg | Public domain |
 | [SKK-JISYO.ML](https://github.com/skk-dev/dict) | SKK Openlab | Words for the Japanese keyboard, shortened | GPL-2.0 or later |

@@ -1,4 +1,4 @@
-# Como instalar o swiiSU (Beta 1.7)
+# Como instalar o swiiSU (Beta 1.8)
 Siga na ordem e não pule nada. Os nomes entre **negrito** aparecem na tela exatamente assim, em inglês.
 
 **Escolha o seu caso:**
@@ -24,7 +24,7 @@ Siga na ordem e não pule nada. Os nomes entre **negrito** aparecem na tela exat
 | 23.5.0 | 1.12.2 | Preparado, ainda não testado num console |
 | 23.6.0 | 1.12.3 | Preparado, ainda não testado num console |
 
-A Beta 1.6 rodou num console com a firmware 23.0.1 e o Atmosphère 1.12.3. A Beta 1.7 foi testada só no PC, e a nova parte do HOME Menu ainda não foi vista num console. Se algo der errado, segure **L e R** enquanto o console liga: o menu da Nintendo volta.
+A Beta 1.7 roda num console com a firmware 23.0.1 e o Atmosphère 1.12.3, também como HOME Menu. As novidades da Beta 1.8, o fileSU e o syncSU, foram testadas só no PC. Se algo der errado, segure **L e R** enquanto o console liga: o menu da Nintendo volta.
 
 Para ver as suas: **Configurações do console** > **Console**. O número depois de `AMS` é o do Atmosphère.
 
@@ -73,13 +73,13 @@ O **SwitchU agora se chama swiiSU**. Ao atualizar, tudo passa sozinho para os no
 
 **2. Atualize**
 1. Com o Wi-Fi ligado, abra **System** > **swiiSU UPDATER**. No SwitchU ele aparece como **SwitchU Updater**.
-2. Escolha **swiiSU and its apps** (no SwitchU, **SwitchU and its apps**) > **Update to Beta 1.7**. Se quiser atualizar também os outros homebrews, volte uma tela e use **Update everything**.
+2. Escolha **swiiSU and its apps** (no SwitchU, **SwitchU and its apps**) > **Update to Beta 1.8**. Se quiser atualizar também os outros homebrews, volte uma tela e use **Update everything**.
 3. Espere terminar. Nada é trocado antes de todos os arquivos chegarem e serem conferidos.
 4. Escolha **Restart now**, ou **Close and open the new swiiSU** se for essa a opção que aparecer.
 
 Na primeira abertura, tudo passa para os nomes novos, e a parte que fica por trás do HOME Menu também é trocada. Você não precisa ligar nada de novo.
 
-**3. Confira:** em **System** > **System information**, a linha **swiiSU** diz **Beta 1.7**.
+**3. Confira:** em **System** > **System information**, a linha **swiiSU** diz **Beta 1.8**.
 
 Nas próximas versões, basta o passo 2.
 
@@ -117,8 +117,26 @@ Home, configurações, saves e jogos continuam como estavam nos dois jeitos.
 | cheatSU | Cheats offline | X em um jogo aberto > Cheats |
 | flipSU | Desenho e animação | Aba Switch |
 | Activity Logbook | Horas de jogo | System |
+| fileSU | Navegar no SD card: ler, renomear, mover, copiar e deletar | System |
+| syncSU | Manter pastas iguais no console, no PC e no servidor, com o Syncthing | System |
 | tico-nect | Baixa os emuladores do TICO | System |
 | swiiSU UPDATER | Atualiza tudo pela internet | System |
+
+### Como usar o syncSU
+O outro lado precisa do [Syncthing](https://syncthing.net/downloads/), um programa gratuito para Windows, Linux, macOS, servidores e celulares.
+1. No PC ou servidor, instale e abra o Syncthing. Se o Windows perguntar, permita a rede **privada**. A página dele abre no navegador, em `127.0.0.1:8384`.
+2. No console, abra **System** > **syncSU** > **Choose your PC or server** e escolha o aparelho que aparecer. Não apareceu? Use **Type an address** com o IP do PC, ou **Paste it from a PC or phone** para colar o ID pelo navegador.
+3. No PC, a página do Syncthing mostra que **Nintendo Switch** quer se conectar. Clique em **Adicionar dispositivo** e em **Salvar**.
+4. No console, escolha a pasta. Os desenhos do flipSU, as cópias de saves, os jogos dos emuladores e as capturas de tela já aparecem como sugestão.
+5. No PC, aceite a pasta, escolha onde ela fica e salve. Pronto.
+
+- **PC, servidor e console:** conecte o console só ao servidor e compartilhe no servidor a mesma pasta com os dois. Assim o PC não precisa estar ligado junto com o console.
+- A sincronização acontece **enquanto o syncSU está aberto**, e continua de onde parou.
+- O que outro aparelho troca ou apaga fica guardado por 30 dias em `backup/syncsu`.
+- Se a pasta aparecer vazia de repente, **nada é apagado no PC**: o syncSU pergunta antes.
+
+### Como usar o fileSU
+Na primeira vez ele mostra um aviso que você precisa ler e aceitar: **toda alteração feita por ele é por sua conta e risco.** Deletar pede duas confirmações, e não existe lixeira. Arquivos do sistema só podem ser lidos e copiados.
 
 ### Antes de usar o overclock
 - Ele começa **desligado** e volta a ficar desligado depois de cada restart.
@@ -129,7 +147,7 @@ Home, configurações, saves e jogos continuam como estavam nos dois jeitos.
 ---
 
 ## Parte C - SD card novo
-**Atenção: formatar apaga tudo, inclusive o emuMMC com seus jogos e saves.** Se o SD card já foi usado, copie antes para o PC as pastas `emuMMC`, `Nintendo`, `config`, `roms`, `retroarch`, `switch`, `JKSV` e `save`, se existirem.
+**Atenção: formatar apaga tudo, inclusive o emuMMC com seus jogos e saves.** Se o SD card já foi usado, copie antes para o PC as pastas `emuMMC`, `Nintendo`, `config`, `custom`, `backup`, `roms`, `retroarch`, `switch`, `JKSV` e `save`, se existirem.
 
 1. **Formatar:** no Hekate, **Tools** > **Partition SD Card**, deixe o tamanho do emuMMC em 0, depois **Next Step** e **Start**.
 2. **Custom firmware:** copie o **conteúdo** do pacote que você usa para a raiz do SD card. Ele vem **sempre antes** do swiiSU. Serve um pacote pronto, como o CNX, ou o Atmosphère puro, que já traz o Homebrew Menu. O swiiSU não precisa de nenhum outro arquivo.
