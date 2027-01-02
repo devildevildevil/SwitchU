@@ -24,7 +24,8 @@
   "It must work on the firmware in use and on every later one. With each new firmware the system part is looked at before the console is updated.",
   "A freshly formatted console with a fresh Atmosphere can install it without errors: the published files hold everything it needs.",
   "Whoever uses an older version can always update to the newest one, also across a change of names, and can go back.",
-  "App icons are simple: one sign and the name in the project's own typeface, drawn by tools/make_tool_icons.py."
+  "App icons are simple: one sign and the name in the project's own typeface, drawn by tools/make_tool_icons.py.",
+  "The pages on GitHub state the minimum versions: firmware 23.0.1 and Atmosphere 1.12.2, and for every newer firmware the Atmosphere it needs."
  ],
  "errors": [
   {

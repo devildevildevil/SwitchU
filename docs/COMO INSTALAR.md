@@ -10,14 +10,23 @@ Siga na ordem e não pule nada. Os nomes entre **negrito** aparecem na tela exat
 | O SD card é novo ou foi formatado | [Parte C](#parte-c---sd-card-novo), depois a Parte B |
 | Algo deu errado | [Parte D](#parte-d---se-algo-der-errado) |
 
-**Serve para:** Switch 1 desbloqueado, com emuMMC.
+### Versões mínimas
+| | Mínimo | |
+|---|---|---|
+| **Firmware** | **23.0.1** | Versões anteriores nunca foram testadas e não são suportadas |
+| **Atmosphère** | **1.12.2** | Versões anteriores nunca foram testadas e não são suportadas |
+| **Console** | Switch 1 que já abre o Atmosphère | Não serve para o Switch 2 |
+| **Sistema** | emuMMC | Foi nele que o projeto foi feito e testado |
 
-| Firmware | Atmosphère | Situação |
+| Sua firmware | Atmosphère, no mínimo | Situação |
 |---|---|---|
 | 23.0.1 | 1.12.2 | Testado no console |
-| 23.5.0 e 23.6.0 | 1.12.3 | Preparado, ainda não testado num console |
+| 23.5.0 | 1.12.2 | Preparado, ainda não testado num console |
+| 23.6.0 | 1.12.3 | Preparado, ainda não testado num console |
 
-**Não use o SwitchU Beta 1.5 ou mais antigo na 23.6.0:** o console não liga com ele no lugar do menu. Atualize para o swiiSU antes de atualizar a firmware.
+Para ver as suas: **Configurações do console** > **Console**. O número depois de `AMS` é o do Atmosphère.
+
+> **O SwitchU Beta 1.5 e os mais antigos não funcionam na firmware 23.6.0:** o console não chega a nenhum menu. Atualize primeiro para o swiiSU, ligue de novo o HOME Menu e só depois atualize a firmware.
 
 ---
 

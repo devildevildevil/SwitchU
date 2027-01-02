@@ -4,8 +4,8 @@ The front end of a Nintendo Switch running Atmosphère: Switch games, emulated g
 | Works with | |
 |---|---|
 | Console | Nintendo Switch 1 |
-| Firmware | 23.0.1. The part behind the HOME Menu is also built for 23.5.0 and 23.6.0, but has not been tried on a console with them yet |
-| Atmosphère | 1.12.2, from the CNX pack 23.5.0-2, with emuMMC |
+| Firmware | **23.0.1 at least.** Also built for 23.5.0 and 23.6.0, which have not been tried on a console yet |
+| Atmosphère | **1.12.2 at least**, and 1.12.3 at least for firmware 23.6.0. With emuMMC. Made on the CNX pack 23.5.0-2 |
 
 A personal project modeled on iiSU, the Android launcher. It has no connection to iiSU, contains none of its code, and does not include its artwork. No games, emulators, keys or firmware are included.
 
@@ -74,7 +74,7 @@ An emuMMC lives in files (a folder such as `emuMMC/SD00`, like the one this proj
 2. When it is done, *Close*.
 3. In *emuMMC > Change emuMMC*, choose the one under *SD File*. The emuMMC page must now say **Enabled**.
 4. Go to *Launch* and choose **ATMOSPHERE**. In *System Settings > System*, the version ends in **E**: that means emuMMC. **S** means the console's own system; in that case, go back to 3.
-5. The firmware on the emuMMC must be **23.0.1** for this pack. If it is older, update it with the pack's own tool (Daybreak, in the Homebrew Menu) before going on.
+5. The firmware on the emuMMC must be **at least 23.0.1**, and not newer than your Atmosphère supports. If it is older, update it with the pack's own tool (Daybreak, in the Homebrew Menu) before going on.
 
 ### Step 5 - Copy swiiSU
 1. Open `1 - Copy to the SD card` in the kit.

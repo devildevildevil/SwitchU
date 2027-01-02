@@ -5,3 +5,5 @@ demo_save/
 *.elf
 *.nacp
 *.map
+dist/
+__pycache__/
