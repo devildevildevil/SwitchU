@@ -12,7 +12,7 @@
 #include <sys/stat.h>
 static const char* kLive = "/atmosphere/contents/0100000000001000/exefs.nsp"; static const char* kPart = "/ulaunch/bin/uSystem/exefs.nsp"; static const char* kOurs = "/ulaunch/bin/uMenu/swiisu";
 static long sizeOf(const std::string& p) { struct stat s; return stat(p.c_str(), &s) ? -1 : (long)s.st_size; }
-bool homeTool(const std::string& p) { return p == "/switch/cheatsu/cheatsu.nro" || p == "/switch/swiisu-updater/swiisu-updater.nro" || p == "/switch/logbook/logbook.nro" || p == "/switch/tico-nect/tico-nect.nro" || p == "/switch/boostsu/boostsu.nro"; } // our own tools work beside a suspended game
+bool homeTool(const std::string& p) { return p == "/switch/cheatsu/cheatsu.nro" || p == "/switch/swiisu-updater/swiisu-updater.nro" || p == "/switch/logbook/logbook.nro" || p == "/switch/tico-nect/tico-nect.nro" || p == "/switch/boostsu/boostsu.nro" || p == "/switch/filesu/filesu.nro" || p == "/switch/syncsu/syncsu.nro"; } // our own tools work beside a suspended game
 bool homeReady() { std::string d = plat::sd(); return exists(d + kPart) && exists(d + kOurs) && exists(d + "/ulaunch/bin/uMenu/main"); }
 // The part in use was put there by whichever version turned it on. An update brings a new one beside it, so ours is recognized by what it is, not by being the newest.
 // Otherwise the way back to Nintendo's menu would do nothing right after an update.

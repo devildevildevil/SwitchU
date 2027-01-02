@@ -4,7 +4,7 @@ import hashlib, os, re, struct, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sd = sys.argv[1]; bad = []
 def need(c, w): c or bad.append(w)
 def rd(p): return open(sd + p, 'rb').read() if os.path.exists(sd + p) else b''
-APPS = {'swiisu': 'swiiSU', 'swiisu-updater': 'swiiSU UPDATER', 'cheatsu': 'cheatSU', 'flipsu': 'flipSU', 'boostsu': 'boostSU', 'logbook': 'Activity Logbook', 'tico-nect': 'tico-nect'}
+APPS = {'swiisu': 'swiiSU', 'swiisu-updater': 'swiiSU UPDATER', 'cheatsu': 'cheatSU', 'flipsu': 'flipSU', 'boostsu': 'boostSU', 'logbook': 'Activity Logbook', 'tico-nect': 'tico-nect', 'filesu': 'fileSU', 'syncsu': 'syncSU'}
 MORE = ['/ulaunch/bin/uMenu/main', '/ulaunch/bin/uMenu/main.npdm', '/ulaunch/bin/uMenu/romfs.bin', '/ulaunch/bin/uMenu/swiisu', '/ulaunch/bin/uSystem/exefs.nsp', '/ulaunch/bin/uLoader/applet/main', '/ulaunch/bin/uLoader/applet/main.npdm', '/ulaunch/bin/uLoader/application/main', '/ulaunch/bin/uLoader/application/main.npdm', '/atmosphere/contents/00FF0000B0057C10/exefs.nsp', '/atmosphere/contents/00FF0000B0057C10/toolbox.json']
 want = {f'/switch/{a}/{a}.nro' for a in APPS} | set(MORE); have = {'/' + os.path.relpath(os.path.join(d, f), sd).replace(os.sep, '/') for d, _, fs in os.walk(sd) for f in fs}
 need(not want - have, f'missing: {sorted(want - have)}'); need(not have - want, f'nobody expects: {sorted(have - want)}')

@@ -5,6 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); S = 1024; FONT = R + '/romfs/fonts/bold.ttf'
 APPS = { # folder: sign from romfs/icons, name, colors of the tile, color on a light screen, color on a dark one
     'flipsu': ('pen', ['flipSU'], 'FFB25E', 'F27B4B', 'D95F2B', 'FFB98A'), 'boost': ('bolt', ['boostSU'], 'FF8A6B', 'E2486E', 'D23A62', 'FF9DB0'), 'cheatsu': ('key', ['cheatSU'], '58C99B', '2C9C86', '1E8570', '8FE3C4'),
+    'filesu': ('folder', ['fileSU'], '5BC4D6', '2F7FA8', '24708F', '9ADDEA'), 'syncsu': ('transfer', ['syncSU'], '8BCB5E', '3E9A74', '3B8A4E', 'B7E6A0'),
     'logbook': ('paper', ['Activity', 'Logbook'], 'A98BE8', '7455C4', '6446B8', 'CDB8FF'), 'tico': ('pad', ['tico-nect'], '6F86E8', '3F4FB0', '3D50B5', 'B3C0FF'), 'updates': ('refresh', ['swiiSU', 'UPDATER'], '55B6EE', '5A63D8', '3A6FD0', 'A9CBFF')}
 rgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 def tile(a, b):  # from the upper left to the lower right

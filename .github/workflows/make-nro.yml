@@ -82,7 +82,9 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          for a in cheatsu updates flipsu logbook tico boost; do n=$a; [ $a = updates ] && n=swiisu-updater; [ $a = tico ] && n=tico-nect; [ $a = boost ] && n=boostsu
+          command -v curl >/dev/null || (apt-get update && apt-get install -y curl)
+          bash /tmp/app/tools/get_wolfssl.sh
+          for a in cheatsu updates flipsu logbook tico boost filesu syncsu; do n=$a; [ $a = updates ] && n=swiisu-updater; [ $a = tico ] && n=tico-nect; [ $a = boost ] && n=boostsu
             make -C /tmp/app APP=$a -j"$(nproc)" 2>&1 | tee build.log || { grep -n -A3 -iE 'error|undefined' build.log | head -60 >> "$GITHUB_STEP_SUMMARY"; exit 1; }
             mkdir -p sd/switch/$n; cp /tmp/app/$n.nro sd/switch/$n/; cp /tmp/app/$n.elf debug/
           done

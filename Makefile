@@ -48,15 +48,22 @@ INCLUDES	:=	include
 ROMFS		:=	romfs
 
 # "make HOME_MENU=1" builds the console's HOME Menu (nso, npdm) instead of the app (nro)
-# "make APP=cheatsu", "make APP=flipsu", "make APP=logbook", "make APP=tico" and "make APP=updates" build the tools in apps/
+# "make APP=cheatsu", "make APP=flipsu", "make APP=logbook", "make APP=tico", "make APP=filesu", "make APP=syncsu" and "make APP=updates" build the tools in apps/
 ifneq ($(APP),)
 TARGET		:=	$(if $(filter updates,$(APP)),swiisu-updater,$(if $(filter tico,$(APP)),tico-nect,$(if $(filter boost,$(APP)),boostsu,$(APP))))
 BUILD		:=	build-$(APP)
 SOURCES		:=	source apps/$(APP)
 DEFINES		+=	-DSWU_TOOL -I$(TOPDIR)/source
-APP_TITLE	:=	$(if $(filter cheatsu,$(APP)),cheatSU,$(if $(filter flipsu,$(APP)),flipSU,$(if $(filter logbook,$(APP)),Activity Logbook,$(if $(filter tico,$(APP)),tico-nect,$(if $(filter boost,$(APP)),boostSU,swiiSU UPDATER)))))
+APP_TITLE	:=	$(if $(filter cheatsu,$(APP)),cheatSU,$(if $(filter flipsu,$(APP)),flipSU,$(if $(filter logbook,$(APP)),Activity Logbook,$(if $(filter tico,$(APP)),tico-nect,$(if $(filter boost,$(APP)),boostSU,$(if $(filter filesu,$(APP)),fileSU,$(if $(filter syncsu,$(APP)),syncSU,swiiSU UPDATER)))))))
 ICON		:=	apps/$(APP)/icon.jpg
 ROMFS		:=	build-romfs
+endif
+
+# syncSU speaks TLS 1.3 with wolfSSL: tools/get_wolfssl.sh fetches it
+ifeq ($(APP),syncsu)
+WOLF		:=	$(notdir $(shell cat $(CURDIR)/apps/syncsu/wolfssl.txt 2>/dev/null))
+SOURCES		+=	third/wolfssl/src third/wolfssl/wolfcrypt/src
+DEFINES		+=	-DWOLFSSL_USER_SETTINGS -I$(TOPDIR)/third/wolfssl -I$(TOPDIR)/apps/syncsu
 endif
 
 ifneq ($(HOME_MENU),)
@@ -111,7 +118,10 @@ export DEPSDIR	:=	$(CURDIR)/$(BUILD)
 CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 ifneq ($(APP),)
-CPPFILES	:=	$(filter-out main.cpp saves.cpp online.cpp $(if $(filter updates,$(APP)),,receive.cpp) $(if $(filter flipsu,$(APP)),,clip.cpp),$(CPPFILES))
+CPPFILES	:=	$(filter-out main.cpp saves.cpp online.cpp $(if $(filter updates syncsu,$(APP)),,receive.cpp) $(if $(filter flipsu,$(APP)),,clip.cpp),$(CPPFILES))
+endif
+ifeq ($(APP),syncsu)
+CFILES		:=	$(WOLF)
 endif
 SFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
 BINFILES	:=	$(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*)))

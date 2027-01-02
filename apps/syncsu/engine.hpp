@@ -12,7 +12,7 @@ struct View {
     struct Dev { sec::Id id; std::string name, addr, state; bool on = false, waits = false; std::vector<std::string> fixed; int folders = 0; }; // waits: it was reached, but has not said yes yet
     struct Fold { Share s; std::string state, file; int pct = -1; Tree::Sums sums; Tree::Trouble trouble = Tree::Fine; int gone = 0, conflicts = 0, missing = 0; bool busy = false, done = false; std::vector<std::pair<std::string, std::string>> problems; std::vector<std::pair<sec::Id, int>> others; }; // others: how far each device is, in percent. missing: changed or deleted here while it only receives
     struct Near { sec::Id id; std::string name, addr; bool asks = false; }; struct Offer { sec::Id from; std::string name, id, label; bool secret = false; }; // asks: it called by itself
-    sec::Id me{}; std::string name, ip, trouble; std::vector<Dev> devices; std::vector<Fold> folders; std::vector<Near> near; std::vector<Offer> offers; std::vector<std::string> events; double in = 0, out = 0; bool listening = false, sweeping = false; int swept = 0; uint32_t change = 0; // events: newest first. change: another number when something the lists show is different
+    sec::Id me{}; std::string name, ip, trouble; std::vector<Dev> devices; std::vector<Fold> folders; std::vector<Near> around; std::vector<Offer> offers; std::vector<std::string> events; double in = 0, out = 0; bool listening = false, sweeping = false; int swept = 0; uint32_t change = 0; // events: newest first. change: another number when something the lists show is different
 };
 class Engine {
 public:

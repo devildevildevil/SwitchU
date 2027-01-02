@@ -408,6 +408,9 @@ static int takeOver(const std::string& from, const std::string& to) { // everyth
 void moveDrawings() { std::string s = plat::sd(), was = s + "/config/swiisu/flipnote"; if (!exists(was) || !exists(s + "/switch")) return; int n = takeOver(was, s + kDrawings); if (n) note("drawings moved to " + std::string(kDrawings) + ": " + std::to_string(n) + " files"); }
 static std::string dirOf(const std::string& p) { return p.substr(0, p.rfind('/')); } static std::string starOf(const std::string& p) { size_t q = p.rfind('/') + 1; return p.substr(0, q) + "." + p.substr(q) + ".star"; } // the Homebrew Menu keeps its favorites like this
 static void dropApp(const std::string& f) { remove(f.c_str()); remove(starOf(f).c_str()); rmdir(dirOf(f).c_str()); }
+static void settleNew() { // an app that is new in this version. The updaters up to Beta 1.7 refuse a list with a folder they don't know, so it arrives in the folder of swiiSU and moves to its own here
+    std::string s = plat::sd(); for (const std::string a : {"filesu", "syncsu"}) for (const char* d : {"/switch/swiisu/", "/switch/switchu/"}) { std::string f = s + d + a + ".nro", to = s + "/switch/" + a + "/" + a + ".nro"; if (!exists(f) || plat::runningFrom() == to.substr(s.size())) continue; makeDirs(s + "/switch/" + a); remove(to.c_str()); if (rename(f.c_str(), to.c_str()) == 0) { note(a + " is new here"); rmdir((s + d).c_str()); } }
+}
 void adoptOldName() {
     std::string s = plat::sd(), n = s + "/config/swiisu", o = kOld, menu = s + "/ulaunch/bin/uMenu/";
 #ifdef SWU_TOOL
@@ -424,6 +427,7 @@ void adoptOldName() {
     const char* apps[][2] = {{"", "/switch/swiisu/swiisu.nro"}, {"-ce", "/switch/cheatsu/cheatsu.nro"}, {"-flipnote", "/switch/flipsu/flipsu.nro"}, {"-updates", "/switch/swiisu-updater/swiisu-updater.nro"}}; // the oldest ones go once the new one is there
     for (auto& a : apps) { std::string f = "/switch/" + o + a[0] + "/" + o + a[0] + ".nro"; if (exists(s + f) && exists(s + a[1]) && plat::runningFrom() != f) dropApp(s + f); }
     if (exists(menu + "swiisu")) for (const std::string& k : {std::string("switchu"), o}) remove((menu + k).c_str()); if (exists(s + "/swiiSU-GUIDE.html")) for (const char* f : {"/SwitchU-GUIDE.html", "/SwitchU-README.md", "/ii" "SwitchU-GUIDE.html", "/ii" "SwitchU-README.md"}) remove((s + f).c_str());
+    settleNew();
 #ifndef SWU_TOOL
     if (moved && isMain()) refreshMain(); // the copy in the place of the Homebrew Menu would otherwise start with an empty folder of its own
 #else

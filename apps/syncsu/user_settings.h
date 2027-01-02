@@ -1,5 +1,6 @@
 // How wolfSSL is built for syncSU: TLS 1.3 alone, both ends of the connection, and the certificates Syncthing makes or made (Ed25519, ECDSA P-384 and P-256, RSA).
 #pragma once
+#include <stddef.h>
 #define WOLFSSL_GENERAL_ALIGNMENT 8
 #define SINGLE_THREADED
 #define NO_FILESYSTEM
