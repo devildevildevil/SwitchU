@@ -7,7 +7,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 namespace saves {
-static std::string vault() { return plat::sd() + "/config/switchu/saves"; }
+static std::string vault() { return plat::sd() + "/config/swiisu/saves"; }
 static uint32_t crc(uint32_t c, const uint8_t* p, size_t n) { static uint32_t t[256]; if (!t[1]) for (uint32_t i = 0; i < 256; i++) { uint32_t k = i; for (int j = 0; j < 8; j++) k = k & 1 ? 0xEDB88320u ^ (k >> 1) : k >> 1; t[i] = k; } c = ~c; while (n--) c = t[(c ^ *p++) & 255] ^ (c >> 8); return ~c; }
 std::string human(int64_t b) { char s[32]; if (b < 1024 * 1024) snprintf(s, sizeof s, "%d KB", int((b + 1023) / 1024)); else snprintf(s, sizeof s, "%.1f MB", b / 1048576.0); return s; }
 static bool walk(const std::string& root, const std::string& rel, std::vector<SaveFile>& out, int depth = 0) { // folders first, so they exist before their files

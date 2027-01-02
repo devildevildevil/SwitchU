@@ -19,7 +19,7 @@ int main() {
     sh("printf X | dd of='" + c.dir + "/data/slot1/world.bin' bs=1 seek=1000 conv=notrunc 2>/dev/null"); std::string e = saves::restore(c, t, j); T(e.find("damaged") != std::string::npos); T(H(emu) == e0);
     // game with no save on this side; wrong game; interrupted copy is ignored
     SaveInfo n = t; n.tid = "0100D0000000C000"; T(!saves::restore(old, n, j).empty()); plat::swapNand(); SaveInfo o; for (auto& x : plat::saveList()) if (x.tid == n.tid) o = x; SaveCopy oc; T(saves::backup(o, j, false, &oc).empty()); plat::swapNand(); n.uid = t.uid; T(!plat::saveExists(n)); T(saves::restore(oc, n, j).empty()); T(saves::matches(oc, n));
-    size_t before = saves::copies().size(); sh("mkdir -p '" + plat::sd() + "/config/switchu/saves/" + g + "/sys-x.part/data'; mkdir -p '" + plat::sd() + "/config/switchu/saves/" + g + "/broken'; echo tid=" + g + " > '" + plat::sd() + "/config/switchu/saves/" + g + "/broken/info.txt'"); T(saves::copies().size() == before);
+    size_t before = saves::copies().size(); sh("mkdir -p '" + plat::sd() + "/config/swiisu/saves/" + g + "/sys-x.part/data'; mkdir -p '" + plat::sd() + "/config/swiisu/saves/" + g + "/broken'; echo tid=" + g + " > '" + plat::sd() + "/config/swiisu/saves/" + g + "/broken/info.txt'"); T(saves::copies().size() == before);
     saves::remove(oc); T(saves::copies().size() == before - 1); SaveCopy evil; evil.dir = "/tmp/important"; sh("mkdir -p /tmp/important; touch /tmp/important/x"); saves::remove(evil); T(exists("/tmp/important/x"));
     // two copies in the same second keep separate folders
     Job k; SaveCopy c1, c2; T(saves::backup(t, k, false, &c1).empty() && saves::backup(t, k, false, &c2).empty() && c1.dir != c2.dir); printf(bad ? "%d FAILED\n" : "all passed\n", bad); return bad;

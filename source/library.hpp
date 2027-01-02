@@ -28,7 +28,7 @@ struct Store { // what the user has chosen; saved as a small text file
     std::vector<Slot> slots; // Home: anything, anywhere, in several sizes
     std::vector<std::pair<std::string, uint64_t>> recent;
     std::map<std::string, std::string> emu, frame; // frame: "plain" for items without a console-colored frame
-    std::map<std::string, int> minutes; std::string openId; uint64_t openAt = 0; // play time of apps SwitchU started
+    std::map<std::string, int> minutes; std::string openId; uint64_t openAt = 0; // play time of apps swiiSU started
     std::map<std::string, std::string> desc; std::set<std::string> bare; std::vector<std::string> added; int fxVol = 7, look = 0; std::string bio, handle; int face = 0, social = -1, groupView = 0, haptic = 1, padIcons = 0; std::vector<std::string> order; std::set<std::string> loose; std::map<std::string, std::string> gifFace; /* order: the last tab; loose: collections that leave their last row as it is; gifFace: users with a moving picture */ /* face: 0 round, 1 soft corners, 2 square; social and handle: one profile elsewhere; groupView: 0 as the library, 1 grid, 2 carousel, 3 list */ // look: 0 as light says, 2 the 3dee theme // desc: written by the user; bare: collections without a plate behind the name; added: songs from the PC, oldest first
     std::set<std::string> later; /* Switch titles the user sorts behind the games */ std::vector<Group> groups; bool fresh = true, frames = true, carousel = true, clips = true;
     std::string music; int musicVol = 5; bool hd = true; // music: "" automatic, "off", "@Name" built in, or a file
@@ -54,25 +54,25 @@ struct Library {
 };
 struct Emu { std::string label, path; };
 std::vector<Emu> emulatorsFor(const SystemDef& s, const Library& l);
-std::vector<std::string> pictures(), drawings(); // drawings: moving pictures shared from Flipnotchu
+std::vector<std::string> pictures(), drawings(); // drawings: moving pictures shared from flipSU
 extern const char* kCustom; std::vector<std::string> customFiles(bool sound); std::string kindOf(const std::string& file); // the user's own folder on the SD card
 std::vector<std::string> songs(); std::string songFile(const std::string& choice), songName(const std::string& choice); // background music: built in, then the user's own files
 bool scanAll(Library& l); // false: the SD card stopped answering, keep the old library
 void scanFixed(Library& l);
 void scanRoms(Library& l);
 void startSaves(); void putLater(const std::string& path, const std::string& text); void flushSaves(); void stopSaves(); bool saveFailed();
-void adoptOldName(); void modern(std::string& s); extern const char* kAdded; std::string addSong(Store& st, const std::string& file);
+void adoptOldName(), oldNameAgain(); void modern(std::string& s); extern const char* kAdded; std::string addSong(Store& st, const std::string& file);
 void note(const std::string& s); int runJob(void* job); /* the thread of a Job: whatever goes wrong inside becomes a message */ double startedAt(); // log.txt
 extern char lastStep[64]; void step(const char* s); // what the picture worker is doing, written to the log if the app crashes
 int crashes(); void healthy(); // starts in a row that ended in a crash; healthy() resets the count
 void frameColors(const std::string& sys, uint32_t& a, uint32_t& b); // "" for Switch games, "homebrew", or a console
 bool loadRomCache(Library& l);
 void saveRomCache(const Library& l); void loadNames(Library& l); void saveNames(const Library& l);
-// SwitchU in the place of the Homebrew Menu. Reversible: the original is kept and put back.
+// swiiSU in the place of the Homebrew Menu. Reversible: the original is kept and put back.
 extern const char *kSelf, *kMenu, *kKept;
 bool isMain();
 std::string setMain(bool on); // "" on success, otherwise what to tell the user (nothing was changed)
-bool homeReady(); bool homeTool(const std::string& path); bool homeOn(); std::string setHome(bool on); // SwitchU as the real HOME Menu; takes effect after a restart
+bool homeReady(); bool homeTool(const std::string& path); bool homeOn(); std::string setHome(bool on); // swiiSU as the real HOME Menu; takes effect after a restart
 bool copyChecked(const std::string& from, const std::string& to);
 void refreshMain();           // after an update, brings the installed copy up to date
 struct Item { std::string name; bool dir; };

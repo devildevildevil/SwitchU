@@ -1,5 +1,5 @@
-// The format of Flipnotchu: save and load, damaged files, a hand-made file in the old handheld format, and the moving picture.
-#include "../apps/flipnotchu/note.hpp"
+// The format of flipSU: save and load, damaged files, a hand-made file in the old handheld format, and the moving picture.
+#include "../apps/flipsu/note.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

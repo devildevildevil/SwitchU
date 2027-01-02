@@ -37,10 +37,10 @@ include $(DEVKITPRO)/libnx/switch_rules
 #   of a homebrew executable (.nro). This is intended to be used for sysmodules.
 #   NACP building is skipped as well.
 #---------------------------------------------------------------------------------
-TARGET		:=	switchu
-APP_TITLE	:=	SwitchU
+TARGET		:=	swiisu
+APP_TITLE	:=	swiiSU
 APP_AUTHOR	:=	Personal project
-APP_VERSION	:=	1.0.0-beta.1.5
+APP_VERSION	:=	1.0.0-beta.1.6
 BUILD		:=	build
 SOURCES		:=	source
 DATA		:=	data
@@ -48,19 +48,19 @@ INCLUDES	:=	include
 ROMFS		:=	romfs
 
 # "make HOME_MENU=1" builds the console's HOME Menu (nso, npdm) instead of the app (nro)
-# "make APP=cheatchu", "make APP=flipnotchu", "make APP=logbook", "make APP=tico" and "make APP=updates" build the tools in apps/
+# "make APP=cheatsu", "make APP=flipsu", "make APP=logbook", "make APP=tico" and "make APP=updates" build the tools in apps/
 ifneq ($(APP),)
-TARGET		:=	$(if $(filter updates,$(APP)),switchu-updates,$(if $(filter tico,$(APP)),tico-nect,$(if $(filter boost,$(APP)),boostchu,$(APP))))
+TARGET		:=	$(if $(filter updates,$(APP)),swiisu-updater,$(if $(filter tico,$(APP)),tico-nect,$(if $(filter boost,$(APP)),boostsu,$(APP))))
 BUILD		:=	build-$(APP)
 SOURCES		:=	source apps/$(APP)
 DEFINES		+=	-DSWU_TOOL -I$(TOPDIR)/source
-APP_TITLE	:=	$(if $(filter cheatchu,$(APP)),Cheatchu,$(if $(filter flipnotchu,$(APP)),Flipnotchu,$(if $(filter logbook,$(APP)),Activity Logbook,$(if $(filter tico,$(APP)),tico-nect,$(if $(filter boost,$(APP)),Boostchu,SwitchU Updater)))))
+APP_TITLE	:=	$(if $(filter cheatsu,$(APP)),cheatSU,$(if $(filter flipsu,$(APP)),flipSU,$(if $(filter logbook,$(APP)),Activity Logbook,$(if $(filter tico,$(APP)),tico-nect,$(if $(filter boost,$(APP)),boostSU,swiiSU UPDATER)))))
 ICON		:=	apps/$(APP)/icon.jpg
 ROMFS		:=	build-romfs
 endif
 
 ifneq ($(HOME_MENU),)
-TARGET		:=	switchu-home
+TARGET		:=	swiisu-home
 BUILD		:=	build-home
 CONFIG_JSON	:=	home/menu.json
 DEFINES		+=	-DSWU_HOME
@@ -111,7 +111,7 @@ export DEPSDIR	:=	$(CURDIR)/$(BUILD)
 CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 ifneq ($(APP),)
-CPPFILES	:=	$(filter-out main.cpp saves.cpp online.cpp $(if $(filter updates,$(APP)),,receive.cpp) $(if $(filter flipnotchu,$(APP)),,clip.cpp),$(CPPFILES))
+CPPFILES	:=	$(filter-out main.cpp saves.cpp online.cpp $(if $(filter updates,$(APP)),,receive.cpp) $(if $(filter flipsu,$(APP)),,clip.cpp),$(CPPFILES))
 endif
 SFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
 BINFILES	:=	$(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*)))

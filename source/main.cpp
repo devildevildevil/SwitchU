@@ -1,4 +1,4 @@
-// SwitchU - a home for the whole console: Switch games, homebrew, emulated games and system controls.
+// swiiSU - a home for the whole console: Switch games, homebrew, emulated games and system controls.
 #include <sys/stat.h>
 #include "version.hpp"
 #include "boost.hpp"
@@ -89,17 +89,17 @@ class App {
     }
     int themeNo() const { return st.look == 2 ? 2 : !st.light; } static const char* themeName(int i) { static const char* n[] = {"Light", "Dark", "3dee"}; return n[i]; } void setTheme(int i) { i = (i + 3) % 3; st.look = i == 2 ? 2 : 0; st.light = i != 1; theme(); st.save(); rebuild(); }
     static Entry act(const char* id, const char* n, const char* ic, const char* sub) { Entry e; e.id = std::string("a:") + id; e.name = n; e.icon = ic; e.sub = sub; return e; }
-    static std::string toolPath(const std::string& a) { std::string n = a == "cheats" ? "cheatchu" : a == "logbook" ? "logbook" : a == "tico" ? "tico-nect" : a == "boost" ? "boostchu" : "switchu-updates"; return "/switch/" + n + "/" + n + ".nro"; } // the two apps that come with SwitchU
+    static std::string toolPath(const std::string& a) { std::string n = a == "cheats" ? "cheatsu" : a == "logbook" ? "logbook" : a == "tico" ? "tico-nect" : a == "boost" ? "boostsu" : "swiisu-updater"; return "/switch/" + n + "/" + n + ".nro"; } // the two apps that come with swiiSU
     void tool(const std::string& a) { std::string p = toolPath(a); for (auto& h : lib.homebrew) if (h.path == p) { launch(Entry(h)); return; } say("It is not on the SD card. Refresh the library if you just added it"); }
     void actions() {
         lib.actions = {act("settings", "Settings", "gear", "Everything the console can be set to"), act("album", "Album", "album", "Your screenshots and videos"), act("controllers", "Controllers", "controllers", "Pair any controller, DualSense and Xbox included"), act("mii", "Mii Editor", "face", "Create and edit Miis"),
             act("quick", "Quick settings", "sliders", "Brightness, volume and airplane mode"), act("look", "Appearance", "sun", "Light or dark theme, background and colors"), act("saves", "Save transfer", "transfer", "Copy game saves between the original system and emuMMC"), act("drawer", "All apps", "apps", "Everything on the console in one place"), act("art", "Download artwork", "download", "Fill in missing pictures for your library"), act("icons", "Console icons", "cart", "iiSU's own console icons, for your consoles"), act("accounts", "Online accounts", "key", "iiDB, SteamGridDB and RetroAchievements"), act("backup", "Backup and restore", "folder", "Keep your Home and settings safe"), act("setup", "Setup guide", "info", "Go through the first steps again"),
-            act("main", "Homebrew Menu", "home", "Open SwitchU in place of the Homebrew Menu, or go back"), act("logbook", "Activity Logbook", "pen", "When you played, how often and for how long"), act("cheats", "Cheatchu", "bolt", "Cheats for the game that is open"), act("tico", "tico-nect", "pad", "Connects TICO's emulators to SwitchU"), act("updates", "SwitchU Updater", "download", "New versions of SwitchU and your homebrew"), act("boost", "Boostchu", "bolt", "Overclock on and off, with a guard that looks after the console"), act("info", "System information", "info", "Firmware, Atmosphère and storage"),
+            act("main", "Homebrew Menu", "home", "Open swiiSU in place of the Homebrew Menu, or go back"), act("logbook", "Activity Logbook", "pen", "When you played, how often and for how long"), act("cheats", "cheatSU", "bolt", "Cheats for the game that is open"), act("tico", "tico-nect", "pad", "Connects TICO's emulators to swiiSU"), act("updates", "swiiSU UPDATER", "download", "New versions of swiiSU and your homebrew"), act("boost", "boostSU", "bolt", "Overclock on and off, with a guard that looks after the console"), act("info", "System information", "info", "Firmware, Atmosphère and storage"),
             act("rescan", "Refresh library", "refresh", "Look for new games and apps"), act("search", "Search", "search", "Find anything on the console"), act("sleep", "Sleep", "moon", "Put the console to sleep"),
-            act("restart", "Restart", "bolt", "Restart the console"), act("off", "Power off", "power", "Turn the console off"), act("exit", "Exit SwitchU", "exit", "Return to the HOME Menu")};
+            act("restart", "Restart", "bolt", "Restart the console"), act("off", "Power off", "power", "Turn the console off"), act("exit", "Exit swiiSU", "exit", "Return to the HOME Menu")};
         auto& v = lib.actions; auto at = [&](const char* id) { return std::find_if(v.begin(), v.end(), [&](const Entry& e) { return e.id == std::string("a:") + id; }); }; for (auto t : {"cheats", "updates", "logbook", "tico", "boost"}) if (!exists(plat::sd() + toolPath(t))) v.erase(at(t)); v.insert(at("saves"), act("music", "Music", "note", "Background music, its volume, or no music at all"));
         if (plat::isHome()) { for (auto id : {"main", "exit"}) v.erase(at(id)); v.insert(at("quick"), {act("user", "Users", "face", "Switch, add, rename and more"), act("page", "My profile", "pin", "What you played, and for how long"), act("net", "Internet settings", "wifi3", "Choose a network")}); v.insert(at("info"), {act("hbmenu", "Homebrew Menu", "apps", "The original one"), act("memory", "App memory", "bolt", "Give emulators more memory")}); }
-        if (plat::isHome() || homeReady()) v.insert(at("info"), act("home", "HOME Menu", "home", plat::isHome() ? "Go back to Nintendo's menu" : "Start the console with SwitchU"));
+        if (plat::isHome() || homeReady()) v.insert(at("info"), act("home", "HOME Menu", "home", plat::isHome() ? "Go back to Nintendo's menu" : "Start the console with swiiSU"));
     }
     void setItems(View& v, std::vector<Entry> n) { // keep the same item focused when the list changes
         std::string id = v.focus < (int)v.items.size() ? v.items[v.focus].id : ""; v.items = std::move(n); int f = -1;
@@ -108,12 +108,12 @@ class App {
     }
     // Home widgets start with "w:"; pictures with "p:". Everything else is a library id.
     decltype(Store::recent) wasRecent; // while something opens, the tiles behind it stay as they were
-    std::vector<const Entry*> recents(bool list = false) const { std::vector<const Entry*> v; for (auto& r : leaving ? wasRecent : st.recent) if (auto* e = lib.find(r.first)) if (e->kind == Kind::Title || e->kind == Kind::Rom || (list && plays(*e))) v.push_back(e); return v; } // games only, also emulated ones: no apps. The list has Flipnotchu too
+    std::vector<const Entry*> recents(bool list = false) const { std::vector<const Entry*> v; for (auto& r : leaving ? wasRecent : st.recent) if (auto* e = lib.find(r.first)) if (e->kind == Kind::Title || e->kind == Kind::Rom || (list && plays(*e))) v.push_back(e); return v; } // games only, also emulated ones: no apps. The list has flipSU too
     std::vector<const Entry*> topPlayed() const { std::vector<const Entry*> v; for (auto* l : {&lib.titles, &lib.roms}) for (auto& e : *l) if (auto* q = lib.find(e.id)) if (q->minutes > 0) v.push_back(q); std::stable_sort(v.begin(), v.end(), [](const Entry* a, const Entry* b) { return a->minutes > b->minutes; }); return v; }
     bool homemade(const Entry& e) const { return e.kind == Kind::Homebrew || (e.kind == Kind::Title && ((e.tid >> 48 != 0x0100) != (st.later.count(e.id) > 0))); } // numbers of real Switch games start with 0100; the user can correct a guess
     std::vector<Entry> games() const { auto v = lib.titles; for (auto& e : lib.homebrew) if (plays(e)) v.push_back(e); auto low = [](std::string s) { for (auto& c : s) c = char(tolower((unsigned char)c)); return s; }; std::stable_sort(v.begin(), v.end(), [&](const Entry& a, const Entry& b) { bool x = homemade(a), y = homemade(b); return x != y ? y : low(a.name) < low(b.name); }); return v; } // games from A to Z, then everything homemade from A to Z
     std::vector<Entry> tools() const { std::vector<Entry> v; for (auto& e : lib.homebrew) if (!plays(e)) v.push_back(e); return v; } // ...and not with the apps
-    static bool plays(const Entry& e) { return e.path == "/switch/flipnotchu/flipnotchu.nro"; }
+    static bool plays(const Entry& e) { return e.path == "/switch/flipsu/flipsu.nro"; }
     Entry resolve(int i) const {
         const Slot& s = st.slots[i]; Entry e; e.id = s.ref;
         if (s.ref == "w:recent") { // several of these show the last, second to last, and so on, in reading order
@@ -168,7 +168,7 @@ class App {
         Popup p; p.title = "Add to this space"; auto row = [&](const char* l, const char* ic, std::function<void()> f) { p.rows.push_back({l, f, "", false, nullptr, nullptr, ic}); };
         row("Recently played", "play", [this] { putAt("w:recent", 3, 2); }); row("Recent games list", "play", [this] { putAt("w:recentlist", 2, 2); }); row("Top played", "trophy", [this] { putAt("w:top", 2, 2); }); row("Achievements", "trophy", [this] { putAt("w:ra", 2, 1); }); row("Switch game", "console", [this] { pick("Switch games", games()); }); row("Homebrew", "apps", [this] { pick("Homebrew", lib.homebrew); });
         row("Emulated game", "pad", [this] { pick("Emulated games", lib.roms); }); row("Console", "cart", [this] { pick("Consoles", lib.systems()); }); row("Collection", "folder", [this] { if (lib.groups.empty()) say("Make one first: press {X} on a game and choose Add to collection."); else pick("Collections", lib.groups); }); row("System tool", "gear", [this] { pick("System tools", lib.actions); });
-        row("Picture", "album", [this] { Popup q; q.title = "Pictures"; auto v = pictures(); q.text = drawings().empty() ? "Share a drawing as a GIF in Flipnotchu and it appears here, moving. Your own .jpg, .png and .gif files go in /config/switchu/pictures on the SD card." : ""; for (auto& f : drawings()) q.rows.push_back({called(f), [this, f] { putAt("p:" + f, 2, 2); }, "Flipnotchu"}); for (auto& f : v) q.rows.push_back({f.substr(f.rfind('/') + 1), [this, f] { putAt("p:" + f, 3, 1); }}); show(q); });
+        row("Picture", "album", [this] { Popup q; q.title = "Pictures"; auto v = pictures(); q.text = drawings().empty() ? "Share a drawing as a GIF in flipSU and it appears here, moving. Your own .jpg, .png and .gif files go in /config/swiisu/pictures on the SD card." : ""; for (auto& f : drawings()) q.rows.push_back({called(f), [this, f] { putAt("p:" + f, 2, 2); }, "flipSU"}); for (auto& f : v) q.rows.push_back({f.substr(f.rfind('/') + 1), [this, f] { putAt("p:" + f, 3, 1); }}); show(q); });
         row("Custom", "folder", [this] { customMenu(); }); row("Text", "pen", [this] { int n = (int)st.slots.size(); putAt("w:text", 2, 1); int i = st.at(hx, hy); if ((int)st.slots.size() > n && i >= 0) { writeLine(0); show(textMenu()); } });
         row("Clock", "refresh", [this] { putAt("w:clock", 2, 1); }); row("Battery", "bolt", [this] { putAt("w:battery", 1, 1); }); if (exists(plat::sd() + toolPath("boost"))) row("Boost", "bolt", [this] { putAt("w:boost", 2, 1); }); row("Wi-Fi", "wifi3", [this] { putAt("w:wifi", 1, 1); }); show(p); beep(560, .5f);
     }
@@ -258,7 +258,7 @@ class App {
         auto went = [&](bool ok) { if (!ok) say(na); else if (plat::isHome()) { flushSaves(); healthy(); leave(Entry()); } }; if (a == "album") album(); else if (a == "settings") push(settingsPage()); else if (a == "net") toNetwork(); else if (a == "page") push(profilePage()); else if (a == "user") push(usersPage()); else if (a == "music") show(musicMenu()); else if (a == "memory") show(memoryMenu()); else if (a == "home") show(homePage());
         else if (a == "hbmenu") { std::string r = plat::launchNro("/hbmenu.nro", ""); if (r.empty()) { flushSaves(); healthy(); leave(Entry()); } else say(r); } else if (a == "cheats" || a == "updates") tool(a); else if (a == "tico") openTico(""); else if (a == "boost") openBoost(); else if (a == "editgroup") { if (!stack.empty()) push(fillGroup(stack.back().title)); } else if (a == "logbook") logbook(""); else if (a == "newgroup") newGroup(); else if (a == "controllers") openPads(); else if (a == "mii") went(plat::miiEditor());
         else if (a == "quick") show(quick()); else if (a == "look") show(look());
-        else if (a == "info") { Popup p; p.title = "System information"; for (auto& i : plat::sysinfo()) p.rows.push_back({i.first, nullptr, i.second}); p.rows.push_back({"Library", nullptr, std::to_string(lib.titles.size()) + " Switch, " + std::to_string(lib.homebrew.size()) + " apps, " + std::to_string(lib.roms.size()) + " emulated"}); p.rows.push_back({"SwitchU", nullptr, SWU_VERSION}); show(p); }
+        else if (a == "info") { Popup p; p.title = "System information"; for (auto& i : plat::sysinfo()) p.rows.push_back({i.first, nullptr, i.second}); p.rows.push_back({"Library", nullptr, std::to_string(lib.titles.size()) + " Switch, " + std::to_string(lib.homebrew.size()) + " apps, " + std::to_string(lib.roms.size()) + " emulated"}); p.rows.push_back({"swiiSU", nullptr, SWU_VERSION}); show(p); }
         else if (a == "saves") openSaves(); else if (a == "drawer") drawer(); else if (a == "art") fillArt(); else if (a == "icons") show(iconsMenu()); else if (a == "accounts") show(accounts()); else if (a == "backup") show(backupMenu()); else if (a == "setup") setup(0); else if (a == "main") show(mainPage()); else if (a == "rescan") { rescan(true); say("Looking for new games…"); } else if (a == "search") search();
         else if (a == "sleep") { if (!plat::sleep()) say("Sleep isn't available here. Press the power button."); }
         else if (a == "restart") confirm("Restart the console?", "Restart", [] { flushSaves(); healthy(); boost::leaving(); plat::power(true); }); else if (a == "off") confirm("Turn the console off?", "Power off", [] { flushSaves(); healthy(); boost::leaving(); plat::power(false); });
@@ -331,8 +331,8 @@ class App {
         p.rows.push_back({"Limited", [set] { set(0); }, d ? "" : "Selected"}); for (auto& e : lib.titles) { uint64_t id = e.tid; if (id == d) p.focus = (int)p.rows.size(); p.rows.push_back({e.name, [set, id] { set(id); }, id == d ? "Selected" : ""}); } return p;
     }
     Popup homePage() {
-        Popup p; bool on = homeOn(); p.title = on ? "SwitchU is the HOME Menu" : "Start the console with SwitchU?"; p.text = on ? "The console restarts with Nintendo's own menu. Your Home, games and saves stay as they are, and you can turn SwitchU on again at any time." : "The console restarts and SwitchU takes the place of the HOME Menu. If it fails to open three times in a row, Nintendo's menu comes back by itself.";
-        p.rows = {{on ? "Keep SwitchU" : "Cancel", [this] { close(); }}, {on ? "Turn off and restart" : "Turn on and restart", [this, on] { std::string r = setHome(!on); pops.clear(); if (!r.empty()) { say(r); return; } st.save(); flushSaves(); healthy(); note(on ? "HOME Menu turned off" : "HOME Menu turned on"); boost::leaving(); plat::power(true); }, "", on}}; return p;
+        Popup p; bool on = homeOn(); p.title = on ? "swiiSU is the HOME Menu" : "Start the console with swiiSU?"; p.text = on ? "The console restarts with Nintendo's own menu. Your Home, games and saves stay as they are, and you can turn swiiSU on again at any time." : "The console restarts and swiiSU takes the place of the HOME Menu. If it fails to open three times in a row, Nintendo's menu comes back by itself.";
+        p.rows = {{on ? "Keep swiiSU" : "Cancel", [this] { close(); }}, {on ? "Turn off and restart" : "Turn on and restart", [this, on] { std::string r = setHome(!on); pops.clear(); if (!r.empty()) { say(r); return; } st.save(); flushSaves(); healthy(); note(on ? "HOME Menu turned off" : "HOME Menu turned on"); boost::leaving(); plat::power(true); }, "", on}}; return p;
     }
     void homeKey() {
         if (leaving || job || (plat::isHome() && plat::userId().empty())) return; if (moving >= 0) drop(false); if (!pops.empty() || !details.empty() || !pages_.empty() || !stack.empty() || tab) { pops.clear(); details.clear(); bool far = tab || !stack.empty() || !pages_.empty(); if (far) setTab(0); return; } if (!runEnt.empty()) goBack(); else if (page()) toPage(0);
@@ -357,13 +357,13 @@ class App {
         if (hd.done) { SDL_WaitThread(hd.th, nullptr); hd.th = nullptr; note("sharp pictures: finished, " + std::to_string(hdBad.size()) + " not available"); std::string s; for (auto& i : hdBad) s += i + "\n"; if (!hdBad.empty()) writeSafe(hdFile(), s); }
     }
     Popup mainPage() {
-        Popup p; bool on = isMain(); p.title = on ? "SwitchU opens as the Homebrew Menu" : "Use SwitchU as the Homebrew Menu?";
-        p.text = on ? "The Homebrew Menu opens SwitchU, and closing an app or emulator returns here. The HOME button still opens Nintendo's menu." : "SwitchU will open in place of the Homebrew Menu, and apps and emulators will return here. Your current menu is kept safe.";
-        if (!on) p.rows.push_back({"Turn on", [this] { std::string e = setMain(true); pops.clear(); say(e.empty() ? "SwitchU now opens in place of the Homebrew Menu" : e); }});
+        Popup p; bool on = isMain(); p.title = on ? "swiiSU opens as the Homebrew Menu" : "Use swiiSU as the Homebrew Menu?";
+        p.text = on ? "The Homebrew Menu opens swiiSU, and closing an app or emulator returns here. The HOME button still opens Nintendo's menu." : "swiiSU will open in place of the Homebrew Menu, and apps and emulators will return here. Your current menu is kept safe.";
+        if (!on) p.rows.push_back({"Turn on", [this] { std::string e = setMain(true); pops.clear(); say(e.empty() ? "swiiSU now opens in place of the Homebrew Menu" : e); }});
         else {
-            p.rows.push_back({"Keep SwitchU", [this] { close(); }});
+            p.rows.push_back({"Keep swiiSU", [this] { close(); }});
             p.rows.push_back({"Turn off and go back to normal", [this] {
-                pops.clear(); if (plat::runningFrom() == kMenu) { std::string e = exists(plat::sd() + kSelf) ? plat::relaunch(kSelf, "--restore-menu") : "Copy switchu.nro to /switch/switchu first."; if (e.empty()) { leaving = quitNow = true; leaveT = 0; zoomE = {}; } else say(e); return; } // a running file can't replace itself
+                pops.clear(); if (plat::runningFrom() == kMenu) { std::string e = exists(plat::sd() + kSelf) ? plat::relaunch(kSelf, "--restore-menu") : "Copy swiisu.nro to /switch/swiisu first."; if (e.empty()) { leaving = quitNow = true; leaveT = 0; zoomE = {}; } else say(e); return; } // a running file can't replace itself
                 std::string e = setMain(false); say(e.empty() ? "Back to normal. The original Homebrew Menu is in place." : e); }, "", true});
             if (exists(plat::sd() + kKept)) p.rows.push_back({"Open the original menu once", [this] { pops.clear(); std::string e = plat::launchNro(kKept, ""); if (e.empty()) { leaving = quitNow = true; leaveT = 0; zoomE = {}; } else say(e); }});
         }
@@ -510,7 +510,7 @@ class App {
         Moving& m = i->second; if (m.bad) return nullptr; if (time > m.seen) { m.left -= std::min(time - m.seen, .25f); if (m.left <= 0) { if (m.g.next()) SDL_UpdateTexture(m.t, nullptr, m.g.px.data(), m.g.w * 4); m.left = std::max(0.f, m.left + m.g.wait); } } m.seen = alive = time; return m.t;
     }
     std::string ownIcon(const Entry& e) const { // our own apps, as logos without a background
-        static const std::map<std::string, std::string> m = {{"/switch/cheatchu/cheatchu.nro", "cheatchu"}, {"/switch/flipnotchu/flipnotchu.nro", "flipnotchu"}, {"/switch/logbook/logbook.nro", "logbook"}, {"/switch/tico-nect/tico-nect.nro", "tico"}, {"/switch/switchu-updates/switchu-updates.nro", "updates"}, {"/switch/boostchu/boostchu.nro", "boost"}}; if (e.kind != Kind::Homebrew || !e.cover.empty()) return ""; auto i = m.find(e.path); return i == m.end() ? "" : plat::res() + "/icons/apps/" + i->second + (st.light ? ".png" : "-dark.png"); }
+        static const std::map<std::string, std::string> m = {{"/switch/cheatsu/cheatsu.nro", "cheatsu"}, {"/switch/flipsu/flipsu.nro", "flipsu"}, {"/switch/logbook/logbook.nro", "logbook"}, {"/switch/tico-nect/tico-nect.nro", "tico"}, {"/switch/swiisu-updater/swiisu-updater.nro", "updates"}, {"/switch/boostsu/boostsu.nro", "boost"}}; if (e.kind != Kind::Homebrew || !e.cover.empty()) return ""; auto i = m.find(e.path); return i == m.end() ? "" : plat::res() + "/icons/apps/" + i->second + (st.light ? ".png" : "-dark.png"); }
     bool logoArt(const Entry& e, Rect r, float al, float part = 1) { std::string f = ownIcon(e); if (f.empty()) return false; Art* a = art::get(fileEntry("@" + f, "k:")); if (a) { float s = std::min(r.w, r.h) * part; gfx::tex(a->tile, {r.x + (r.w - s) / 2, r.y + (r.h - s) / 2, s, s}, al * ease(a->age / .2f)); } return true; }
     void portrait(const Entry& e, Rect r, float rad, float al) { if (SDL_Texture* m = moving_(e)) { int w, h; SDL_QueryTexture(m, nullptr, nullptr, &w, &h); float cx = .5f, cy = .3f, cz = 1; gifCrop(e.id == "user" ? plat::userId() : e.id.substr(std::min<size_t>(5, e.id.size())), cx, cy, cz); float s = float(std::min(w, h)) / cz, u = (w - s) * cx / w, v = (h - s) * cy / h; gfx::texRound(m, r, rad, al, u, v, u + s / w, v + s / h); return; } Art* a = art::get(e); if (a) gfx::tex(a->tile, r, al * ease(a->age / .2f)); else gfx::icon("face", r.x + r.w / 2, r.y + r.h / 2, r.w * .6f, fade(th.accent, al)); }
     int picFx = 0, fxHow = 5; std::string fxKey; // the filter of the tile that is being drawn
@@ -629,7 +629,7 @@ class App {
         } else {
         if (Page* c = card()) { name = c->title; sub = c->sub; if (c->key == "album" && !c->cards.empty()) sub = c->cards[std::clamp(c->focus, 0, (int)c->cards.size() - 1)].note; } else if (car() && details.empty()) { View& v = view(); name = v.title.empty() ? tabName(tab) : v.title; sub = v.items.empty() ? "" : std::to_string(v.focus + 1) + " of " + std::to_string(v.items.size()); }
         if (name != lastTitle) { lastTitle = name; titleT = 0; } float t = ease(titleT / .24f); Rect p{350, 14, 580, 62}; pearl(p, 31); gfx::text(name, 640, (sub.empty() ? 45 : 36) + (1 - t) * 10, 26, fade(th.text, t), true, gfx::C, 530); gfx::text(sub, 640, 60 + (1 - t) * 6, 14.5f, fade(th.dim, t), false, gfx::C, 530); }
-        Art* u = art::get(userE); std::string left = stack.empty() ? (user.empty() ? "SwitchU" : user) : stack.back().title; float lw = std::min(200.f, gfx::textW(left, 18, true)) + (u ? 74 : 40); pearl({-30, 20, 30 + 24 + lw, 50}, 25); float lx0 = 24; if (u) { gfx::rr({22, 24, 42, 42}, std::max(3.f, faceRad(42)), th.card); portrait(userE, {24, 26, 38, 38}, faceRad(38), 1); lx0 = 74; } gfx::text(left, lx0, 45, 18, th.text, true, gfx::L, 200); if (atUser && stack.empty()) { Rect q{-30, 20, 30 + 24 + lw, 50}; gfx::glow(q, 25, 14, fade(mix(th.a, th.b, .5f), .34f)); gfx::ringG(grow(q, 6), 31, 5, th.a, th.b, 0); }
+        Art* u = art::get(userE); std::string left = stack.empty() ? (user.empty() ? "swiiSU" : user) : stack.back().title; float lw = std::min(200.f, gfx::textW(left, 18, true)) + (u ? 74 : 40); pearl({-30, 20, 30 + 24 + lw, 50}, 25); float lx0 = 24; if (u) { gfx::rr({22, 24, 42, 42}, std::max(3.f, faceRad(42)), th.card); portrait(userE, {24, 26, 38, 38}, faceRad(38), 1); lx0 = 74; } gfx::text(left, lx0, 45, 18, th.text, true, gfx::L, 200); if (atUser && stack.empty()) { Rect q{-30, 20, 30 + 24 + lw, 50}; gfx::glow(q, 25, 14, fade(mix(th.a, th.b, .5f), .34f)); gfx::ringG(grow(q, 6), 31, 5, th.a, th.b, 0); }
         { int show = 7; if (onHome() && details.empty()) for (auto& s : st.slots) { if (s.x / HOME_COLS != page()) continue; if (s.ref == "w:clock") show &= ~1; if (s.ref == "w:battery") show &= ~2; if (s.ref == "w:wifi") show &= ~4; } if (show) { float w = top::width(stat, show) + 24; pearl({top::RIGHT - w, 20, w + 60, 50}, 25); top::draw(stat, th.text, show); } } // what a tile on Home already tells is not said twice
     }
     void dock() {
@@ -766,7 +766,7 @@ class App {
 public:
     bool start() {
         startSaves(); st.load(); plat::buzzLevel = st.haptic; plat::padIcons = st.padIcons; findMilk(); { static const float r[] = {.5f, .24f, .03f}; art::faceRound = r[st.face]; } setLite(); theme(); actions(); static const char* key[] = {"home", "titles", "homebrew", "systems", "ra", "system"}; for (int i = 0; i < TABS; i++) tabs[i].key = key[i];
-        settleTime(); autoBackup(); acc.load(); online::raCached(raGames); loadMatches(); loadRomCache(lib); loadNames(lib); scanMedia(lib); pack::look(); rebuild(); enter(); art::start(plat::limitedMemory() ? 14u << 20 : 44u << 20); net::start(); clip::start(); if (exists(plat::sd() + "/config/switchu")) makeDirs(plat::sd() + "/config/switchu/music"); music::start(); music::level(st.musicVol / 10.f); music::play(songFile(st.music)); raP = raPage(); makeCustom(); if (st.fresh) setup(0);
+        settleTime(); autoBackup(); acc.load(); online::raCached(raGames); loadMatches(); loadRomCache(lib); loadNames(lib); scanMedia(lib); pack::look(); rebuild(); enter(); art::start(plat::limitedMemory() ? 14u << 20 : 44u << 20); net::start(); clip::start(); if (exists(plat::sd() + "/config/swiisu")) makeDirs(plat::sd() + "/config/swiisu/music"); music::start(); music::level(st.musicVol / 10.f); music::play(songFile(st.music)); raP = raPage(); makeCustom(); if (st.fresh) setup(0);
 #ifndef __SWITCH__
         previewArt();
 #endif
@@ -775,7 +775,7 @@ public:
         SDL_AudioSpec w = {}; w.freq = 48000; w.format = AUDIO_S16SYS; w.channels = 2; w.samples = 1024; w.callback = audioCb; if (!plat::isHome()) aud = SDL_OpenAudioDevice(nullptr, 0, &w, nullptr, 0); if (aud) SDL_PauseAudioDevice(aud, 0); sound = aud || plat::ownAudio(audioCb);
         if (plat::isHome() && !st.fresh) { if (plat::userId().empty() || (plat::bootStage() < 3 && plat::saveUsers().size() > 1)) users(); else if (plat::bootStage() == 4) setTab(SYS); }
         if (shot) { int i = runSlot(); if (i >= 0) { hx = st.slots[i].x; hy = st.slots[i].y; pageX = page(); } viewT = focusT = 1; }
-        if (plat::limitedMemory()) say("Running with limited memory. Hold {R} while opening a game to start SwitchU fully."); return true;
+        if (plat::limitedMemory()) say("Running with limited memory. Hold {R} while opening a game to start swiiSU fully."); return true;
     }
     void stop() { if (thumping) plat::buzz(false); dropMoving(); statStop(); report(); if (shot) SDL_DestroyTexture(shot); shot = nullptr; if (scan) { SDL_WaitThread(scan, nullptr); scan = nullptr; } if (job) { job->cancel = true; SDL_WaitThread(job->th, nullptr); job.reset(); } if (aud) SDL_CloseAudioDevice(aud); plat::audioOff(); music::stop(); clip::stop(); if (hd.th) { hd.job.cancel = true; SDL_WaitThread(hd.th, nullptr); hd.th = nullptr; } net::stop(); if (!st.fresh) st.save(); stopSaves(); art::stop(); }
     // Nothing moving? Then don't draw. Saves battery and keeps the console cool.
@@ -801,11 +801,11 @@ public:
         if (still <= 0 && dt < .5f) { auto& p = paces[pages_.empty() ? tab : 6]; p.n++; p.sum += dt; p.slow += dt > .0215f; p.bad += dt > .05f; }
         // automatic effects: if the console can't keep up, drop shadows and drifting
         gfx::lite = st.fx == 2 || (st.fx == 0 && st.slow); if (st.fx || st.slow || scan || job || art::busy() || still > 0 || viewT < 1 || !ghosts.empty()) return;
-        if (dt > .0215f && dt < .05f) { if ((slowFor += dt) > 1.2f) { st.slow = true; st.save(); say("Effects reduced to keep SwitchU smooth"); } } else slowFor = std::max(0.f, slowFor - dt * .5f);
+        if (dt > .0215f && dt < .05f) { if ((slowFor += dt) > 1.2f) { st.slow = true; st.save(); say("Effects reduced to keep swiiSU smooth"); } } else slowFor = std::max(0.f, slowFor - dt * .5f);
     }
     void setLite() { gfx::lite = st.fx == 2 || (st.fx == 0 && st.slow); }
     void safe() {
-        Popup p; p.title = "Safe start"; p.text = "SwitchU closed unexpectedly last time, so pictures are off for now. Everything else works. Please send log.txt from /config/switchu."; p.rows.push_back({"Stay in safe start", [this] { pops.clear(); }}); p.rows.push_back({"Turn pictures on", [this] { art::off = false; pops.clear(); }}); if (plat::isHome()) p.rows.push_back({"Go back to Nintendo's HOME Menu", [this] { pops.clear(); show(homePage()); }}); else if (isMain()) p.rows.push_back({"Bring back the Homebrew Menu", [this] { pops.clear(); mainPage(); }}); show(p);
+        Popup p; p.title = "Safe start"; p.text = "swiiSU closed unexpectedly last time, so pictures are off for now. Everything else works. Please send log.txt from /config/swiisu."; p.rows.push_back({"Stay in safe start", [this] { pops.clear(); }}); p.rows.push_back({"Turn pictures on", [this] { art::off = false; pops.clear(); }}); if (plat::isHome()) p.rows.push_back({"Go back to Nintendo's HOME Menu", [this] { pops.clear(); show(homePage()); }}); else if (isMain()) p.rows.push_back({"Bring back the Homebrew Menu", [this] { pops.clear(); mainPage(); }}); show(p);
     }
     void veil() { // before anything else is ready, the game's picture stays on screen
         if (!plat::isHome()) return; std::vector<uint8_t> p; if (plat::gameShot(p)) shot = gfx::picture(p.data(), 1280, 720); if (!shot) { soft = .14f; return; } back = 0; SDL_SetRenderDrawColor(gfx::ren, 0, 0, 0, 255); SDL_RenderClear(gfx::ren); gfx::tex(shot, {0, 0, 1280, 720}); if (!getenv("SWU_SCRIPT")) gfx::endFrame();
@@ -871,22 +871,22 @@ static int script(App& app, std::string s) {
 #endif
 
 int main(int argc, char** argv) {
-    plat::started(argc > 0 ? argv[0] : nullptr); startedAt(); adoptOldName(); ::note("SwitchU " SWU_VERSION); const bool home = plat::isHome(); int fell = 0;
+    plat::started(argc > 0 ? argv[0] : nullptr); startedAt(); adoptOldName(); ::note("swiiSU " SWU_VERSION); const bool home = plat::isHome(); int fell = 0;
     auto giveUp = [](const char* why) { ::note(why); std::string r = setHome(false); healthy(); if (r.empty()) plat::power(true); return r.empty(); }; // Nintendo's menu returns with the restart
     if (home) { fell = crashes(); if (fell >= 3 && giveUp("three failed starts: going back to Nintendo's HOME Menu")) return 0; } // counted before anything can fail
     if (!plat::init()) { ::note("stopped: the system services did not start"); return 1; } ::note(std::string("services ready") + (plat::limitedMemory() ? ", limited memory" : ", full memory")); std::string note;
     if (home && plat::bootStage() < 3 && plat::panicHeld() && giveUp("L and R held: going back to Nintendo's HOME Menu")) return 0;
-    if (!home && plat::escapeHeld() && exists(plat::sd() + kKept) && plat::launchNro(kKept, "").empty()) { plat::quit(); return 0; } // way out if SwitchU ever misbehaves
+    if (!home && plat::escapeHeld() && exists(plat::sd() + kKept) && plat::launchNro(kKept, "").empty()) { plat::quit(); return 0; } // way out if swiiSU ever misbehaves
     if (!home) fell = crashes(); if (fell) ::note("closed by a crash the last " + std::to_string(fell) + " time(s)"); // never leaves the user in a loop
     if (!home && fell >= 2 && exists(plat::sd() + kKept) && plat::launchNro(kKept, "").empty()) { ::note("opened the original Homebrew Menu instead"); healthy(); plat::quit(); return 0; } art::off = fell > 0;
     if (argc > 1 && std::string(argv[1]) == "--restore-menu") { note = setMain(false); if (note.empty()) note = "Back to normal. The original Homebrew Menu is in place."; } else if (!home && plat::runningFrom() == kSelf) refreshMain();
     if (SDL_Init(SDL_INIT_VIDEO | (home ? 0 : SDL_INIT_AUDIO) | SDL_INIT_GAMECONTROLLER) != 0 && SDL_Init(SDL_INIT_VIDEO) != 0) { ::note(std::string("stopped: SDL, ") + SDL_GetError()); plat::quit(); return 1; }
     int w = plat::outputWidth(), h = w * 9 / 16, flags = getenv("SWU_SCRIPT") ? SDL_WINDOW_HIDDEN : 0;
-    SDL_Window* win = SDL_CreateWindow("SwitchU", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, flags); int rc = 1;
+    SDL_Window* win = SDL_CreateWindow("swiiSU", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, flags); int rc = 1;
     if (win && gfx::init(win, w, plat::res(), plat::fallbackFont())) {
         auto app = std::make_unique<App>(); if (!fell) app->veil(); // the game's picture comes before everything else
         SDL_RendererInfo ri = {}; SDL_GetRendererInfo(gfx::ren, &ri); ::note(std::string("screen ready: ") + std::to_string(w) + " wide, " + (ri.name ? ri.name : "?")); for (auto& i : plat::sysinfo()) ::note(i.first + ": " + i.second);
-        { std::string me = plat::sd() + "/switch/switchu-updates/switchu-updates.nro"; if (exists(me + ".next")) { bool ok = remove(me.c_str()) == 0 || !exists(me); if (ok) rename((me + ".next").c_str(), me.c_str()); } } boost::settle(); app->start(); app->greet(note); if (fell) app->safe(); rc = 0; ::note("interface ready");
+        { std::string me = plat::sd() + "/switch/swiisu-updater/swiisu-updater.nro"; if (exists(me + ".next")) { bool ok = remove(me.c_str()) == 0 || !exists(me); if (ok) rename((me + ".next").c_str(), me.c_str()); } } boost::settle(); app->start(); app->greet(note); if (fell) app->safe(); rc = 0; ::note("interface ready");
 #ifndef __SWITCH__
         if (const char* s = getenv("SWU_SCRIPT")) rc = script(*app, s); else
 #endif

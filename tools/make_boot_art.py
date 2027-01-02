@@ -1,4 +1,4 @@
-"""Draws the pictures Hekate shows, in SwitchU's look: menu icons, the menu background and the boot screens.
+"""Draws the pictures Hekate shows, in swiiSU's look: menu icons, the menu background and the boot screens.
 Usage: make_boot_art.py <output folder>. Needs rsvg-convert and Pillow. All of it is original artwork; no logos of other projects."""
 import io, os, struct, subprocess as sp, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -44,9 +44,9 @@ def screen(name, a, b, g, title, line, note='', warn=False, tint=('#ECEDF5', '#F
     f = font(34); t = 'Hold VOL –  Hekate menu'; w = d.textlength(t, font=f) + 72; d.rounded_rectangle((48, 40, 48 + w, 116), 38, fill='#FFFFFF'); d.text((48 + w / 2, 78), t, font=f, fill='#6C6478', anchor='mm')
     im = big.resize((1280, 720), Image.LANCZOS); im.putalpha(255); bmp(im.rotate(90, expand=True), name)  # the panel stands on its side
 if '--package' in sys.argv:  # the two pictures inside Atmosphere's package, for boot_pictures.py
-    screen('boot.png', '#55C8F2', '#A97DF0', 'home', 'SwitchU', 'Starting', png=True)
+    screen('boot.png', '#55C8F2', '#A97DF0', 'home', 'swiiSU', 'Starting', png=True)
     im = Image.new('RGBA', (308 * 2, 315 * 2), 'black'); mark(im, '#55C8F2', '#A97DF0', 'home', 308, 306, 400); im.convert('RGB').resize((308, 315), Image.LANCZOS).save(f'{OUT}/logo.png'); sys.exit()
-I = ('#55C8F2', '#A97DF0', 'home', 'SwitchU'); screen('bootlogo_atmo_sys.bmp', *I, 'Atmosphère on emuMMC, serial number hidden')
+I = ('#55C8F2', '#A97DF0', 'home', 'swiiSU'); screen('bootlogo_atmo_sys.bmp', *I, 'Atmosphère on emuMMC, serial number hidden')
 screen('bootlogo_no_emu.bmp', *I, 'Atmosphère on sysMMC, serial number hidden', 'This is the original system: be careful', True); screen('bootlogo_fusee_no_emu.bmp', *I, 'Atmosphère on sysMMC, serial number hidden', 'This is the original system: be careful', True)
-screen('bootlogo_fusee_off.bmp', '#FF7E8A', '#FFB95A', 'home', 'SwitchU', 'Homebrew on sysMMC', 'Homebrew only, stay offline', True); screen('bootlogo_oc.bmp', '#2FA98C', '#7FE0B0', 'bolt', 'SwitchU', 'Atmosphère with overclock', 'Overclock is on', True)
+screen('bootlogo_fusee_off.bmp', '#FF7E8A', '#FFB95A', 'home', 'swiiSU', 'Homebrew on sysMMC', 'Homebrew only, stay offline', True); screen('bootlogo_oc.bmp', '#2FA98C', '#7FE0B0', 'bolt', 'swiiSU', 'Atmosphère with overclock', 'Overclock is on', True)
 screen('bootlogo_original.bmp', '#F0506A', '#FF9A7B', 'console', 'Original system', 'Starts without custom firmware', tint=('#FBE6E6', '#FFF8F6')); screen('bootlogo_android.bmp', '#22B58E', '#8BE08A', 'phone', 'Android', 'Starting'); screen('bootlogo_ubuntu.bmp', '#3E7BDC', '#5FD6EE', 'term', 'Linux', 'Starting')

@@ -1,5 +1,5 @@
 #pragma once
-// The rules of Boost, shared by the background part on the console, by SwitchU and by the tests on a PC.
+// The rules of Boost, shared by the background part on the console, by swiiSU and by the tests on a PC.
 // Nothing here talks to the console: speeds, limits, when to stop, and the two small files both sides read.
 #include <cstdint>
 #include <cstdio>

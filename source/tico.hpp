@@ -1,12 +1,12 @@
 #pragma once
-// TICO, a separate emulation launcher by ticohq. SwitchU never bundles it: everything comes from the project's own GitHub pages, at the user's request.
-// Its emulators are packages in /tico/modules; SwitchU reads their module.json and can start games with them.
+// TICO, a separate emulation launcher by ticohq. swiiSU never bundles it: everything comes from the project's own GitHub pages, at the user's request.
+// Its emulators are packages in /tico/modules; swiiSU reads their module.json and can start games with them.
 #include "job.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>
 namespace tico {
-struct Pack { const char *id, *name, *repo, *what, *systems; const char* note; }; // systems: SwitchU's ids
+struct Pack { const char *id, *name, *repo, *what, *systems; const char* note; }; // systems: swiiSU's ids
 extern const std::vector<Pack> kPacks;  // the emulators the project publishes
 struct System { std::string slug, sys; }; // TICO's name for a console, and ours
 struct Module { std::string id, name, nro, launch; std::vector<System> systems; };

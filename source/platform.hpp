@@ -68,7 +68,7 @@ std::string relaunch(const std::string& path, const std::string& flag);
 void leaveToHome();                   // exit to the HOME Menu rather than to the Homebrew Menu
 bool escapeHeld();                    // L held while starting: open the original menu
 void started(const char* argv0);
-// ---- when SwitchU is the HOME Menu itself (home_menu.cpp) ----
+// ---- when swiiSU is the HOME Menu itself (home_menu.cpp) ----
 enum News { NoNews, HomeButton, CardOut, GameCardBad, LaunchFailed, AppList };
 bool isHome();
 int bootStage();                      // 1 or 2: the console just started; 3: back from a game; 4: back from internet settings

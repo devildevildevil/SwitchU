@@ -1,6 +1,6 @@
 // Boost's background part: a small program without a screen. It sets the speeds while a game runs and watches over the console all the time.
-// It only runs while Boost is on. SwitchU starts it, and it leaves by itself, so with Boost off nothing of it is in memory.
-// When anything looks wrong it puts Nintendo's normal speeds back first, writes down why, and keeps them until the game closes. SwitchU then explains it.
+// It only runs while Boost is on. swiiSU starts it, and it leaves by itself, so with Boost off nothing of it is in memory.
+// When anything looks wrong it puts Nintendo's normal speeds back first, writes down why, and keeps them until the game closes. swiiSU then explains it.
 #include "../source/boost_hw.hpp"
 #include <atomic>
 using namespace boost;
@@ -14,7 +14,7 @@ void __appInit(void) { // nothing in here may stop the console: without a servic
 }
 void __appExit(void) { fsExit(); smExit(); }
 }
-static FsFileSystem card; static const char *kDir = "/config/switchu/boost", *kWants = "/config/switchu/boost/wants.txt", *kState = "/config/switchu/boost/state.txt";
+static FsFileSystem card; static const char *kDir = "/config/swiisu/boost", *kWants = "/config/swiisu/boost/wants.txt", *kState = "/config/swiisu/boost/state.txt";
 static bool load(const char* p, char* o, size_t n) { FsFile f; if (R_FAILED(fsFsOpenFile(&card, p, FsOpenMode_Read, &f))) return false; u64 got = 0; bool ok = R_SUCCEEDED(fsFileRead(&f, 0, o, n - 1, FsReadOption_None, &got)); fsFileClose(&f); o[ok ? got : 0] = 0; return ok; }
 static void store(const State& s) { char b[256]; memset(b, '\n', sizeof b); char t[256]; int n = print(s, t, sizeof t); memcpy(b, t, size_t(n)); fsFsCreateFile(&card, kState, sizeof b, 0); FsFile f; if (R_FAILED(fsFsOpenFile(&card, kState, FsOpenMode_Write, &f))) return; fsFileWrite(&f, 0, b, sizeof b, FsWriteOption_Flush); fsFileClose(&f); }
 static int entries(const char* p) { FsDir d; s64 n = 0; if (R_FAILED(fsFsOpenDirectory(&card, p, FsDirOpenMode_ReadFiles, &d))) return 0; fsDirGetEntryCount(&d, &n); fsDirClose(&d); return int(n); }
@@ -27,7 +27,7 @@ static void watchdog(void*) { // if the main part ever stops moving, this one pu
 }
 int main() {
     if (R_FAILED(fsOpenSdCardFileSystem(&card))) return 0; if (R_FAILED(pmdmntInitialize())) return 0; if (R_FAILED(pminfoInitialize())) { pmdmntExit(); return 0; }
-    char b[512]; Config c, got; fsFsCreateDirectory(&card, "/config"); fsFsCreateDirectory(&card, "/config/switchu"); fsFsCreateDirectory(&card, kDir); if (load(kState, b, sizeof b)) parse(b, st);
+    char b[512]; Config c, got; fsFsCreateDirectory(&card, "/config"); fsFsCreateDirectory(&card, "/config/swiisu"); fsFsCreateDirectory(&card, kDir); if (load(kState, b, sizeof b)) parse(b, st);
     if (Why w = leftover(st, reports())) { st.phase = Stopped; st.why = w; st.seq++; store(st); return 0; } // the last time ended in the middle: stay out until the user turns Boost on again
     for (u64 p = 0; R_FAILED(pmdmntGetProcessId(&p, 0x0100000000001000ULL)) || !p;) svcSleepThread(500000000); // right after the console starts: the HOME Menu first
     hw::open(); bool usable = hw::usable(); if (R_SUCCEEDED(threadCreate(&second, watchdog, nullptr, stack2, sizeof stack2, 0x2C, -2))) threadStart(&second);

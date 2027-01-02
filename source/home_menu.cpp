@@ -1,17 +1,17 @@
-// SwitchU as the console's own HOME Menu.
+// swiiSU as the console's own HOME Menu.
 // uLaunch's system part (uSystem, by XorTroll and contributors, GPL-2.0) takes the place of Nintendo's menu, owns the running game, sleep and the HOME
 // button, and opens a menu of our choice as a library applet. This file is our side of that conversation. The formats below follow uLaunch 1.2.6 exactly.
 #include "library.hpp"
 #include <cstring>
 #include <sys/stat.h>
-static const char* kLive = "/atmosphere/contents/0100000000001000/exefs.nsp"; static const char* kPart = "/ulaunch/bin/uSystem/exefs.nsp"; static const char* kOurs = "/ulaunch/bin/uMenu/switchu";
+static const char* kLive = "/atmosphere/contents/0100000000001000/exefs.nsp"; static const char* kPart = "/ulaunch/bin/uSystem/exefs.nsp"; static const char* kOurs = "/ulaunch/bin/uMenu/swiisu";
 static long sizeOf(const std::string& p) { struct stat s; return stat(p.c_str(), &s) ? -1 : (long)s.st_size; }
-bool homeTool(const std::string& p) { return p == "/switch/cheatchu/cheatchu.nro" || p == "/switch/switchu-updates/switchu-updates.nro" || p == "/switch/logbook/logbook.nro" || p == "/switch/tico-nect/tico-nect.nro" || p == "/switch/boostchu/boostchu.nro"; } // our own tools work beside a suspended game
+bool homeTool(const std::string& p) { return p == "/switch/cheatsu/cheatsu.nro" || p == "/switch/swiisu-updater/swiisu-updater.nro" || p == "/switch/logbook/logbook.nro" || p == "/switch/tico-nect/tico-nect.nro" || p == "/switch/boostsu/boostsu.nro"; } // our own tools work beside a suspended game
 bool homeReady() { std::string d = plat::sd(); return exists(d + kPart) && exists(d + kOurs) && exists(d + "/ulaunch/bin/uMenu/main"); }
 bool homeOn() { long n = sizeOf(plat::sd() + kLive); return n > 0 && n == sizeOf(plat::sd() + kPart); }
 // Only this one file decides which HOME Menu starts. Themes and everything else in that folder stay as they are.
 std::string setHome(bool on) {
-    std::string d = plat::sd(), live = d + kLive, other = live + ".before-switchu"; if (on == homeOn()) return "";
+    std::string d = plat::sd(), live = d + kLive, other = live + ".before-swiisu"; if (on == homeOn()) return "";
     if (!on) { if (sizeOf(live) < 0) return ""; if (remove(live.c_str()) != 0) return "The change could not be saved. Nothing was replaced."; if (exists(other)) rename(other.c_str(), live.c_str()); return ""; }
     if (!homeReady()) return "The HOME Menu files are not on the SD card."; makeDirs(live.substr(0, live.rfind('/'))); std::string fresh = live + ".new"; if (!copyChecked(d + kPart, fresh)) return "The change could not be saved. Nothing was replaced.";
     if (exists(live)) { remove(other.c_str()); if (rename(live.c_str(), other.c_str()) != 0) { remove(fresh.c_str()); return "The change could not be saved. Nothing was replaced."; } }
@@ -75,7 +75,7 @@ static bool conf(uint64_t* get, const uint64_t* set) {
 uint64_t donor() { uint64_t v = 0; conf(&v, nullptr); return v; }
 bool setDonor(uint64_t id) { return conf(nullptr, &id) && R_SUCCEEDED(ask(ReloadConfig)); }
 std::string homeNro(const std::string& p, const std::string& args) {
-    static Target t; memset(&t, 0, sizeof t); t.magic = 0x49444C55; std::string n = "sdmc:" + p; if (n.size() >= sizeof t.nro || args.size() >= sizeof t.argv) return "The path of this file is too long."; memcpy(t.nro, n.c_str(), n.size()); memcpy(t.argv, args.c_str(), args.size()); snprintf(t.caption, sizeof t.caption, "Opened by SwitchU");
+    static Target t; memset(&t, 0, sizeof t); t.magic = 0x49444C55; std::string n = "sdmc:" + p; if (n.size() >= sizeof t.nro || args.size() >= sizeof t.argv) return "The path of this file is too long."; memcpy(t.nro, n.c_str(), n.size()); memcpy(t.argv, args.c_str(), args.size()); snprintf(t.caption, sizeof t.caption, "Opened by swiiSU");
     bool full = donor() != 0 && !homeTool(p), chains = p == "/hbmenu.nro" || p == "/retroarch_switch.nro" || p.find("sphaira") != std::string::npos; t.once = !full && !chains; // "once" returns here when the app closes; apps that open other apps need the plain way
     Result r = ask(full ? HbApp : HbApplet, &t, sizeof t); return R_SUCCEEDED(r) ? "" : err("The app could not be started", r);
 }

@@ -4,7 +4,7 @@ $(error "Please set DEVKITPRO in your environment")
 endif
 TOPDIR ?= $(CURDIR)
 include $(DEVKITPRO)/libnx/switch_rules
-TARGET	:=	boostchu
+TARGET	:=	boostsu
 BUILD	:=	build
 ARCH	:=	-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 CFLAGS	:=	-g -Wall -O2 -ffunction-sections $(ARCH) -D__SWITCH__ -I$(LIBNX)/include
@@ -19,7 +19,7 @@ export VPATH := $(CURDIR)
 export DEPSDIR := $(CURDIR)/$(BUILD)
 export LD := $(CXX)
 export OFILES := main.o
-export APP_JSON := $(CURDIR)/boostchu.json
+export APP_JSON := $(CURDIR)/boostsu.json
 .PHONY: all
 all:
 	@mkdir -p $(BUILD)

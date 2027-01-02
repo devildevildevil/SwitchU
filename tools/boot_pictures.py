@@ -1,4 +1,4 @@
-"""Puts SwitchU's pictures in the place of the two that a pack hides inside Atmosphere's package3: the full-screen one of the boot module
+"""Puts swiiSU's pictures in the place of the two that a pack hides inside Atmosphere's package3: the full-screen one of the boot module
 and the logo that is drawn while the system starts. Nothing else changes, and everything is checked before the file is written.
 Usage: boot_pictures.py <package3> <new package3> [folder for before/after pictures]. Needs g++, rsvg-convert, Pillow."""
 import hashlib, os, re, struct, subprocess as sp, sys, tempfile

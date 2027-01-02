@@ -1,6 +1,6 @@
 #pragma once
 #include "library.hpp"
-// What was opened, when, and for how long. The console keeps this for Switch games; for everything else SwitchU writes one line per start and per stop.
+// What was opened, when, and for how long. The console keeps this for Switch games; for everything else swiiSU writes one line per start and per stop.
 namespace activity {
 struct Play { std::string id; uint64_t at; int secs; bool start; };              // start: something was opened; secs: time spent, once known
 struct Zero { uint64_t at = 0; int minutes = 0, opens = 0; };                     // the numbers at the moment they were set back; everything after counts from there

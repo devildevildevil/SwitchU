@@ -23,7 +23,7 @@ jobs:
             cp -r . /tmp/src/repo
           fi
           mk=$(find /tmp/src -name Makefile -not -path '*/boost/*' | head -1)
-          [ -n "$mk" ] || { echo "::error::Upload SwitchU-source.zip to this repository first"; exit 1; }
+          [ -n "$mk" ] || { echo "::error::Upload swiiSU-source.zip to this repository first"; exit 1; }
           mv "$(dirname "$mk")" /tmp/app
       - id: patch
         shell: bash
@@ -68,21 +68,21 @@ jobs:
             cp -r . /tmp/src/repo
           fi
           mk=$(find /tmp/src -name Makefile -not -path '*/boost/*' | head -1)
-          [ -n "$mk" ] || { echo "::error::Upload SwitchU-source.zip to this repository first"; exit 1; }
+          [ -n "$mk" ] || { echo "::error::Upload swiiSU-source.zip to this repository first"; exit 1; }
           mv "$(dirname "$mk")" /tmp/app
       - name: Build
         shell: bash
         run: |
           set -o pipefail
           make -C /tmp/app -j"$(nproc)" 2>&1 | tee build.log || { grep -n -A3 -iE 'error|undefined' build.log | head -60 > short.log; { echo 'Copy this and send it to Claude:'; echo '```'; cat short.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; exit 1; }
-          mkdir -p sd/switch/switchu
-          cp /tmp/app/switchu.nro sd/switch/switchu/
-          mkdir debug && cp /tmp/app/switchu.elf debug/
+          mkdir -p sd/switch/swiisu
+          cp /tmp/app/swiisu.nro sd/switch/swiisu/
+          mkdir debug && cp /tmp/app/swiisu.elf debug/
       - name: Build the tools
         shell: bash
         run: |
           set -o pipefail
-          for a in cheatchu updates flipnotchu logbook tico boost; do n=$a; [ $a = updates ] && n=switchu-updates; [ $a = tico ] && n=tico-nect; [ $a = boost ] && n=boostchu
+          for a in cheatsu updates flipsu logbook tico boost; do n=$a; [ $a = updates ] && n=swiisu-updater; [ $a = tico ] && n=tico-nect; [ $a = boost ] && n=boostsu
             make -C /tmp/app APP=$a -j"$(nproc)" 2>&1 | tee build.log || { grep -n -A3 -iE 'error|undefined' build.log | head -60 >> "$GITHUB_STEP_SUMMARY"; exit 1; }
             mkdir -p sd/switch/$n; cp /tmp/app/$n.nro sd/switch/$n/; cp /tmp/app/$n.elf debug/
           done
@@ -91,7 +91,7 @@ jobs:
         run: |
           set -o pipefail
           make -C /tmp/app/boost 2>&1 | tee build.log || { grep -n -A3 -iE 'error|undefined' build.log | head -60 >> "$GITHUB_STEP_SUMMARY"; exit 1; }
-          b=sd/atmosphere/contents/00FF0000B0057C10; mkdir -p $b; cp /tmp/app/boost/boostchu.nsp $b/exefs.nsp; cp /tmp/app/boost/toolbox.json $b/; cp /tmp/app/boost/boostchu.elf debug/boost-part.elf
+          b=sd/atmosphere/contents/00FF0000B0057C10; mkdir -p $b; cp /tmp/app/boost/boostsu.nsp $b/exefs.nsp; cp /tmp/app/boost/toolbox.json $b/; cp /tmp/app/boost/boostsu.elf debug/boost-part.elf
       - uses: actions/download-artifact@v4
         with: { name: system-part, path: system-part }
       - name: Build the HOME Menu
@@ -101,7 +101,7 @@ jobs:
           make -C /tmp/app HOME_MENU=1 -j"$(nproc)" 2>&1 | tee build.log || { grep -n -A3 -iE 'error|undefined' build.log | head -60 >> "$GITHUB_STEP_SUMMARY"; exit 1; }
           build_romfs /tmp/app/romfs romfs.bin
           m=sd/ulaunch/bin/uMenu; mkdir -p up "$m"
-          cp /tmp/app/switchu-home.elf debug/
+          cp /tmp/app/swiisu-home.elf debug/
           curl -fsSL -o ul.zip https://github.com/XorTroll/uLaunch/releases/download/1.2.6/uLaunch.zip
           echo "f17a3bbf2736611361cd957b2a94e8968d4035183dc7b0b57f6d5ee68fd5fb22  ul.zip" | sha256sum -c
           command -v unzip >/dev/null || (apt-get update && apt-get install -y unzip)
@@ -109,11 +109,11 @@ jobs:
           unzip -q ul.zip -d up
           cp -r up/ulaunch/bin/uLoader sd/ulaunch/bin/
           cp -r system-part/uSystem sd/ulaunch/bin/
-          cp /tmp/app/switchu-home.nso "$m/main"; cp /tmp/app/switchu-home.npdm "$m/main.npdm"; mv romfs.bin "$m/romfs.bin"
-          awk '/^APP_VERSION/ {print $3}' /tmp/app/Makefile > "$m/switchu"
-          (cd sd && zip -qr ../debug/SwitchU-sd-card.zip .)
+          cp /tmp/app/swiisu-home.nso "$m/main"; cp /tmp/app/swiisu-home.npdm "$m/main.npdm"; mv romfs.bin "$m/romfs.bin"
+          awk '/^APP_VERSION/ {print $3}' /tmp/app/Makefile > "$m/swiisu"
+          (cd sd && zip -qr ../debug/swiiSU-sd-card.zip .)
       - uses: actions/upload-artifact@v4
-        with: { name: switchu-switch, path: sd, if-no-files-found: error }
+        with: { name: swiisu-switch, path: sd, if-no-files-found: error }
       - uses: actions/upload-artifact@v4
         with: { name: debug, path: debug }
   publish: # only for a commit whose message starts with "Release"
@@ -123,14 +123,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: switchu-switch, path: sd }
+        with: { name: swiisu-switch, path: sd }
       - name: Put the version online, every file by itself for the updater and one zip for a first install
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
         run: |
           python3 tools/make_update.py sd out
-          name=$(python3 -c "import json;print(json.load(open('out/update.json'))['name'])"); tag=$(echo "$name" | tr 'A-Z ' 'a-z-')
+          name=$(python3 -c "import json;print(json.load(open('out/swiisu.json'))['name'])"); tag=$(echo "$name" | tr 'A-Z ' 'a-z-')
           gh release view "$tag" >/dev/null 2>&1 && gh release delete "$tag" --yes --cleanup-tag
-          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "SwitchU $name" --notes-file tools/release_note.txt out/*
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "swiiSU $name" --notes-file tools/release_note.txt out/*
           gh release edit "$tag" --draft=false --latest
       - uses: actions/download-artifact@v4
         with: { name: debug, path: debug }

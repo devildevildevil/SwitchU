@@ -29,7 +29,7 @@ static Service srv; static bool up = false;
 struct Extent { u64 base, size; }; struct Meta { u64 pid, tid; Extent main, heap, alias, aslr; u8 build[0x20]; }; static_assert(sizeof(Meta) == 0x70, "format");
 struct Def { char name[0x40]; u32 n, ops[0x100]; }; struct Item { bool on; u32 id; Def def; }; struct Ice { u64 at, val; u8 w; };
 std::string attach(Game& g) {
-    if (!up) { up = R_SUCCEEDED(smGetService(&srv, "dmnt:cht")); if (!up) return "Atmosphère's cheat service did not answer. Is dmnt turned off?"; } u8 has = 0; serviceDispatchOut(&srv, 65000, has); if (!has) { if (R_FAILED(serviceDispatch(&srv, 65003))) return "No game is open. Start a game, press HOME, then open Cheatchu again."; svcSleepThread(100000000); }
+    if (!up) { up = R_SUCCEEDED(smGetService(&srv, "dmnt:cht")); if (!up) return "Atmosphère's cheat service did not answer. Is dmnt turned off?"; } u8 has = 0; serviceDispatchOut(&srv, 65000, has); if (!has) { if (R_FAILED(serviceDispatch(&srv, 65003))) return "No game is open. Start a game, press HOME, then open cheatSU again."; svcSleepThread(100000000); }
     Meta m = {}; if (R_FAILED(serviceDispatchOut(&srv, 65002, m))) return "The game could not be read. Go back to it once and try again."; g.pid = m.pid; g.tid = m.tid; g.main = m.main.base; g.mainSize = m.main.size; char b[20]; g.build.clear(); for (int i = 0; i < 8; i++) { snprintf(b, sizeof b, "%02X", m.build[i]); g.build += b; } serviceDispatch(&srv, 65005); return "";
 }
 void detach() { if (up) serviceClose(&srv); up = false; }
@@ -54,7 +54,7 @@ Fake& fake() {
     return f;
 }
 static std::map<uint64_t, uint64_t> ice; static std::vector<Live> cheats;
-std::string attach(Game& g) { if (getenv("SWU_CE_NONE")) return "No game is open. Start a game, press HOME, then open Cheatchu again."; Fake& f = fake(); g.tid = 0x0100D0000000A000ULL; g.pid = 1; g.main = f.main; g.mainSize = 0x300000; g.build = "AABBCCDD00112233"; return ""; }
+std::string attach(Game& g) { if (getenv("SWU_CE_NONE")) return "No game is open. Start a game, press HOME, then open cheatSU again."; Fake& f = fake(); g.tid = 0x0100D0000000A000ULL; g.pid = 1; g.main = f.main; g.mainSize = 0x300000; g.build = "AABBCCDD00112233"; return ""; }
 void detach() {}
 static uint8_t* spot(uint64_t at, size_t n) { Fake& f = fake(); if (at >= f.main && at + n <= f.main + f.code.size()) return &f.code[at - f.main]; if (at >= f.dataAt && at + n <= f.dataAt + f.data.size()) return &f.data[at - f.dataAt]; if (at >= f.heapAt && at + n <= f.heapAt + f.heap.size()) return &f.heap[at - f.heapAt]; return nullptr; }
 bool rd(uint64_t at, void* to, size_t n) { auto* p = spot(at, n); if (p) memcpy(to, p, n); return p; } bool wr(uint64_t at, const void* from, size_t n) { auto* p = spot(at, n); if (p) memcpy(p, from, n); return p; }
@@ -83,7 +83,7 @@ std::string Search::first(double v, bool small, Job& j) {
     if (!e.empty()) return e; if (full) return "This number is far too common. Wait until it is a less ordinary one, such as 1,287 instead of 5."; if (h.empty()) return small ? "This number was not found." : "none"; hits.swap(h); count = hits.size(); active = true; unknown = false; steps = 1; return "";
 }
 // ---- values that can't be seen: everything is remembered on the SD card, one page after another ----
-static std::string dir() { return plat::sd() + "/config/switchu/cheatchu"; } static std::string snap(int i) { return dir() + "/snapshot" + std::to_string(i & 1) + ".bin"; }
+static std::string dir() { return plat::sd() + "/config/swiisu/cheatsu"; } static std::string snap(int i) { return dir() + "/snapshot" + std::to_string(i & 1) + ".bin"; }
 struct Leaf { uint64_t at; uint8_t on[WORDS / 8]; uint8_t data[PAGE]; };
 static Kind guess(uint32_t x) { float f; memcpy(&f, &x, 4); return good(f) ? F32 : I32; }
 static bool likely(uint32_t x) { float f; memcpy(&f, &x, 4); return x && (good(f) || x <= 100000000u); }

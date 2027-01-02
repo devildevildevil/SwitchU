@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 // iiSU's Starter Pack of console icons. It is never bundled: the user downloads it (or puts the zip on the SD card)
-// and only the pictures for consoles SwitchU knows are unpacked to /config/switchu/platforms.
+// and only the pictures for consoles swiiSU knows are unpacked to /config/swiisu/platforms.
 namespace pack {
 extern const char* kUrl;
 void look();                                             // notes which pictures are there

@@ -1,5 +1,5 @@
 #pragma once
-// SwitchU's own updates. Every version is a release on its GitHub page with a list of files (update.json): path, size and SHA-256.
+// swiiSU's own updates. Every version is a release on its GitHub page with a list of files (update.json): path, size and SHA-256.
 // Only files that differ are fetched. All of them are checked first, then they change places together, and the old ones are kept.
 #include "job.hpp"
 #include <cstdint>

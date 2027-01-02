@@ -1,5 +1,5 @@
 // Plays a made-up game: finds money and health, tests, freezes, makes a cheat that survives a restart, and adapts old cheats.
-#include "../apps/cheatchu/engine.hpp"
+#include "../apps/cheatsu/engine.hpp"
 #include "../source/library.hpp"
 #include <cstdio>
 #include <cstring>

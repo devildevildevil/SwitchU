@@ -1,4 +1,4 @@
-# SwitchU error log
+# swiiSU error log
 
 Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Nothing is delivered unless everything passes.
 
@@ -10,19 +10,19 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 - It must run well on a Switch 1 without overclock: no live blur, no heavy effects.
 - It must be the front end of the console itself: a replacement for the HOME Menu, like a super theme. Replacing only the Homebrew Menu is not enough, and must never be described as if it were the real thing.
 - The user chooses features before they are applied.
-- The name is SwitchU. The GitHub repository is public.
+- The name is swiiSU. The GitHub repository is public.
 - Game pictures and iiSU's icons are downloaded by the app, never included in delivered files.
 - Deliveries: an app to test on the PC, and the source for GitHub.
 - The README starts with a complete installation guide that works without internet and after formatting the card. It is updated with every version, and a copy is on the card and in the install kit.
 - Launching a game looks like the console's own: the screen fades to the color of the theme, then the game starts.
-- Flipnotchu may stand in the list of recent games, but never takes the Recently played tile.
-- The drawing app is called Flipnotchu. It is flat and simple, without drop shadows.
+- flipSU may stand in the list of recent games, but never takes the Recently played tile.
+- The drawing app is called flipSU. It is flat and simple, without drop shadows.
 - Boot files: the user wants the tested new package3 put in place with each version (asked for 0.12.0). The original is always kept on the card and in the kit, and the reply says how to put it back.
-- The apps are called Cheatchu ("Cheat Engine for Nintendo Switch Games, based on SwitchU.") and Flipnotchu ("Flipnote-based homebrew").
+- The apps are called cheatSU ("Cheat Engine for Nintendo Switch Games, based on swiiSU.") and flipSU ("Flipnote-based homebrew").
 - X menus go from the shortest to the longest choice; Close it is always first while the game is open.
-- Never open a screen of Nintendo for something SwitchU can do itself.
+- Never open a screen of Nintendo for something swiiSU can do itself.
 - The guide holds the complete installation, from an empty card to the finished console.
-- Every screen of Nintendo gets a counterpart in SwitchU. Nintendo's own stays reachable as the last line, for what is still missing.
+- Every screen of Nintendo gets a counterpart in swiiSU. Nintendo's own stays reachable as the last line, for what is still missing.
 - A fan project without profit, free as a base for others. Everything used, by the user or by Claude, is credited to its maker in romfs/credits.txt.
 
 ## Errors and risks
@@ -39,7 +39,7 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 | E09 | 0.6 | Text hard to read over game art | The layer over the art was too weak: in light with dark covers and, found later by this test, in dark with light covers. | At least 4.5 to 1 contrast behind the game's name, in both themes. |
 | E10 | 0.6 | The iiDB key may only go to iiDB | Known risk: the pictures are on another address. | Never send the key when downloading pictures. |
 | E11 | 0.6 | Damaged Starter Pack zip | Known risk: a download can stop halfway. | Check every file in the zip and refuse damaged ones. |
-| E12 | 0.6 | Renaming the project must not lose settings | The folders changed from Mare to SwitchU. | Bring along the old folder, settings and paths. |
+| E12 | 0.6 | Renaming the project must not lose settings | The folders changed from Mare to swiiSU. | Bring along the old folder, settings and paths. |
 | E13 | 0.4 | The bottom menu was replaced against the user's wish | The icons were redone in iiSU's style, but the previous ones were better. | The bottom menu must match the approved picture. |
 | E14 | 0.3 | The selection glided and rotated | An invented animation, unlike iiSU. | The selection jumps at once, with a still gradient. |
 | E15 | 0.6 | The icon generator broke | Two functions with the same name in one file. | Run the whole generator and compare with the current icons. |
@@ -83,17 +83,17 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 | E53 | 0.10.0 | Pictures of the pack still showed while starting | They are inside package3, compressed | Only the two pictures change, checksums are renewed and unpacking is tried before writing |
 | E54 | 0.11.0 | The console stopped while starting with our package3 | The packed picture used runs that overlap their own source. The kernel copies upwards, our own check copied downwards and saw nothing wrong | No overlapping runs, exactly the sizes of the original, and a check that copies like the kernel. Tried with the kernel's own function before delivery |
 | E55 | 0.11.0 | A PSP game crashed the console | RetroArch ran with the small memory of an applet; the PSP emulator needs that of a real game | Heavy consoles ask once which game lends its memory, and never start without it |
-| E56 | 0.11.0 | A drawing could not be put on Home | New in 0.11 | GIFs from Flipnotchu are listed under Picture and play at their own speed; damaged files are harmless |
+| E56 | 0.11.0 | A drawing could not be put on Home | New in 0.11 | GIFs from flipSU are listed under Picture and play at their own speed; damaged files are harmless |
 | E57 | 0.11.0 | Nintendo's keyboard looked out of place | It is a system screen and cannot be themed from here | Our own keyboard everywhere: finger or buttons, with accents |
 | E58 | 0.11.0 | Collections were plain, with the name cut off | They borrowed one still picture and one line | The covers of the collection pass slowly from right to left under a pale veil, and names get two lines at every size |
-| E59 | 0.11.0 | Flipnotchu had heavy shadows, and layers were hard to work with | It used the launcher's look | Flat and simple, with layer buttons at the bottom left |
+| E59 | 0.11.0 | flipSU had heavy shadows, and layers were hard to work with | It used the launcher's look | Flat and simple, with layer buttons at the bottom left |
 | E60 | 0.12.0 | The names of earlier versions stayed behind | The project was renamed twice | Settings, folders and apps move over by themselves; an old app goes only once the new one is there; the old name appears nowhere else |
 | E61 | 0.12.0 | Changing the user name froze the console | Nintendo's user screen crashed inside its own applet (playerSelect, 2003-0008) when opened from another HOME Menu | Users are handled on our own screens with the account service; pictures are plain JPEG under 128 KB; removing asks twice |
 | E62 | 0.12.0 | Descriptions could not be changed, and the X menu had no order | New in 0.12 | Descriptions sit right below the name and are edited in the carousel; menus go from short to long |
 | E63 | 0.12.0 | The time, battery and Wi-Fi were shown twice | The tiles and the top right did not know of each other | What has a tile on Home is hidden at the top right; the clock has styles of its own |
 | E64 | 0.12.0 | Music could only be added by taking the card out | New in 0.12 | A page on the home network takes MP3 files only, with a code in its address; five songs stay, the oldest goes first |
 | E65 | 0.12.0 | The keyboard knew only one language | New in 0.12 | Five keyboards, each complete, tested letter by letter; every key gives a small answer |
-| E66 | 0.12.0 | Flipnotchu's main menu ignored the finger | Touch anywhere in the hints meant Back | Hints are buttons, rows have three dots, holding works too; new files are Untitled with the time they were made |
+| E66 | 0.12.0 | flipSU's main menu ignored the finger | Touch anywhere in the hints meant Back | Hints are buttons, rows have three dots, holding works too; new files are Untitled with the time they were made |
 | E67 | 0.12.0 | Lists did not show what was played most | New in 0.12 | Top played sorts by hours |
 | E68 | 0.12.0 | The covers of a collection passed side by side | It was built as a strip | One cover at a time, drifting and fading into the next in random order; one game alone stays still |
 | E69 | 0.13.0 | Moving to a game whose picture had not loaded froze and shut down the console | The graphics memory was full; refused pictures were used or given up for good, and a driver error ended in the error screen | Every refused picture frees memory, waits and comes back; nothing draws a missing one; a fatal error in HOME writes log-crash.txt and restarts only the menu |
@@ -103,10 +103,10 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 | E73 | 0.13.0 | The Continue tile showed a small icon on top of the same picture | It was drawn like the smaller tiles | One large picture, with a reflection passing from left to right every 11 seconds |
 | E74 | 0.13.0 | Placing a picture in its tile was guesswork | Three separate sliders | A frame with the exact shape of the tile; drag, pinch or stick, ZL and ZR |
 | E75 | 0.13.0 | Text on Home could not be written or formatted | There was no such tile | Text tiles hold up to six lines, each with its own size, weight, color, side and underline |
-| E76 | 0.13.0 | Own files had no simple place on the card | Pictures and music lived in folders of SwitchU | /custom is made on the first start and offered under Custom: pictures, GIFs and music |
+| E76 | 0.13.0 | Own files had no simple place on the card | Pictures and music lived in folders of swiiSU | /custom is made on the first start and offered under Custom: pictures, GIFs and music |
 | E77 | 0.13.0 | Collections were filed under Emulation | The tab grew out of the emulators | Emulated consoles stand among the homebrew; Collections have their own tab with a folder |
 | E78 | 0.13.0 | A letter popped up above every touched key | It copied phone keyboards | A buzz is enough |
-| E79 | 0.13.0 | Numbers in the Activity Logbook must be true, and go only after two questions | The console keeps its own play log and offers no way to change it | Reset stores the moment and the totals, and everything in SwitchU counts from there; never claim that Nintendo's own log was changed |
+| E79 | 0.13.0 | Numbers in the Activity Logbook must be true, and go only after two questions | The console keeps its own play log and offers no way to change it | Reset stores the moment and the totals, and everything in swiiSU counts from there; never claim that Nintendo's own log was changed |
 | E80 | 0.13.0 | My profile only listed games | It was a plain list | Player, hours and bio on the left, games on the right; a game opens its page in the logbook |
 | E81 | 0.13.0 | The System page came up empty | A comment at the end of a line swallowed the statement behind it | No statement may stand behind a comment |
 | E82 | 0.13.0 | Text must stay readable in every theme | A new theme changes every color | 3dee passes the same contrast check as light and dark, in the front end and in the apps |
@@ -120,34 +120,34 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 | E90 | 0.14.0 | Homebrew stood between the Switch games | Everything was sorted by name alone | Games from A to Z, then homemade titles; the user can correct a title |
 | E91 | 0.14.0 | The list in the logbook was small and the app closed abruptly | Rows ignored the lines of the paper | An item fills the space between two lines and leaves the next free; the book closes and fades out |
 | E92 | 0.14.0 | A picture tile had to be removed to show another file | No such choice in its menu | Replace the picture keeps place and size |
-| E93 | 0.14.0 | Emulators had to be found and copied by hand | SwitchU knew only RetroArch and single apps | Connect to TICO fetches them from the project itself, checks each file, and leaves theme, saves and settings alone; TICO is never bundled |
+| E93 | 0.14.0 | Emulators had to be found and copied by hand | swiiSU knew only RetroArch and single apps | tico-nect fetches them from the project itself, checks each file, and leaves theme, saves and settings alone; TICO is never bundled |
 | E94 | Beta 1 | An overclock can harm the console when nobody watches it | Speeds stay up when a game crashes, the battery runs low or the chip gets hot | One background part both sets the speeds and watches: normal speeds first, then the reason; never above sys-clk's limits; it only runs while Boost is on |
-| E95 | Beta 1 | Boost could stop, or be needed, without the user knowing | Only the background part knew | SwitchU explains every automatic stop once, turns Boost off, and asks before a game that needs it |
-| E96 | Beta 1 | SwitchU could only be updated by taking the card out | The updater knew only other projects | It compares every file with the newest release, checks all downloads before replacing anything, finishes what was cut short, and never sends the key anywhere but GitHub |
+| E95 | Beta 1 | Boost could stop, or be needed, without the user knowing | Only the background part knew | swiiSU explains every automatic stop once, turns Boost off, and asks before a game that needs it |
+| E96 | Beta 1 | swiiSU could only be updated by taking the card out | The updater knew only other projects | It compares every file with the newest release, checks all downloads before replacing anything, finishes what was cut short, and never sends the key anywhere but GitHub |
 | E97 | Beta 1 | The X button at the bottom of the logbook did nothing under a finger | The same touch opened the menu and closed it again | A touch that opened a menu on an own screen never lands on that menu |
 | E98 | Beta 1 | Light stuck out of the round ends in the 3dee theme | A low strip can't be as round as the shape under it | Strips of light start where the curve allows it |
 | E99 | Beta 1 | A collection could only be changed game by game | No way to its list from inside, and one layout for all tabs | The last tile inside edits it; the Collections tab has its own grid, carousel or list |
 | E100 | Beta 1 | The profile had one look | Fixed circle and hours | Points, picture shape and one link, made from the user name alone |
 | E101 | Beta 1 | An app of ours could be forgotten in a build, on Home or in an update | Names stand in several places | One test compares them all |
 | E102 | Beta 1.1 | The updater stopped halfway: GitHub answers only 60 questions an hour without a key | Every file of an update counted as a question to GitHub's API | Updates come from the public download page; the API and a key are only the second way |
-| E103 | Beta 1.1 | SwitchU closed by itself: GAVE UP, 214 of 294 MB in use | An allocation failed on the picture thread, and nothing caught it | Memory is kept aside and given back when an allocation fails; a picture that doesn't fit waits and is asked for again |
-| E104 | Beta 1.2 | Settings of the console were missing, and the Wi-Fi tile only opened the side menu | SwitchU replaces the menu that holds Nintendo's settings | System > Settings changes them directly; the tile opens the list of networks |
+| E103 | Beta 1.1 | swiiSU closed by itself: GAVE UP, 214 of 294 MB in use | An allocation failed on the picture thread, and nothing caught it | Memory is kept aside and given back when an allocation fails; a picture that doesn't fit waits and is asked for again |
+| E104 | Beta 1.2 | Settings of the console were missing, and the Wi-Fi tile only opened the side menu | swiiSU replaces the menu that holds Nintendo's settings | System > Settings changes them directly; the tile opens the list of networks |
 | E105 | Beta 1.2 | See-through pictures and logos had something behind them | The first color of a GIF was painted even when it was invisible, and app icons are JPEGs | The color of the screen lies behind them; our logos are drawn from PNGs without a tile |
 | E106 | Beta 1.2 | Collections left holes in the last row | Every tile had the same width | The last row fills the width, with a switch for each collection |
-| E107 | Beta 1.2 | A GIF as a user picture stood still | The console only stores still pictures of users | SwitchU remembers the file and plays it |
+| E107 | Beta 1.2 | A GIF as a user picture stood still | The console only stores still pictures of users | swiiSU remembers the file and plays it |
 | E108 | Beta 1.2 | STUCK for 20 seconds after closed normally | Going back to a game puts it in front at once, and the menu then waited for the graphics while cleaning up | Everything is saved first, then the menu ends without cleaning up the graphics, and a watcher ends it after four seconds |
 | E109 | Beta 1.3 | Buttons were always named as on a Nintendo controller | Names were written into every text and hint | Texts write {A}; one place knows how the controller in hand names and draws it |
 | E110 | Beta 1.3 | A collection looked different from Home, and its games had a fixed order | The look depended on the tab, not on what was open | One look for a collection wherever it was opened; Edit has a part for the order |
 | E111 | Beta 1.3 | Filters had one strength, and a user picture always took the same part | Fixed values | An amount for filters and a tool that shows the picture in all three shapes |
 | E112 | Beta 1.4 | PlayStation controllers still showed Nintendo's buttons on the console | Only one list was asked who made the controller, and when that call failed nothing said so | Ask several places, write the answer to the log, and give the user a setting |
 | E113 | Beta 1.4 | A white band stood in the middle of the Collections tab | The fade started where a wide picture was already showing on its left | The color of the theme covers everything left of the fade, the same as for games |
-| E114 | Beta 1.4 | Choosing Wi-Fi left SwitchU for Nintendo's screen | There was no page of our own | Search, connect and forget in SwitchU; the screen never waits for the network; a wrong password is not kept |
+| E114 | Beta 1.4 | Choosing Wi-Fi left swiiSU for Nintendo's screen | There was no page of our own | Search, connect and forget in swiiSU; the screen never waits for the network; a wrong password is not kept |
 | E115 | Beta 1.5 | The Wi-Fi search found nothing and said nothing | One command was asked once, half a second after the search began, and an unreadable answer looked like no networks | Ask every command again and again while searching; show a search line with its result or the reason; keep the console's answers in diagnostics.txt |
 | E116 | Beta 1.5 | The controller in use was still not recognized, and no trace was left | Only the first player was asked, by Bluetooth address, and the log of that start was gone after two more | Ask for the controller touched last; use its missing serial number and MissionControl's folders when addresses don't match; show on screen who told what |
-| E117 | Beta 1.5 | Pairing, button layout, amiibo and DNS left for Nintendo's screens | SwitchU only opened those screens | Own pages; a layout that locks the user out undoes itself after 15 seconds |
+| E117 | Beta 1.5 | Pairing, button layout, amiibo and DNS left for Nintendo's screens | swiiSU only opened those screens | Own pages; a layout that locks the user out undoes itself after 15 seconds |
 | E118 | Beta 1.5 | The picture of a collection faded out on the left and changed at its own pace | Made like the pages of games | The whole cover on the whole screen, read from the same clock as the tile |
 | E119 | Beta 1.5 | Work of others was used without naming all of them | Credits were written by hand in several places | One list for the console and GitHub; a check compares it with what the source really uses |
-| E120 | after Beta 1.5 | The HOME Menu would not start on firmware 23.6.0 | The system part was built with a library that knows firmware up to 23.5.0 and ends itself on anything newer, before SwitchU's own way back to Nintendo's menu is running | Build the system part with the library of the newest Atmosphere, and never end because a firmware is newer than the library. Look at this with every new firmware, before the console is updated |
+| E120 | after Beta 1.5 | The HOME Menu would not start on firmware 23.6.0 | The system part was built with a library that knows firmware up to 23.5.0 and ends itself on anything newer, before swiiSU's own way back to Nintendo's menu is running | Build the system part with the library of the newest Atmosphere, and never end because a firmware is newer than the library. Look at this with every new firmware, before the console is updated |
 
 ## Adding an error
 1. Write a test in `check.py` or `unit.cpp` that fails while the error is there.

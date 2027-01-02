@@ -1,4 +1,4 @@
-# SwitchU
+# swiiSU
 A front end for a Nintendo Switch 1 running Atmosphère inspired by iisu: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Beta 1.5.**
 
 Step-by-step installation, in Portuguese: **[COMO INSTALAR.md](COMO%20INSTALAR.md)**
@@ -7,8 +7,8 @@ Step-by-step installation, in Portuguese: **[COMO INSTALAR.md](COMO%20INSTALAR.m
 |---|---|
 | `SD card` | Everything that goes on the console's SD card. Copy its contents to the root of the card |
 | `COMO INSTALAR.md` | The installation guide |
-| `CREDITS.md` | Everyone whose work is in SwitchU |
-| [Releases](../../releases) | The same files, one by one. SwitchU Updater reads them |
+| `CREDITS.md` | Everyone whose work is in swiiSU |
+| [Releases](../../releases) | The same files, one by one. swiiSU UPDATER reads them |
 
 The project's source is on the branch `source`.
 
@@ -21,27 +21,27 @@ The project's source is on the branch `source`.
 ## The apps
 | App | What it does |
 |---|---|
-| **SwitchU** | The HOME Menu itself, and the same as an ordinary app |
-| **Boostchu** | Overclock on and off, or a battery saver, with a guard that looks after the console |
-| **Cheatchu** | Cheats for the open game, offline only |
-| **Flipnotchu** | Drawing and animation |
+| **swiiSU** | The HOME Menu itself, and the same as an ordinary app |
+| **boostSU** | Overclock on and off, or a battery saver, with a guard that looks after the console |
+| **cheatSU** | Cheats for the open game, offline only |
+| **flipSU** | Drawing and animation |
 | **Activity Logbook** | What you played, when and for how long |
 | **tico-nect** | Downloads TICO's emulators from their own page and connects them for easy access |
-| **SwitchU Updater** | Updates SwitchU, its apps and your other homebrew over the internet |
+| **swiiSU UPDATER** | Updates swiiSU, its apps and your other homebrew over the internet |
 | **Achievements and RetroAchievements ready** | connect your account and track your own progress |
 
-## Boostchu
+## boostSU
 - **Off, Boost, Battery saver.** Boost never goes above 1785 MHz for the processor and 921 MHz for graphics, and less in handheld.
 - It works only while a game or emulator is open. After a restart it is off, unless you choose otherwise.
-- It turns itself off when the chip gets too hot, the battery runs low, a game or app crashes, the console refuses the speed, or the temperature can't be read. SwitchU tells you why on Home.
-- Games and consoles that need it carry a small bolt. Before they open, SwitchU asks, and says how steady they run even with Boost. That is a rough guide, not a measurement.
+- It turns itself off when the chip gets too hot, the battery runs low, a game or app crashes, the console refuses the speed, or the temperature can't be read. swiiSU tells you why on Home.
+- Games and consoles that need it carry a small bolt. Before they open, swiiSU asks, and says how steady they run even with Boost. That is a rough guide, not a measurement.
 - Every overclock is at your own risk.
 
 ## Updating
-**System > SwitchU Updater > SwitchU and its apps.** Every file is compared and checked, only what changed is downloaded, and *Put the previous version back* undoes it.
+**System > swiiSU UPDATER > swiiSU and its apps.** Every file is compared and checked, only what changed is downloaded, and *Put the previous version back* undoes it.
 
 ## A fan project, free for everyone
-SwitchU is made by a fan, for fans. It has **no profit and no commercial purpose**, and nobody may be charged for it.
+swiiSU is made by a fan, for fans. It has **no profit and no commercial purpose**, and nobody may be charged for it.
 
 **Anyone may download it, use it, change it and take it as the base for their own project**, one that fits them better. The source is on the branch `source`. Two things are asked:
 - keep the credits, and add your own;
@@ -51,10 +51,10 @@ SwitchU is made by a fan, for fans. It has **no profit and no commercial purpose
 None of this would exist without the work of others. **[CREDITS.md](CREDITS.md)** names everyone, what of theirs is used, and under which license. The same list is on the console under **Settings > System > Credits**. Above all:
 - [uLaunch](https://github.com/XorTroll/uLaunch) 1.2.6 by XorTroll is the part behind the HOME Menu, built with a patch that is on the branch `source`.
 - [iiSU](https://iisu.network) by the iiSU Network inspired the look.
-- Boostchu follows the way [sys-clk](https://github.com/retronx-team/sys-clk) by the RetroNX team sets speeds.
+- boostSU follows the way [sys-clk](https://github.com/retronx-team/sys-clk) by the RetroNX team sets speeds.
 - Emulators come from [TICO](https://github.com/ticohq/tico) by danfromtico, cheats from [switch-cheats-db](https://github.com/HamletDuFromage/switch-cheats-db) by HamletDuFromage and the authors of the cheats.
 - The typefaces are Cal Sans UI by Mark Davis for Cal.com, and Lemon Milk by Marsnev, which the console fetches from its maker's page.
 
 Something of yours is here without credit, or should not be here? Open an issue and it will be corrected.
 
-SwitchU has no connection to Nintendo, iiSU or any project named here, and includes no games, emulators, keys or firmware.
+swiiSU has no connection to Nintendo, iiSU or any project named here, and includes no games, emulators, keys or firmware.

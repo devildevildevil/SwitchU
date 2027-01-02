@@ -14,7 +14,7 @@ index 2d6aca3..aeb3464 100644
      bool g_MenuRestartReloadThemeCache = false;
      bool g_IsLibraryAppletActive = false;
  
-+    // SwitchU: the menu may only be created once the console has confirmed that we own the screen again.
++    // swiiSU: the menu may only be created once the console has confirmed that we own the screen again.
 +    // Creating it earlier races the hand-over and can leave the suspended application stuck.
 +    bool g_MenuPending = false;
 +    u64 g_MenuPendingTick = 0;
@@ -22,7 +22,7 @@ index 2d6aca3..aeb3464 100644
 +    bool g_WakeToApplication = false;
 +    bool g_MenuConfirmed = false;
 +
-+    // SwitchU: taking the screen from an application that is still starting can hang the console.
++    // swiiSU: taking the screen from an application that is still starting can hang the console.
 +    // HOME is remembered and done as soon as it is safe.
 +    u64 g_ApplicationStartTick = 0;
 +    bool g_HomeQueued = false;
@@ -36,7 +36,7 @@ index 2d6aca3..aeb3464 100644
  
      void UpdateStatus() {
 -        ul::ScopedLock lock(g_LastAddedApplicationsLock);
-+        // SwitchU: same order everywhere (deleted, then added). The other way around, the menu and the event thread
++        // swiiSU: same order everywhere (deleted, then added). The other way around, the menu and the event thread
 +        // could wait for each other forever when HOME was pressed right after a game started: a black, frozen screen.
          ul::ScopedLock lock2(g_LastDeletedApplicationsLock);
 +        ul::ScopedLock lock(g_LastAddedApplicationsLock);
@@ -47,7 +47,7 @@ index 2d6aca3..aeb3464 100644
      }
  
      void HandleSleep() {
-+        // SwitchU: remember who was in front, so that the application gets the screen back after waking up
++        // swiiSU: remember who was in front, so that the application gets the screen back after waking up
 +        g_WakeToApplication = app::IsActive() && app::HasForeground();
 +        g_MenuPending = false;
          appletStartSleepSequence(true);
@@ -126,7 +126,7 @@ index 2d6aca3..aeb3464 100644
                                  return ul::ResultApplicationNotActive;
                              }
  
-+                            // SwitchU: the application takes its place behind the menu now, so nothing black shows when the
++                            // swiiSU: the application takes its place behind the menu now, so nothing black shows when the
 +                            // menu closes. Once the menu is gone it is asked again, in case the first time came too early.
 +                            appletUnlockForeground();
                              UL_RC_TRY(app::SetForeground());
@@ -234,7 +234,7 @@ index 2d6aca3..aeb3464 100644
 -                    ul::ScopedLock lock3(g_LastAddedApplicationsLock);
 -                    g_LastAddedApplications.clear();
 -                    g_LastDeletedApplications.clear();
-+                    // SwitchU: the slow part runs without the locks that the menu needs
++                    // swiiSU: the slow part runs without the locks that the menu needs
                      UL_LOG_INFO("[EventManager] Application records changed!");
  
                      std::vector<AccountUid> uids;
@@ -279,7 +279,7 @@ diff --git a/libs/Atmosphere-libs/libstratosphere/source/hos/hos_version_api.cpp
  
                  const bool is_safely_tryable_version = (current <= hos::Version_Max) || (major == MaxMajor && minor <= MaxMinor);
 -                AMS_ABORT_UNLESS(is_safely_tryable_version);
-+                AMS_UNUSED(is_safely_tryable_version); /* SwitchU: a firmware newer than this library must not end in a black screen. It is tried as it is. */
++                AMS_UNUSED(is_safely_tryable_version); /* swiiSU: a firmware newer than this library must not end in a black screen. It is tried as it is. */
              }
  
              /* Ensure that this is a hos version compatible with previous approximations. */

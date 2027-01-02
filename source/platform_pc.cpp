@@ -15,7 +15,7 @@ namespace plat {
 static SDL_GameController* gc; static Status st; static SDL_Window* win() { return SDL_GetWindowFromID(1); }
 static std::string env(const char* k, const char* d) { const char* v = getenv(k); return v ? v : d; }
 bool init() {
-    if (!exists(res() + "/fonts/bold.ttf")) { SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "SwitchU", "Some files are missing. If you opened the app from inside the zip, extract the whole folder first, then open it again.", nullptr); return false; } // better than opening with no text at all
+    if (!exists(res() + "/fonts/bold.ttf")) { SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "swiiSU", "Some files are missing. If you opened the app from inside the zip, extract the whole folder first, then open it again.", nullptr); return false; } // better than opening with no text at all
     for (int i = 0; i < SDL_NumJoysticks() && !gc; i++) if (SDL_IsGameController(i)) gc = SDL_GameControllerOpen(i); st.battery = 82; st.wifi = 3; mkdir(saveDir().c_str(), 0755); return true; }
 void closing() {} void quit() { if (gc) SDL_GameControllerClose(gc); }
 bool pump(Input& in) {
@@ -70,8 +70,8 @@ bool limitedMemory() { return false; }
 std::string launchTitle(uint64_t) { return "PC preview: this would start the Switch game."; }
 #ifdef _WIN32
 #include <process.h>
-static std::string own(const std::string& p, const std::string& a) { // the programs beside SwitchU.exe stand in for our own apps
-    static const char* t[][2] = {{"/switch/cheatchu/cheatchu.nro", "Cheatchu.exe"}, {"/switch/flipnotchu/flipnotchu.nro", "Flipnotchu.exe"}, {"/switch/logbook/logbook.nro", "Logbook.exe"}, {"/switch/switchu-updates/switchu-updates.nro", "SwitchU-Updates.exe"}, {"/switch/tico-nect/tico-nect.nro", "tico-nect.exe"}, {"/switch/boostchu/boostchu.nro", "Boostchu.exe"}}; for (auto& i : t) if (p == i[0]) { char* b = SDL_GetBasePath(); std::string f = std::string(b ? b : "") + i[1]; SDL_free(b); if (!exists(f)) return ""; _putenv_s("SWU_ARG", a.c_str()); std::string q = "\"" + f + "\""; return _spawnl(_P_NOWAIT, f.c_str(), q.c_str(), nullptr) == -1 ? "" : "Opened in a window of its own"; } return "";
+static std::string own(const std::string& p, const std::string& a) { // the programs beside swiiSU.exe stand in for our own apps
+    static const char* t[][2] = {{"/switch/cheatsu/cheatsu.nro", "cheatSU.exe"}, {"/switch/flipsu/flipsu.nro", "flipSU.exe"}, {"/switch/logbook/logbook.nro", "Logbook.exe"}, {"/switch/swiisu-updater/swiisu-updater.nro", "swiiSU-UPDATER.exe"}, {"/switch/tico-nect/tico-nect.nro", "tico-nect.exe"}, {"/switch/boostsu/boostsu.nro", "boostSU.exe"}}; for (auto& i : t) if (p == i[0]) { char* b = SDL_GetBasePath(); std::string f = std::string(b ? b : "") + i[1]; SDL_free(b); if (!exists(f)) return ""; _putenv_s("SWU_ARG", a.c_str()); std::string q = "\"" + f + "\""; return _spawnl(_P_NOWAIT, f.c_str(), q.c_str(), nullptr) == -1 ? "" : "Opened in a window of its own"; } return "";
 }
 #endif
 std::string launchNro(const std::string& p, const std::string& a) {
@@ -96,7 +96,7 @@ bool saveExists(const SaveInfo& s) { return exists(where(s)); }
 std::string savePrepare(const SaveInfo& s, int64_t) { return makeDirs(where(s)) ? "" : "The save could not be created."; }
 std::string saveOpen(const SaveInfo& s, bool, std::string& root, int64_t& j) { if (!exists(where(s))) return "This save could not be opened."; open_ = root = where(s); j = 256 * 1024; return ""; }
 bool saveCommit() { const char* f = getenv("SWU_FAIL_COMMIT"); static std::string last; if (f && last != f) { last = f; commits = 0; } commits++; return !f || commits != atoi(f); } void saveClose() { open_.clear(); }
-int outputWidth() { return getenv("SWU_1080") ? 1920 : 1280; } void backgroundThread() {} void keepAwake(bool) {} std::string runningFrom() { return env("SWU_FROM", ""); } std::string relaunch(const std::string&, const std::string&) { return "PC preview: SwitchU would restart to finish this."; } void leaveToHome() {} bool escapeHeld() { return getenv("SWU_ESCAPE"); } void started(const char*) {}
+int outputWidth() { return getenv("SWU_1080") ? 1920 : 1280; } void backgroundThread() {} void keepAwake(bool) {} std::string runningFrom() { return env("SWU_FROM", ""); } std::string relaunch(const std::string&, const std::string&) { return "PC preview: swiiSU would restart to finish this."; } void leaveToHome() {} bool escapeHeld() { return getenv("SWU_ESCAPE"); } void started(const char*) {}
 std::string fallbackFont() {
 #ifdef _WIN32
     std::string all; for (const char* f : {"C:/Windows/Fonts/YuGothM.ttc", "C:/Windows/Fonts/meiryo.ttc", "C:/Windows/Fonts/msgothic.ttc", "C:/Windows/Fonts/malgun.ttf", "C:/Windows/Fonts/seguisym.ttf"}) if (exists(f)) all += (all.empty() ? "" : "|") + std::string(f); return all;

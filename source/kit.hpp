@@ -1,5 +1,5 @@
 #pragma once
-// The SwitchU look for its tools: same colors, pills, panel, ring and hints. A tool is a stack of sheets with rows.
+// The swiiSU look for its tools: same colors, pills, panel, ring and hints. A tool is a stack of sheets with rows.
 #include "gfx.hpp"
 #include "dee.hpp"
 #include "job.hpp"
@@ -27,7 +27,7 @@ protected:
     static constexpr float PX = 85, PY = 92, PW = 1110, PH = 536, RH = 78, GAP = 12;
     static float ease(float t) { t = std::clamp(t, 0.f, 1.f); return 1 - std::pow(1 - t, 3.f); }
     void look() {
-        std::vector<uint8_t> b; if (readFile(plat::sd() + "/config/switchu/switchu.cfg", b)) { std::string s = "\n" + std::string(b.begin(), b.end()); size_t p = s.find("\nlight="); if (p != std::string::npos) light = s[p + 7] != '0'; p = s.find("\nhaptic="); if (p != std::string::npos) plat::buzzLevel = std::clamp(atoi(s.c_str() + p + 8), 0, 3); p = s.find("\npadicons="); if (p != std::string::npos) plat::padIcons = std::clamp(atoi(s.c_str() + p + 10), 0, 3); p = s.find("\naccent="); if (p != std::string::npos) accent = std::clamp(atoi(s.c_str() + p + 8), 0, 5); }
+        std::vector<uint8_t> b; if (readFile(plat::sd() + "/config/swiisu/swiisu.cfg", b)) { std::string s = "\n" + std::string(b.begin(), b.end()); size_t p = s.find("\nlight="); if (p != std::string::npos) light = s[p + 7] != '0'; p = s.find("\nhaptic="); if (p != std::string::npos) plat::buzzLevel = std::clamp(atoi(s.c_str() + p + 8), 0, 3); p = s.find("\npadicons="); if (p != std::string::npos) plat::padIcons = std::clamp(atoi(s.c_str() + p + 10), 0, 3); p = s.find("\naccent="); if (p != std::string::npos) accent = std::clamp(atoi(s.c_str() + p + 8), 0, 5); }
         static const uint32_t k[6][3] = {{0x55C8F2, 0xC77CF0, 0x5F6FD6}, {0x4FD8C0, 0x4B9BF0, 0x1E8796}, {0xFFC35A, 0xFF7E8A, 0xC2553F}, {0xFF8FB6, 0xB48CFF, 0xB34C8B}, {0x9BE36B, 0x3CC7B4, 0x2F8560}, {0xB9BDCB, 0x7C829A, 0x5B6078}}; auto& c = k[accent]; { std::string s = "\n" + std::string(b.begin(), b.end()); dee::on = !flat && s.find("\ntheme=2") != std::string::npos; } if (dee::on) { light = true; dee::colors(th, accent, c); return; }
         if (light) th = {rgb(0xF7F6FA), rgb(0xECEDF3), rgb(0xF3F0FA), rgb(0xE3EAF1), rgb(0xFFFFFF), rgb(0x3F3848), rgb(0x6C6478), rgb(c[2]), rgb(c[0]), rgb(c[1]), rgb(0x5A4C86)}; else th = {rgb(0x1B1924), rgb(0x12111A), rgb(0x343145), rgb(0x252535), rgb(0x45425A), rgb(0xF6F4FB), rgb(0xBAB4C9), rgb(c[2]), rgb(c[0]), rgb(c[1]), rgb(0x05040A)};
     }

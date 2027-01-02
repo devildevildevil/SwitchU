@@ -66,7 +66,7 @@ std::string autoCover(const Entry& e, Job* j) {
 }
 static std::string sgdb(const std::string& path, const std::string& key, Json& out, Job* j) {
     std::vector<uint8_t> b; std::string e = net::get(base("SWU_SGDB", "https://www.steamgriddb.com/api/v2") + path, b, key, j); if (!e.empty()) return e;
-    out = Json::parse(std::string(b.begin(), b.end())); return out["success"].s == "true" ? "" : "The artwork service sent an answer SwitchU couldn't read.";
+    out = Json::parse(std::string(b.begin(), b.end())); return out["success"].s == "true" ? "" : "The artwork service sent an answer swiiSU couldn't read.";
 }
 static std::string findGame(const std::string& key, const std::string& name, int& id, Job* j) {
     static std::map<std::string, int> memo; auto m = memo.find(name); if (m != memo.end()) { id = m->second; return id ? "" : "Nothing was found online."; }
@@ -87,7 +87,7 @@ static std::string iidb(const std::string& path, const std::string& key, Json& o
     for (int turn = 0;; turn++) {
         std::vector<uint8_t> b; std::string e = net::get(base("SWU_IIDB", "https://iidb-api.iisu.network/api/v1") + path, b, "X-API-Key: " + key, j, body);
         if (e.find("busy") != std::string::npos && turn < 3) { for (int i = 0; i < 20 * (turn + 1); i++) { if (j && j->cancel) return "Stopped."; SDL_Delay(100); } continue; } // their limit is per second: wait and go on
-        if (!e.empty()) return e; out = Json::parse(std::string(b.begin(), b.end())); return out.t == Json::Null ? "iiDB sent an answer SwitchU couldn't read." : "";
+        if (!e.empty()) return e; out = Json::parse(std::string(b.begin(), b.end())); return out.t == Json::Null ? "iiDB sent an answer swiiSU couldn't read." : "";
     }
 }
 static std::string quoted(const std::string& s) { std::string o = "\""; char b[8]; for (unsigned char c : s) if (c == '"' || c == '\\') { o += '\\'; o += char(c); } else if (c < 32) { snprintf(b, sizeof b, "\\u%04x", c); o += b; } else o += char(c); return o + "\""; }
@@ -168,7 +168,7 @@ static bool readProgress(const std::string& body, std::vector<RaGame>& out, int&
 }
 static void newest(std::vector<RaGame>& v) { std::stable_sort(v.begin(), v.end(), [](const RaGame& a, const RaGame& b) { return a.date > b.date; }); }
 std::string raProgress(const Accounts& a, std::vector<RaGame>& out, Job* j) {
-    out.clear(); int total = 1; for (int o = 0; o < total && o < 5000; o += 500) { std::string b, e = ra(a, "API_GetUserCompletionProgress.php", "&c=500&o=" + std::to_string(o), b, j); if (!e.empty()) return e; if (!readProgress(b, out, total)) return "RetroAchievements sent an answer SwitchU couldn't read."; if (!o) writeSafe(cacheDir() + "/ra-progress.json", b); }
+    out.clear(); int total = 1; for (int o = 0; o < total && o < 5000; o += 500) { std::string b, e = ra(a, "API_GetUserCompletionProgress.php", "&c=500&o=" + std::to_string(o), b, j); if (!e.empty()) return e; if (!readProgress(b, out, total)) return "RetroAchievements sent an answer swiiSU couldn't read."; if (!o) writeSafe(cacheDir() + "/ra-progress.json", b); }
     newest(out); return "";
 }
 bool raCached(std::vector<RaGame>& out) { std::vector<uint8_t> b; int t; if (!readFile(cacheDir() + "/ra-progress.json", b)) return false; bool ok = readProgress(std::string(b.begin(), b.end()), out, t); newest(out); return ok; }
@@ -188,7 +188,7 @@ static std::string plain(const std::string& s) { std::string o, low; int d = 0; 
 std::string raMatch(const Accounts& a, const Entry& e, int& game, Job* j) {
     auto* n = netOf(e.sys); if (!n || !n->ra) return "This system isn't on RetroAchievements."; std::string f = cacheDir() + "/ra-list-" + std::to_string(n->ra) + ".json"; std::vector<uint8_t> b; std::string s;
     if (readFile(f, b)) s.assign(b.begin(), b.end()); else { if (j) j->note("Getting the list of games"); std::string err = ra(a, "API_GetGameList.php", "&f=1&h=1&i=" + std::to_string(n->ra), s, j); if (!err.empty()) return err; }
-    Json l = Json::parse(s); if (l.t != Json::Arr) return "RetroAchievements sent an answer SwitchU couldn't read."; if (b.empty()) writeSafe(f, s);
+    Json l = Json::parse(s); if (l.t != Json::Arr) return "RetroAchievements sent an answer swiiSU couldn't read."; if (b.empty()) writeSafe(f, s);
     std::string hash, sys = e.sys; std::vector<uint8_t> rom; std::string x = e.path.substr(e.path.rfind('.') + 1); for (auto& c : x) c = tolower(c);
     if (std::string(" nes snes gb gbc gba mastersystem megadrive gamegear ").find(" " + sys + " ") != std::string::npos && x != "zip" && x != "7z" && readFile(plat::sd() + e.path, rom)) { size_t skip = sys == "nes" && rom.size() > 16 && !memcmp(rom.data(), "NES\x1a", 4) ? 16 : sys == "snes" && rom.size() % 1024 == 512 ? 512 : 0; hash = md5(rom.data() + skip, rom.size() - skip); }
     std::string want = plain(e.name), file = plain(stem(e.path)); int byName = 0;

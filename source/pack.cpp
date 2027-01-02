@@ -7,7 +7,7 @@
 #include <set>
 namespace pack {
 const char* kUrl = "https://github.com/iisu-network/iiSU/releases/download/starter-v1.2.0/iiSU_StarterPack.zip";
-static const char* kDir = "/config/switchu/platforms";
+static const char* kDir = "/config/swiisu/platforms";
 static std::set<std::string> names;
 void look() { names.clear(); for (auto& i : listDir(plat::sd() + kDir)) if (!i.dir && i.name.size() > 5 && i.name.substr(i.name.size() - 5) == ".webp") names.insert(i.name); }
 static std::string has(const std::string& n) { return names.count(n) ? std::string(kDir) + "/" + n : ""; }
@@ -15,7 +15,7 @@ bool ready() { return !names.empty(); }
 std::string icon(const std::string& s, bool dark) { std::string p = has((dark ? "dark_" : "") + s + ".webp"); return p.empty() ? has(s + ".webp") : p; }
 std::string title(const std::string& s) { return has(s + "_title.webp"); }
 std::string zipOnCard() {
-    for (auto d : {"/config/switchu", "/switch/switchu", "/switch", "/Download", "/downloads", ""}) for (auto& i : listDir(plat::sd() + (*d ? d : "/"))) {
+    for (auto d : {"/config/swiisu", "/switch/swiisu", "/switch", "/Download", "/downloads", ""}) for (auto& i : listDir(plat::sd() + (*d ? d : "/"))) {
         std::string l = i.name; for (auto& c : l) c = tolower(c); if (!i.dir && l.find("starterpack") != std::string::npos && l.size() > 4 && l.substr(l.size() - 4) == ".zip") return std::string(d) + "/" + i.name; }
     return "";
 }

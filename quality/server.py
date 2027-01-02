@@ -1,6 +1,6 @@
 """Stand-in for the online services, so tests never touch the real ones. Usage: server.py <log folder>"""
 import http.server,json,sys,urllib.parse as U,glob,hashlib,os
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D=ROOT+'/demo_sd'; LOG=sys.argv[1]; pics=sorted(glob.glob(D+'/roms/*/media/covers/*.jpg'))+sorted(glob.glob(D+'/demo_titles/0*.jpg')); wide=sorted(glob.glob(D+'/config/switchu/pictures/*.jpg'))
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D=ROOT+'/demo_sd'; LOG=sys.argv[1]; pics=sorted(glob.glob(D+'/roms/*/media/covers/*.jpg'))+sorted(glob.glob(D+'/demo_titles/0*.jpg')); wide=sorted(glob.glob(D+'/config/swiisu/pictures/*.jpg'))
 from PIL import Image,ImageDraw,ImageFont; import io
 def logo(t):
     im=Image.new('RGBA',(600,200),(0,0,0,0)); d=ImageDraw.Draw(im); d.text((20,50),t,font=ImageFont.truetype(ROOT+'/romfs/fonts/bold.ttf',84),fill=(255,170,60,255),stroke_width=7,stroke_fill=(60,30,70,255)); b=io.BytesIO(); im.save(b,'PNG'); return b.getvalue()

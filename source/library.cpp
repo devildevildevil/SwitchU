@@ -111,8 +111,8 @@ void healthy() { remove(marker().c_str()); }
 double startedAt() { static double t = SDL_GetPerformanceCounter() / (double)SDL_GetPerformanceFrequency(); return t; }
 bool writeSafe(const std::string& p, const std::string& s) { return writeFile(p, std::vector<uint8_t>(s.begin(), s.end())); } // a crash mid-write must not lose the old file
 
-// ---- the user's own media: /config/switchu/media/<key>/cover.png and so on ----
-static const char* kMedia = "/config/switchu/media"; static const char* kNames[4] = {"cover", "hero", "logo", "clip"};
+// ---- the user's own media: /config/swiisu/media/<key>/cover.png and so on ----
+static const char* kMedia = "/config/swiisu/media"; static const char* kNames[4] = {"cover", "hero", "logo", "clip"};
 std::string mediaKey(const std::string& id) { uint64_t h = 1469598103934665603ULL; for (unsigned char c : id) h = (h ^ c) * 1099511628211ULL; char b[20]; snprintf(b, sizeof b, "%016llx", (unsigned long long)h); return b; }
 static Media readMedia(const std::string& key) { Media m; std::string d = std::string(kMedia) + "/" + key; for (auto& i : list(plat::sd() + d)) { size_t p = i.name.find('.'); if (i.dir || p == std::string::npos || i.name.find(".tmp") != std::string::npos) continue; for (int k = 0; k < 4; k++) if (i.name.substr(0, p) == kNames[k]) m.f[k] = d + "/" + i.name; } return m; }
 Media mediaOf(const std::string& id) { return readMedia(mediaKey(id)); }
@@ -121,14 +121,14 @@ bool setMedia(const std::string& id, int slot, const std::vector<uint8_t>& b, co
     for (auto& i : list(d)) if (i.name.rfind(std::string(kNames[slot]) + ".", 0) == 0 && (b.empty() || d + "/" + i.name != f)) remove((d + "/" + i.name).c_str()); if (!b.empty()) writeSafe(d + "/item.txt", id + "\n"); return true;
 }
 void scanMedia(Library& l) { l.media.clear(); for (auto& i : list(plat::sd() + kMedia)) if (i.dir) l.media[i.name] = readMedia(i.name); }
-std::vector<std::string> soundFiles() { std::vector<std::string> v; for (auto& i : list(plat::sd() + "/config/switchu/sounds")) { size_t p = i.name.rfind('.'); if (i.dir || p == std::string::npos) continue; std::string x = lower(i.name.substr(p + 1)); if (x == "mp3" || x == "ogg" || x == "wav") v.push_back("/config/switchu/sounds/" + i.name); } std::sort(v.begin(), v.end()); return v; }
+std::vector<std::string> soundFiles() { std::vector<std::string> v; for (auto& i : list(plat::sd() + "/config/swiisu/sounds")) { size_t p = i.name.rfind('.'); if (i.dir || p == std::string::npos) continue; std::string x = lower(i.name.substr(p + 1)); if (x == "mp3" || x == "ogg" || x == "wav") v.push_back("/config/swiisu/sounds/" + i.name); } std::sort(v.begin(), v.end()); return v; }
 
 // ---- backup of layout and settings; accounts are never included ----
 static std::string backDir() { return plat::saveDir() + "/backups"; }
 std::vector<std::string> backups() { std::vector<std::string> v; for (auto& i : list(backDir())) if (!i.dir && i.name.size() > 4 && i.name.substr(i.name.size() - 4) == ".cfg") v.push_back(i.name); std::sort(v.rbegin(), v.rend()); return v; }
-std::string makeBackup() { flushSaves(); std::vector<uint8_t> b; if (!readFile(plat::saveDir() + "/switchu.cfg", b)) return ""; char n[40]; time_t t = time(nullptr); strftime(n, sizeof n, "%Y-%m-%d %H.%M.%S.cfg", localtime(&t)); if (!writeFile(backDir() + "/" + n, b)) return ""; auto v = backups(); for (size_t i = 12; i < v.size(); i++) remove((backDir() + "/" + v[i]).c_str()); return n; }
-bool restoreBackup(const std::string& n) { std::vector<uint8_t> b; if (!readFile(backDir() + "/" + n, b) || std::string(b.begin(), b.end()).find("light=") == std::string::npos) return false; makeBackup(); flushSaves(); return writeFile(plat::saveDir() + "/switchu.cfg", b); }
-void autoBackup() { auto v = backups(); if (!exists(plat::saveDir() + "/switchu.cfg")) return; if (!v.empty()) { char n[40]; time_t t = time(nullptr) - 7 * 86400; strftime(n, sizeof n, "%Y-%m-%d %H.%M.%S.cfg", localtime(&t)); if (v[0] > n) return; } makeBackup(); }
+std::string makeBackup() { flushSaves(); std::vector<uint8_t> b; if (!readFile(plat::saveDir() + "/swiisu.cfg", b)) return ""; char n[40]; time_t t = time(nullptr); strftime(n, sizeof n, "%Y-%m-%d %H.%M.%S.cfg", localtime(&t)); if (!writeFile(backDir() + "/" + n, b)) return ""; auto v = backups(); for (size_t i = 12; i < v.size(); i++) remove((backDir() + "/" + v[i]).c_str()); return n; }
+bool restoreBackup(const std::string& n) { std::vector<uint8_t> b; if (!readFile(backDir() + "/" + n, b) || std::string(b.begin(), b.end()).find("light=") == std::string::npos) return false; makeBackup(); flushSaves(); return writeFile(plat::saveDir() + "/swiisu.cfg", b); }
+void autoBackup() { auto v = backups(); if (!exists(plat::saveDir() + "/swiisu.cfg")) return; if (!v.empty()) { char n[40]; time_t t = time(nullptr) - 7 * 86400; strftime(n, sizeof n, "%Y-%m-%d %H.%M.%S.cfg", localtime(&t)); if (v[0] > n) return; } makeBackup(); }
 
 // ---- homebrew ----
 struct Assets { uint64_t base, iconOff, iconSize, nacpOff, nacpSize; };
@@ -145,13 +145,13 @@ bool nroIcon(const std::string& p, std::vector<uint8_t>& out) {
     if (ok) { out.resize(a.iconSize); ok = !fseek(f, a.base + a.iconOff, SEEK_SET) && fread(out.data(), 1, a.iconSize, f) == a.iconSize; }
     fclose(f); return ok;
 }
-const char *kSelf = "/switch/switchu/switchu.nro", *kMenu = "/hbmenu.nro", *kKept = "/config/switchu/hbmenu-original.nro";
+const char *kSelf = "/switch/swiisu/swiisu.nro", *kMenu = "/hbmenu.nro", *kKept = "/config/swiisu/hbmenu-original.nro";
 static std::string nroTag(const std::string& p, long* size = nullptr) { // "name|version" from the file itself
     FILE* f = fopen(p.c_str(), "rb"); if (!f) return ""; Assets a; char n[0x201] = {}, v[0x11] = {}; bool ok = assets(f, a) && a.nacpSize >= 0x3070;
     if (ok) { fseek(f, a.base + a.nacpOff, SEEK_SET); ok = fread(n, 1, 0x200, f) == 0x200; fseek(f, a.base + a.nacpOff + 0x3060, SEEK_SET); ok = ok && fread(v, 1, 0x10, f) == 0x10; }
     if (size) { fseek(f, 0, SEEK_END); *size = ftell(f); } fclose(f); return ok ? std::string(n) + "|" + v : "";
 }
-static bool ours(const std::string& t) { for (const char* n : {"SwitchU|", "ii" "SwitchU|", "Mare|"}) if (t.rfind(n, 0) == 0) return true; return false; } // the other two: earlier names of this project
+static bool ours(const std::string& t) { for (const char* n : {"swiiSU|", "SwitchU|", "ii" "SwitchU|", "Mare|"}) if (t.rfind(n, 0) == 0) return true; return false; } // the other three: earlier names of this project
 static bool isOurs(const std::string& p) { return ours(nroTag(p)); }
 bool copyChecked(const std::string& from, const std::string& to) { // writes, then reads back and compares
     std::vector<uint8_t> a(256 * 1024), b(256 * 1024); FILE* i = fopen(from.c_str(), "rb"); if (!i) return false; FILE* o = fopen(to.c_str(), "wb"); if (!o) { fclose(i); return false; }
@@ -169,7 +169,7 @@ bool isMain() { return isOurs(plat::sd() + kMenu); }
 std::string setMain(bool on) {
     std::string d = plat::sd(); if (on == isMain()) return "";
     if (on) {
-        if (!isOurs(d + kSelf)) return "SwitchU must be at /switch/switchu/switchu.nro on the SD card first."; if (nroTag(d + kMenu).empty()) return "No Homebrew Menu was found to keep as a backup.";
+        if (!isOurs(d + kSelf)) return "swiiSU must be at /switch/swiisu/swiisu.nro on the SD card first."; if (nroTag(d + kMenu).empty()) return "No Homebrew Menu was found to keep as a backup.";
         if (!copyChecked(d + kMenu, d + kKept)) return "The Homebrew Menu could not be backed up. Is the SD card full?"; if (!install(d + kSelf)) return "The change could not be saved. Nothing was replaced."; return "";
     }
     if (nroTag(d + kKept).empty()) return "The original Homebrew Menu backup is missing. Copy a fresh hbmenu.nro to the SD card instead."; return install(d + kKept) ? "" : "The Homebrew Menu could not be put back. Nothing was changed.";
@@ -276,7 +276,7 @@ void scanRoms(Library& l) {
             for (auto& s : kSystems) {
                 if (!hasWord(s.dirs, lower(i.name))) continue;
                 std::string root = home + "/" + i.name; auto meta = gamelist(plat::sd() + root, i.name); ArtMap art;
-                addArt(art, "/config/switchu/art/" + std::string(s.id)); // the user's own icons win
+                addArt(art, "/config/swiisu/art/" + std::string(s.id)); // the user's own icons win
                 for (auto base : {root + "/media/", "/ES-DE/downloaded_media/" + i.name + "/"}) for (auto k : {"covers", "miximages", "screenshots"}) addArt(art, base + k);
                 addArt(art, "/tico/assets/covers/" + i.name); walk(l, s, root, "", 0, meta, art); break;
             }
@@ -322,13 +322,13 @@ std::vector<Emu> emulatorsFor(const SystemDef& s, const Library& l) {
         if (exists(plat::sd() + path)) v.push_back({"RetroArch: " + n, path});
     }
     for (auto& m : tico::modules()) for (auto& k : m.systems) if (k.sys == s.id) { v.push_back({m.name + " (TICO)", m.nro}); break; }
-    size_t top = v.size(); for (auto& h : l.homebrew) { if (homeTool(h.path) || h.path == "/switch/flipnotchu/flipnotchu.nro") continue; std::string w = lower(h.name); w = w.substr(0, w.find(' ')); Emu e{h.name, h.path}; if (w.size() > 3 && c.find(w) != std::string::npos) v.insert(v.begin() + top++, e); else v.push_back(e); } // standalone emulators are ordinary homebrew; the ones made for this console come first
+    size_t top = v.size(); for (auto& h : l.homebrew) { if (homeTool(h.path) || h.path == "/switch/flipsu/flipsu.nro") continue; std::string w = lower(h.name); w = w.substr(0, w.find(' ')); Emu e{h.name, h.path}; if (w.size() > 3 && c.find(w) != std::string::npos) v.insert(v.begin() + top++, e); else v.push_back(e); } // standalone emulators are ordinary homebrew; the ones made for this console come first
     return v;
 }
 
 // ---- background music ----
-static const char* kSongs = "/config/switchu/music";
-const char* kAdded = "/config/switchu/music/from-pc";
+static const char* kSongs = "/config/swiisu/music";
+const char* kAdded = "/config/swiisu/music/from-pc";
 std::string addSong(Store& st, const std::string& file) { // five at most: the newest comes in, the oldest goes
     st.added.erase(std::remove(st.added.begin(), st.added.end(), file), st.added.end()); st.added.erase(std::remove_if(st.added.begin(), st.added.end(), [](const std::string& f) { return !exists(plat::sd() + f); }), st.added.end()); st.added.push_back(file); std::string gone; while (st.added.size() > 5) { gone = st.added.front(); st.added.erase(st.added.begin()); if (gone.rfind(kAdded, 0) == 0) remove((plat::sd() + gone).c_str()); } st.save(); return gone;
 }
@@ -342,7 +342,7 @@ std::string songName(const std::string& c) { if (c == "off") return "Off"; std::
 // ---- library ----
 void Library::index(const Store& st) {
     dark = !st.light;
-    auto own = [&](Entry& e) { auto m = media.find(mediaKey(e.id)); Media x; if (m != media.end()) x = m->second; e.cover = x.f[0]; e.hero = x.f[1]; e.logo = x.f[2]; e.clip = x.f[3]; auto w = st.desc.find(e.id); if (w != st.desc.end()) e.desc = w->second; else if (e.kind == Kind::Homebrew) e.desc = e.path == "/switch/cheatchu/cheatchu.nro" ? "Cheat Engine for Nintendo Switch Games, based on SwitchU." : e.path == "/switch/flipnotchu/flipnotchu.nro" ? "Flipnote-based homebrew" : e.path == "/switch/logbook/logbook.nro" ? "Activity log-based homebrew" : e.path == "/switch/boostchu/boostchu.nro" ? "Faster when a game needs it, normal when it doesn't" : e.path == "/switch/tico-nect/tico-nect.nro" ? "More emulators for SwitchU, from the TICO project" : ""; if (e.kind == Kind::Rom || e.kind == Kind::Homebrew) { auto t = st.minutes.find(e.id); e.minutes = t == st.minutes.end() ? 0 : t->second; } };
+    auto own = [&](Entry& e) { auto m = media.find(mediaKey(e.id)); Media x; if (m != media.end()) x = m->second; e.cover = x.f[0]; e.hero = x.f[1]; e.logo = x.f[2]; e.clip = x.f[3]; auto w = st.desc.find(e.id); if (w != st.desc.end()) e.desc = w->second; else if (e.kind == Kind::Homebrew) e.desc = e.path == "/switch/cheatsu/cheatsu.nro" ? "Cheat Engine for Nintendo Switch Games, based on swiiSU." : e.path == "/switch/flipsu/flipsu.nro" ? "Flipnote-based homebrew" : e.path == "/switch/logbook/logbook.nro" ? "Activity log-based homebrew" : e.path == "/switch/boostsu/boostsu.nro" ? "Faster when a game needs it, normal when it doesn't" : e.path == "/switch/tico-nect/tico-nect.nro" ? "More emulators for swiiSU, from the TICO project" : ""; if (e.kind == Kind::Rom || e.kind == Kind::Homebrew) { auto t = st.minutes.find(e.id); e.minutes = t == st.minutes.end() ? 0 : t->second; } };
     auto mine = activity::totals(activity::own()); byId.clear(); face.clear(); groups.clear(); for (auto* v : {&titles, &homebrew, &roms, &actions}) for (auto& e : *v) { own(e); Entry q = e; if (v != &actions) activity::apply(q, mine); byId[q.id] = q; } // the lists keep the raw numbers, everything shown comes from byId
     for (auto& r : roms) if (!r.art.empty() || !r.cover.empty()) face.emplace("s:" + r.sys, r.id);
     for (auto& r : st.recent) { auto* e = find(r.first); if (e && e->kind == Kind::Rom && (!e->art.empty() || !e->cover.empty())) { std::string k = "s:" + e->sys; bool first = true; for (auto& q : st.recent) { if (&q == &r) break; auto* o = find(q.first); if (o && o->sys == e->sys && (!o->art.empty() || !o->cover.empty())) first = false; } if (first) face[k] = e->id; } } // the last game played represents its console
@@ -380,22 +380,49 @@ void putLater(const std::string& p, const std::string& t) { Saver& s = sv(); if 
 void flushSaves() { Saver& s = sv(); if (!s.th) return; SDL_LockMutex(s.m); while (s.pending || s.writing) SDL_CondWait(s.c, s.m); SDL_UnlockMutex(s.m); }
 void stopSaves() { Saver& s = sv(); if (!s.th) return; SDL_LockMutex(s.m); s.run = false; SDL_CondBroadcast(s.c); SDL_UnlockMutex(s.m); SDL_WaitThread(s.th, nullptr); s.th = nullptr; }
 bool saveFailed() { Saver& s = sv(); SDL_LockMutex(s.m); bool f = s.failed; s.failed = false; SDL_UnlockMutex(s.m); return f; }
-// This project had two earlier names. Whatever is still on the card under them moves to the new one: folders, settings and the paths inside them.
+// This project had other names before. Whatever is still on the card under them moves to the new one: folders, settings and the paths inside them.
 static const char *kOld = "iiswitchu", *kOlder = "mare";
+static const struct { const char *was, *is; } kWas[] = { // the names up to Beta 1.5. Whole apps first, then folders
+    {"/switch/switchu/switchu.nro", "/switch/swiisu/swiisu.nro"}, {"/switch/switchu-updates/switchu-updates.nro", "/switch/swiisu-updater/swiisu-updater.nro"}, {"/switch/cheatchu/cheatchu.nro", "/switch/cheatsu/cheatsu.nro"},
+    {"/switch/flipnotchu/flipnotchu.nro", "/switch/flipsu/flipsu.nro"}, {"/switch/boostchu/boostchu.nro", "/switch/boostsu/boostsu.nro"}, {"/switch/connect-to-tico/connect-to-tico.nro", "/switch/tico-nect/tico-nect.nro"},
+    {"/config/switchu/cheatchu/", "/config/swiisu/cheatsu/"}, {"/config/switchu/", "/config/swiisu/"}};
 static void swapAll(std::string& s, const std::string& a, const std::string& b) { for (size_t p = 0; (p = s.find(a, p)) != std::string::npos; p += b.size()) s.replace(p, a.size(), b); }
 void modern(std::string& s) {
-    std::string o = kOld; swapAll(s, "/switch/" + o + "-flipnote/" + o + "-flipnote.nro", "/switch/flipnotchu/flipnotchu.nro"); swapAll(s, "/switch/" + o + "-ce/" + o + "-ce.nro", "/switch/cheatchu/cheatchu.nro"); swapAll(s, "/switch/" + o + "-updates/" + o + "-updates.nro", "/switch/switchu-updates/switchu-updates.nro"); swapAll(s, "/switch/" + o + "/" + o + ".nro", kSelf); for (const char* n : {kOld, kOlder}) swapAll(s, std::string("/config/") + n + "/", "/config/switchu/");
+    std::string o = kOld; swapAll(s, "/switch/" + o + "-flipnote/" + o + "-flipnote.nro", "/switch/flipsu/flipsu.nro"); swapAll(s, "/switch/" + o + "-ce/" + o + "-ce.nro", "/switch/cheatsu/cheatsu.nro"); swapAll(s, "/switch/" + o + "-updates/" + o + "-updates.nro", "/switch/swiisu-updater/swiisu-updater.nro"); swapAll(s, "/switch/" + o + "/" + o + ".nro", kSelf); for (const char* n : {kOld, kOlder}) swapAll(s, std::string("/config/") + n + "/", "/config/swiisu/");
+    for (auto& w : kWas) swapAll(s, w.was, w.is);
 }
+static bool remade(const std::string& f) { for (const char* n : {"log", "diagnostics.txt", "latest.txt", "wants.txt", "state.txt", "names.cache", "roms.cache"}) if (f.rfind(n, 0) == 0) return true; return false; } // written anew all the time
 static void moveInto(const std::string& from, const std::string& to) { // nothing that is already there is replaced
-    if (!exists(from)) return; if (!exists(to) && rename(from.c_str(), to.c_str()) == 0) return; makeDirs(to); for (auto& i : list(from)) { std::string a = from + "/" + i.name, b = to + "/" + i.name; if (i.dir) moveInto(a, b); else if (!exists(b)) rename(a.c_str(), b.c_str()); } rmdir(from.c_str());
+    if (!exists(from)) return; if (!exists(to) && rename(from.c_str(), to.c_str()) == 0) return; makeDirs(to); for (auto& i : list(from)) { std::string a = from + "/" + i.name, b = to + "/" + i.name; if (i.dir) moveInto(a, b); else if (!exists(b)) rename(a.c_str(), b.c_str()); else if (remade(i.name)) remove(a.c_str()); } rmdir(from.c_str());
 }
+static std::string dirOf(const std::string& p) { return p.substr(0, p.rfind('/')); } static std::string starOf(const std::string& p) { size_t q = p.rfind('/') + 1; return p.substr(0, q) + "." + p.substr(q) + ".star"; } // the Homebrew Menu keeps its favorites like this
+static void dropApp(const std::string& f) { remove(f.c_str()); remove(starOf(f).c_str()); rmdir(dirOf(f).c_str()); }
 void adoptOldName() {
-    std::string s = plat::sd(), n = s + "/config/switchu", o = kOld; for (const char* k : {kOlder, kOld}) moveInto(s + "/config/" + k, n); if (exists(n + "/ce")) moveInto(n + "/ce", n + "/cheatchu");
-    std::string d = plat::saveDir(); for (const char* k : {kOld, kOlder}) { std::string f = d + "/" + k + ".cfg"; if (exists(f) && !exists(d + "/switchu.cfg")) rename(f.c_str(), (d + "/switchu.cfg").c_str()); }
-    std::string live = s + "/atmosphere/contents/0100000000001000/exefs.nsp.before-"; if (exists(live + o) && !exists(live + "switchu")) rename((live + o).c_str(), (live + "switchu").c_str());
-    const char* apps[][2] = {{"", "/switch/switchu/switchu.nro"}, {"-ce", "/switch/cheatchu/cheatchu.nro"}, {"-flipnote", "/switch/flipnotchu/flipnotchu.nro"}, {"-updates", "/switch/switchu-updates/switchu-updates.nro"}}; // our own files only, and only once the new one is there
-    for (auto& a : apps) { std::string dir = s + "/switch/" + o + a[0], f = o + a[0] + ".nro"; if (!exists(dir + "/" + f) || !exists(s + a[1]) || plat::runningFrom() == "/switch/" + o + a[0] + "/" + f) continue; remove((dir + "/" + f).c_str()); remove((dir + "/." + f + ".star").c_str()); rmdir(dir.c_str()); }
-    if (exists(s + "/ulaunch/bin/uMenu/switchu")) remove((s + "/ulaunch/bin/uMenu/" + o).c_str()); if (exists(s + "/SwitchU-GUIDE.html")) for (const char* f : {"-GUIDE.html", "-README.md"}) remove((s + "/ii" "SwitchU" + f).c_str());
+    std::string s = plat::sd(), n = s + "/config/swiisu", o = kOld, menu = s + "/ulaunch/bin/uMenu/";
+#ifdef SWU_TOOL
+    if (!exists(s + kSelf) && !exists(menu + "swiisu")) return; // the user went back to a version with the old name: only this tool is new, and that version still needs its folders
+#endif
+    bool moved = exists(s + "/config/switchu") || exists(s + kWas[0].was); for (const char* k : {"switchu", kOld, kOlder}) moveInto(s + "/config/" + k, n); for (const char* k : {"cheatchu", "ce"}) if (exists(n + "/" + k)) moveInto(n + "/" + k, n + "/cheatsu"); moveInto(n + "/updates/previous/switchu", n + "/updates/previous/swiisu");
+    std::string d = plat::saveDir(); for (const char* k : {"switchu", kOld, kOlder}) { std::string f = d + "/" + k + ".cfg"; if (exists(f) && !exists(d + "/swiisu.cfg")) rename(f.c_str(), (d + "/swiisu.cfg").c_str()); }
+    std::string live = s + "/atmosphere/contents/0100000000001000/exefs.nsp.before-"; for (const std::string& k : {std::string("switchu"), o}) if (exists(live + k) && !exists(live + "swiisu")) rename((live + k).c_str(), (live + "swiisu").c_str());
+    for (auto& w : kWas) { // our own files only
+        std::string was = w.was, is = w.is; if (was.size() < 4 || was.compare(was.size() - 4, 4, ".nro")) continue; std::string a = n + "/media/" + mediaKey("h:" + was), b = n + "/media/" + mediaKey("h:" + is); if (exists(a) && !exists(b)) rename(a.c_str(), b.c_str()); // pictures the user gave this app
+        if (!exists(s + was)) continue; bool open = plat::runningFrom() == was; if (!exists(s + is)) { makeDirs(dirOf(s + is)); if (open) { copyChecked(s + was, s + is); continue; } if (rename((s + was).c_str(), (s + is).c_str()) != 0) continue; rename(starOf(s + was).c_str(), starOf(s + is).c_str()); rmdir(dirOf(s + was).c_str()); } else if (!open) dropApp(s + was); // a running file stays until the next start
+    }
+    const char* apps[][2] = {{"", "/switch/swiisu/swiisu.nro"}, {"-ce", "/switch/cheatsu/cheatsu.nro"}, {"-flipnote", "/switch/flipsu/flipsu.nro"}, {"-updates", "/switch/swiisu-updater/swiisu-updater.nro"}}; // the oldest ones go once the new one is there
+    for (auto& a : apps) { std::string f = "/switch/" + o + a[0] + "/" + o + a[0] + ".nro"; if (exists(s + f) && exists(s + a[1]) && plat::runningFrom() != f) dropApp(s + f); }
+    if (exists(menu + "swiisu")) for (const std::string& k : {std::string("switchu"), o}) remove((menu + k).c_str()); if (exists(s + "/swiiSU-GUIDE.html")) for (const char* f : {"/SwitchU-GUIDE.html", "/SwitchU-README.md", "/ii" "SwitchU-GUIDE.html", "/ii" "SwitchU-README.md"}) remove((s + f).c_str());
+#ifndef SWU_TOOL
+    if (moved && isMain()) refreshMain(); // the copy in the place of the Homebrew Menu would otherwise start with an empty folder of its own
+#else
+    (void)moved;
+#endif
+}
+void oldNameAgain() { // the user puts a version from before the new name back: it only knows the old folders
+    std::string s = plat::sd(), n = s + "/config/swiisu", o = s + "/config/switchu", d = plat::saveDir(); if (exists(d + "/swiisu.cfg") && !exists(d + "/switchu.cfg")) rename((d + "/swiisu.cfg").c_str(), (d + "/switchu.cfg").c_str());
+    for (const std::string& f : {d + "/switchu.cfg", n + "/activity.txt", n + "/activity-reset.txt", n + "/boost/games.txt"}) { std::vector<uint8_t> b; if (!readFile(f, b)) continue; std::string t(b.begin(), b.end()), w = t; for (auto& k : kWas) if (std::string(k.was).find("connect-to-tico") == std::string::npos) swapAll(t, k.is, k.was); if (t != w) writeSafe(f, t); }
+    for (auto& w : kWas) { std::string a = n + "/media/" + mediaKey(std::string("h:") + w.is), b = n + "/media/" + mediaKey(std::string("h:") + w.was); if (std::string(w.was).find("connect-to-tico") == std::string::npos && exists(a) && !exists(b)) rename(a.c_str(), b.c_str()); }
+    moveInto(n + "/cheatsu", n + "/cheatchu"); moveInto(n + "/updates/previous/swiisu", n + "/updates/previous/switchu"); std::string live = s + "/atmosphere/contents/0100000000001000/exefs.nsp.before-"; if (exists(live + "swiisu")) rename((live + "swiisu").c_str(), (live + "switchu").c_str()); moveInto(n, o);
 }
 // frame colors per console, upper left to lower right, matching the Starter Pack
 static const struct { const char* id; uint32_t a, b; } kFrames[] = {{"nes", 0xDC2326, 0xDE2A72}, {"snes", 0xF32C4B, 0x9B95E4}, {"n64", 0x2FB652, 0xF83557}, {"gb", 0x88C89C, 0xC8C8C8}, {"gbc", 0xFFCC00, 0xA0E415}, {"gba", 0x6450CD, 0x9FB8E6}, {"nds", 0xFF74A3, 0xA8FCFF}, {"gc", 0x8863FF, 0x95A1FE}, {"mastersystem", 0xE11413, 0xDF6693}, {"megadrive", 0x025FA6, 0xDB2752}, {"gamegear", 0xEE4265, 0x82FFB9}, {"segacd", 0x047BF7, 0x26F586}, {"saturn", 0x5E6A9F, 0xE96C6D}, {"dreamcast", 0xFF8500, 0xFF4C00}, {"psx", 0xA7B5B7, 0xC7ACFE}, {"psp", 0xFF40E4, 0x864BFE}, {"pcengine", 0xE14C48, 0x6178F4}, {"neogeo", 0xD8E48A, 0x657DE2}, {"arcade", 0xF35962, 0x497AF2}};
@@ -403,7 +430,7 @@ void frameColors(const std::string& sys, uint32_t& a, uint32_t& b) { a = 0xFE010
 
 // ---- saved choices ----
 void Store::load() {
-    std::vector<uint8_t> b; if (!readFile(plat::saveDir() + "/switchu.cfg", b)) return;
+    std::vector<uint8_t> b; if (!readFile(plat::saveDir() + "/swiisu.cfg", b)) return;
     fresh = false; std::vector<Slot> old; std::string s(b.begin(), b.end()); modern(s);
     for (size_t p = 0; p < s.size();) {
         size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size();
@@ -432,7 +459,7 @@ void Store::save() const {
     for (auto& g : groups) { s += "group=" + g.name; for (auto& i : g.ids) s += "\t" + i; s += "\n"; }
     for (auto& e : emu) s += "emu=" + e.first + "\t" + e.second + "\n";
     for (auto& d : desc) s += "desc=" + d.first + "\t" + d.second + "\n"; for (auto& b : bare) s += "bare=" + b + "\n"; for (auto& b : loose) s += "loose=" + b + "\n"; for (auto& o : order) s += "order=" + o + "\n"; if (padIcons) s += "padicons=" + std::to_string(padIcons) + "\n"; if (haptic != 1) s += "haptic=" + std::to_string(haptic) + "\n"; for (auto& g : gifFace) s += "gifface=" + g.first + "\t" + g.second + "\n"; for (auto& l : later) s += "later=" + l + "\n"; for (auto& a : added) s += "song=" + a + "\n"; s += "fxvol=" + std::to_string(fxVol) + "\n"; if (!bio.empty()) s += "bio=" + bio + "\n"; if (face) s += "face=" + std::to_string(face) + "\n"; if (groupView) s += "groupview=" + std::to_string(groupView) + "\n"; if (social >= 0 && !handle.empty()) s += "social=" + std::to_string(social) + "\t" + handle + "\n"; if (look) s += "theme=" + std::to_string(look) + "\n";
-    putLater(plat::saveDir() + "/switchu.cfg", s);
+    putLater(plat::saveDir() + "/swiisu.cfg", s);
 }
 bool Store::pinned(const std::string& id) const { return std::any_of(slots.begin(), slots.end(), [&](const Slot& s) { return s.ref == id; }); }
 int Store::at(int x, int y) const { for (size_t i = 0; i < slots.size(); i++) { auto& s = slots[i]; if (x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h) return (int)i; } return -1; }
@@ -458,8 +485,8 @@ std::string kindOf(const std::string& f) { size_t p = f.rfind('.'); std::string 
 std::vector<std::string> customFiles(bool sound) { // also one folder deep
     std::vector<std::string> v; auto in = [&](const std::string& d) { for (auto& i : list(plat::sd() + d)) { std::string k = i.dir ? "" : kindOf(i.name); if (!k.empty() && (k == "Music") == sound && i.name.find_first_of("\t\n") == std::string::npos) v.push_back(d + "/" + i.name); } }; in(kCustom); for (auto& i : list(plat::sd() + kCustom)) if (i.dir && i.name[0] != '.') in(std::string(kCustom) + "/" + i.name); std::sort(v.begin(), v.end(), [](const std::string& a, const std::string& b) { return lower(a) < lower(b); }); return v;
 }
-std::vector<std::string> pictures() { ArtMap m; addArt(m, "/config/switchu/pictures"); std::vector<std::string> v; for (auto& p : m) v.push_back(p.second); return v; }
-std::vector<std::string> drawings() { std::vector<std::string> v; for (auto& i : list(plat::sd() + "/config/switchu/flipnote/shared")) if (!i.dir && i.name.size() > 4 && lower(i.name.substr(i.name.size() - 4)) == ".gif") v.push_back("/config/switchu/flipnote/shared/" + i.name); std::sort(v.begin(), v.end()); return v; }
+std::vector<std::string> pictures() { ArtMap m; addArt(m, "/config/swiisu/pictures"); std::vector<std::string> v; for (auto& p : m) v.push_back(p.second); return v; }
+std::vector<std::string> drawings() { std::vector<std::string> v; for (auto& i : list(plat::sd() + "/config/swiisu/flipnote/shared")) if (!i.dir && i.name.size() > 4 && lower(i.name.substr(i.name.size() - 4)) == ".gif") v.push_back("/config/swiisu/flipnote/shared/" + i.name); std::sort(v.begin(), v.end()); return v; }
 void Store::played(const std::string& id, uint64_t now) {
     recent.erase(std::remove_if(recent.begin(), recent.end(), [&](auto& r) { return r.first == id; }), recent.end());
     recent.insert(recent.begin(), {id, now}); if (recent.size() > 60) recent.resize(60); save();

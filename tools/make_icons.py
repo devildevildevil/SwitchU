@@ -1,4 +1,4 @@
-"""Draws SwitchU's icon set (white on transparent, 96px) and the .nro icon. Needs cairocffi, Pillow."""
+"""Draws swiiSU's icon set (white on transparent, 96px) and the .nro icon. Needs cairocffi, Pillow."""
 import cairocffi as c, math, os, io
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); O=os.path.join(R,'romfs','icons'); pi=math.pi
 def rr(x,a,b,w,h,r):

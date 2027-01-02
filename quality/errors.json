@@ -7,19 +7,19 @@
   "It must run well on a Switch 1 without overclock: no live blur, no heavy effects.",
   "It must be the front end of the console itself: a replacement for the HOME Menu, like a super theme. Replacing only the Homebrew Menu is not enough, and must never be described as if it were the real thing.",
   "The user chooses features before they are applied.",
-  "The name is SwitchU. The GitHub repository is public.",
+  "The name is swiiSU. The GitHub repository is public.",
   "Game pictures and iiSU's icons are downloaded by the app, never included in delivered files.",
   "Deliveries: an app to test on the PC, and the source for GitHub.",
   "The README starts with a complete installation guide that works without internet and after formatting the card. It is updated with every version, and a copy is on the card and in the install kit.",
   "Launching a game looks like the console's own: the screen fades to the color of the theme, then the game starts.",
-  "Flipnotchu may stand in the list of recent games, but never takes the Recently played tile.",
-  "The drawing app is called Flipnotchu. It is flat and simple, without drop shadows.",
+  "flipSU may stand in the list of recent games, but never takes the Recently played tile.",
+  "The drawing app is called flipSU. It is flat and simple, without drop shadows.",
   "Boot files: the user wants the tested new package3 put in place with each version (asked for 0.12.0). The original is always kept on the card and in the kit, and the reply says how to put it back.",
-  "The apps are called Cheatchu (\"Cheat Engine for Nintendo Switch Games, based on SwitchU.\") and Flipnotchu (\"Flipnote-based homebrew\").",
+  "The apps are called cheatSU (\"Cheat Engine for Nintendo Switch Games, based on swiiSU.\") and flipSU (\"Flipnote-based homebrew\").",
   "X menus go from the shortest to the longest choice; Close it is always first while the game is open.",
-  "Never open a screen of Nintendo for something SwitchU can do itself.",
+  "Never open a screen of Nintendo for something swiiSU can do itself.",
   "The guide holds the complete installation, from an empty card to the finished console.",
-  "Every screen of Nintendo gets a counterpart in SwitchU. Nintendo's own stays reachable as the last line, for what is still missing.",
+  "Every screen of Nintendo gets a counterpart in swiiSU. Nintendo's own stays reachable as the last line, for what is still missing.",
   "A fan project without profit, free as a base for others. Everything used, by the user or by Claude, is credited to its maker in romfs/credits.txt."
  ],
  "errors": [
@@ -104,7 +104,7 @@
    "id": "E12",
    "version": "0.6",
    "title": "Renaming the project must not lose settings",
-   "cause": "The folders changed from Mare to SwitchU.",
+   "cause": "The folders changed from Mare to swiiSU.",
    "rule": "Bring along the old folder, settings and paths."
   },
   {
@@ -413,7 +413,7 @@
    "version": "0.11.0",
    "title": "A drawing could not be put on Home",
    "cause": "New in 0.11",
-   "rule": "GIFs from Flipnotchu are listed under Picture and play at their own speed; damaged files are harmless"
+   "rule": "GIFs from flipSU are listed under Picture and play at their own speed; damaged files are harmless"
   },
   {
    "id": "E57",
@@ -432,7 +432,7 @@
   {
    "id": "E59",
    "version": "0.11.0",
-   "title": "Flipnotchu had heavy shadows, and layers were hard to work with",
+   "title": "flipSU had heavy shadows, and layers were hard to work with",
    "cause": "It used the launcher's look",
    "rule": "Flat and simple, with layer buttons at the bottom left"
   },
@@ -481,7 +481,7 @@
   {
    "id": "E66",
    "version": "0.12.0",
-   "title": "Flipnotchu's main menu ignored the finger",
+   "title": "flipSU's main menu ignored the finger",
    "cause": "Touch anywhere in the hints meant Back",
    "rule": "Hints are buttons, rows have three dots, holding works too; new files are Untitled with the time they were made"
   },
@@ -552,7 +552,7 @@
    "id": "E76",
    "version": "0.13.0",
    "title": "Own files had no simple place on the card",
-   "cause": "Pictures and music lived in folders of SwitchU",
+   "cause": "Pictures and music lived in folders of swiiSU",
    "rule": "/custom is made on the first start and offered under Custom: pictures, GIFs and music"
   },
   {
@@ -574,7 +574,7 @@
    "version": "0.13.0",
    "title": "Numbers in the Activity Logbook must be true, and go only after two questions",
    "cause": "The console keeps its own play log and offers no way to change it",
-   "rule": "Reset stores the moment and the totals, and everything in SwitchU counts from there; never claim that Nintendo's own log was changed"
+   "rule": "Reset stores the moment and the totals, and everything in swiiSU counts from there; never claim that Nintendo's own log was changed"
   },
   {
    "id": "E80",
@@ -671,8 +671,8 @@
    "id": "E93",
    "version": "0.14.0",
    "title": "Emulators had to be found and copied by hand",
-   "cause": "SwitchU knew only RetroArch and single apps",
-   "rule": "Connect to TICO fetches them from the project itself, checks each file, and leaves theme, saves and settings alone; TICO is never bundled"
+   "cause": "swiiSU knew only RetroArch and single apps",
+   "rule": "tico-nect fetches them from the project itself, checks each file, and leaves theme, saves and settings alone; TICO is never bundled"
   },
   {
    "id": "E94",
@@ -686,12 +686,12 @@
    "version": "Beta 1",
    "title": "Boost could stop, or be needed, without the user knowing",
    "cause": "Only the background part knew",
-   "rule": "SwitchU explains every automatic stop once, turns Boost off, and asks before a game that needs it"
+   "rule": "swiiSU explains every automatic stop once, turns Boost off, and asks before a game that needs it"
   },
   {
    "id": "E96",
    "version": "Beta 1",
-   "title": "SwitchU could only be updated by taking the card out",
+   "title": "swiiSU could only be updated by taking the card out",
    "cause": "The updater knew only other projects",
    "rule": "It compares every file with the newest release, checks all downloads before replacing anything, finishes what was cut short, and never sends the key anywhere but GitHub"
   },
@@ -740,7 +740,7 @@
   {
    "id": "E103",
    "version": "Beta 1.1",
-   "title": "SwitchU closed by itself: GAVE UP, 214 of 294 MB in use",
+   "title": "swiiSU closed by itself: GAVE UP, 214 of 294 MB in use",
    "cause": "An allocation failed on the picture thread, and nothing caught it",
    "rule": "Memory is kept aside and given back when an allocation fails; a picture that doesn't fit waits and is asked for again"
   },
@@ -748,7 +748,7 @@
    "id": "E104",
    "version": "Beta 1.2",
    "title": "Settings of the console were missing, and the Wi-Fi tile only opened the side menu",
-   "cause": "SwitchU replaces the menu that holds Nintendo's settings",
+   "cause": "swiiSU replaces the menu that holds Nintendo's settings",
    "rule": "System > Settings changes them directly; the tile opens the list of networks"
   },
   {
@@ -770,7 +770,7 @@
    "version": "Beta 1.2",
    "title": "A GIF as a user picture stood still",
    "cause": "The console only stores still pictures of users",
-   "rule": "SwitchU remembers the file and plays it"
+   "rule": "swiiSU remembers the file and plays it"
   },
   {
    "id": "E108",
@@ -817,9 +817,9 @@
   {
    "id": "E114",
    "version": "Beta 1.4",
-   "title": "Choosing Wi-Fi left SwitchU for Nintendo's screen",
+   "title": "Choosing Wi-Fi left swiiSU for Nintendo's screen",
    "cause": "There was no page of our own",
-   "rule": "Search, connect and forget in SwitchU; the screen never waits for the network; a wrong password is not kept"
+   "rule": "Search, connect and forget in swiiSU; the screen never waits for the network; a wrong password is not kept"
   },
   {
    "id": "E115",
@@ -839,7 +839,7 @@
    "id": "E117",
    "version": "Beta 1.5",
    "title": "Pairing, button layout, amiibo and DNS left for Nintendo's screens",
-   "cause": "SwitchU only opened those screens",
+   "cause": "swiiSU only opened those screens",
    "rule": "Own pages; a layout that locks the user out undoes itself after 15 seconds"
   },
   {
@@ -860,7 +860,7 @@
    "id": "E120",
    "version": "after Beta 1.5",
    "title": "The HOME Menu would not start on firmware 23.6.0",
-   "cause": "The system part was built with a library that knows firmware up to 23.5.0 and ends itself on anything newer, before SwitchU's own way back to Nintendo's menu is running",
+   "cause": "The system part was built with a library that knows firmware up to 23.5.0 and ends itself on anything newer, before swiiSU's own way back to Nintendo's menu is running",
    "rule": "Build the system part with the library of the newest Atmosphere, and never end because a firmware is newer than the library. Look at this with every new firmware, before the console is updated"
   }
  ]

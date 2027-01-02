@@ -1,4 +1,4 @@
-"""Builds demo_sd/: an invented library for trying SwitchU on a PC. No real games are involved."""
+"""Builds demo_sd/: an invented library for trying swiiSU on a PC. No real games are involved."""
 import cairocffi as c, math, os, random, struct, io
 from PIL import Image
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); D=os.path.join(R,'demo_sd'); pi=math.pi
@@ -85,11 +85,11 @@ for sy,(ext,L) in G.items():
     for n,k,p,sz in L:
         f=f'{D}/roms/{sy}/{n}.{ext}'; os.makedirs(os.path.dirname(f),exist_ok=True); open(f,'wb').write(b'demo')
         if n!='Hop Mason': sv(art(n.split(' (')[0],k,p,*(sz or (400,400))),f'{D}/roms/{sy}/media/covers/{n}.jpg')
-        if n!='Hop Mason': xml+=f'<game><path>./{n}.{ext}</path><name>{n.split(" (")[0]}</name><desc>An invented demo game used to show how descriptions from an ES-DE game list appear in SwitchU &amp; its details page.</desc></game>\n'
+        if n!='Hop Mason': xml+=f'<game><path>./{n}.{ext}</path><name>{n.split(" (")[0]}</name><desc>An invented demo game used to show how descriptions from an ES-DE game list appear in swiiSU &amp; its details page.</desc></game>\n'
     open(f'{D}/roms/{sy}/gamelist.xml','w').write(xml+'</gameList>\n')
 sv(art(' ','sea','ffb703 fb8500 023047 ffffff'),f'{D}/demo_titles/user.jpg')
-sv(art(' ','hills','cdb4db ffc8dd 5e548e fff1e6',900,300),f'{D}/config/switchu/pictures/Lilac hills.jpg')
-sv(art(' ','city','14213d 3d5a80 0b132b ffd6a5',900,300),f'{D}/config/switchu/pictures/Night city.jpg')
+sv(art(' ','hills','cdb4db ffc8dd 5e548e fff1e6',900,300),f'{D}/config/swiisu/pictures/Lilac hills.jpg')
+sv(art(' ','city','14213d 3d5a80 0b132b ffd6a5',900,300),f'{D}/config/swiisu/pictures/Night city.jpg')
 # two pretend systems for the save tool
 def sf(p,n,seed):
     os.makedirs(os.path.dirname(p),exist_ok=True); r=random.Random(seed); open(p,'wb').write(bytes(r.getrandbits(8) for _ in range(n)))

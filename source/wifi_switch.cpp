@@ -12,7 +12,7 @@ std::string err(const char* what, Result r);
 namespace {
 enum { Open = 1, Psk2 = 6, Plain = 1, Aes = 4, User = 1 }; struct Saved { Uuid uuid; char name[0x40]; u8 type, link, len; char ssid[0x20]; u8 auth, enc; }; static_assert(sizeof(Saved) == 0x75); // ours: the released library does not have these yet
 std::mutex mx; Service scan = {}; bool scanning = false; u64 since = 0; std::vector<wifi::Seen> seen; NifmRequest live = {}; bool held = false; std::string told;
-bool open() { static bool ok = R_SUCCEEDED(nifmInitialize(NifmServiceType_Admin)); return ok; } // stays open as long as SwitchU runs
+bool open() { static bool ok = R_SUCCEEDED(nifmInitialize(NifmServiceType_Admin)); return ok; } // stays open as long as swiiSU runs
 void say1(const std::string& s) { if (s != told) note(told = s); }
 std::string hex(const Uuid& u) { char b[33]; for (int i = 0; i < 16; i++) snprintf(b + i * 2, 3, "%02x", u.uuid[i]); return b; }
 Uuid uuid(const std::string& s) { Uuid u = {}; for (size_t i = 0; i < 16 && i * 2 + 1 < s.size(); i++) u.uuid[i] = u8(strtoul(s.substr(i * 2, 2).c_str(), nullptr, 16)); return u; }
@@ -27,7 +27,7 @@ void collect() { // several commands give the list, depending on the firmware; t
         snprintf(b, sizeof b, "command %u%s: %s, %d entries", w.cmd, w.arg ? "+" : "", R_SUCCEEDED(r) ? "ok" : err("failed", r).c_str(), int(n)); facts += std::string(b) + "\n"; if (R_FAILED(r)) { last = r; continue; } any = true; if (n < 1) continue; n = std::min<s32>(n, 128);
         wifi::Shape s = wifi::shape(d, n, k, on ? int(p.wireless_setting_data.unk_x24) : 0, on ? int(p.wireless_setting_data.unk_x28) : 0); auto got = wifi::read(d, n, s); for (int m = n - 1; m > 0 && got.empty(); m--) { s = wifi::shape(d, m, k); got = wifi::read(d, m, s); }
         size_t used = d.size(); while (used && !d[used - 1]) used--; snprintf(b, sizeof b, "names %d, start %d, size %d, lock at %d, signal at %d, %d bytes: ", int(got.size()), s.base, s.step, s.sec, s.rssi, int(used)); facts += b + wifi::sketch(d, 0x200) + "\n";
-        if (!got.empty()) { if (fresh) { seen.clear(); fresh = false; } for (auto& o : seen) { bool have = false; for (auto& x : got) have |= x.ssid == o.ssid; if (!have) got.push_back(o); } seen = got; trouble.clear(); return; } trouble = "The console answered, but SwitchU could not read the list";
+        if (!got.empty()) { if (fresh) { seen.clear(); fresh = false; } for (auto& o : seen) { bool have = false; for (auto& x : got) have |= x.ssid == o.ssid; if (!have) got.push_back(o); } seen = got; trouble.clear(); return; } trouble = "The console answered, but swiiSU could not read the list";
     }
     if (!any) trouble = err("The console did not give its list of networks", last);
 }

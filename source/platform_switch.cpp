@@ -12,9 +12,9 @@ extern "C" u32 __nx_applet_exit_mode; extern "C" { u32 __nx_nv_transfermem_size 
 #include <malloc.h>
 namespace gfx { extern int refused; int textures(); } namespace plat { std::string graphicsLoad() { struct mallinfo m = mallinfo(); char b[96]; snprintf(b, sizeof b, "%d small pictures, %d refused, %d of %d MB in use", gfx::textures(), gfx::refused, int(m.uordblks >> 20), int(m.arena >> 20)); return b; } }
 #ifdef SWU_TOOL
-#define CRASHLOG "sdmc:/config/switchu/log-tool.txt"
+#define CRASHLOG "sdmc:/config/swiisu/log-tool.txt"
 #else
-#define CRASHLOG "sdmc:/config/switchu/log.txt"
+#define CRASHLOG "sdmc:/config/swiisu/log.txt"
 #endif
 #include <cstdlib>
 #include <functional>
@@ -22,7 +22,7 @@ namespace gfx { extern int refused; int textures(); } namespace plat { std::stri
 extern "C" {
 alignas(16) u8 __nx_exception_stack[0x8000]; u64 __nx_exception_stack_size = sizeof(__nx_exception_stack);
 static void bail() { // keeps the log of this run, then leaves; the system part opens the menu again. Right after starting it would only loop, so then the console may stop
-    { FILE *a = fopen(CRASHLOG, "r"), *b = fopen("sdmc:/config/switchu/log-crash.txt", "w"); char t[512]; size_t n; if (a && b) while ((n = fread(t, 1, sizeof t, a)) > 0) fwrite(t, 1, n, b); if (a) fclose(a); if (b) fclose(b); }
+    { FILE *a = fopen(CRASHLOG, "r"), *b = fopen("sdmc:/config/swiisu/log-crash.txt", "w"); char t[512]; size_t n; if (a && b) while ((n = fread(t, 1, sizeof t, a)) > 0) fwrite(t, 1, n, b); if (a) fclose(a); if (b) fclose(b); }
 #ifdef SWU_HOME
     if (armTicksToNs(armGetSystemTick()) / 1e9 - startedAt() > 20) svcExitProcess();
 #endif
@@ -79,7 +79,7 @@ bool init() {
     watching = true; if (R_SUCCEEDED(threadCreate(&dog, watch, nullptr, nullptr, 0x4000, 0x2B, -2))) { if (R_FAILED(threadStart(&dog))) { threadClose(&dog); watching = false; } } else watching = false;
 #endif
     padConfigureInput(1, HidNpadStyleSet_NpadStandard); listen(false); hidInitializeTouchScreen();
-    mkdir("sdmc:/config", 0777); mkdir("sdmc:/config/switchu", 0777); return true;
+    mkdir("sdmc:/config", 0777); mkdir("sdmc:/config/swiisu", 0777); return true;
 }
 void quit() {
 #ifdef SWU_HOME
@@ -98,7 +98,7 @@ bool pump(Input& in) {
     if (in.touching) { in.tx = t.touches[0].x; in.ty = t.touches[0].y; } in.two = in.touching && t.count > 1; if (in.two) { in.tx2 = t.touches[1].x; in.ty2 = t.touches[1].y; }
     return true;
 }
-std::string sd() { return "sdmc:"; } std::string res() { return "romfs:"; } std::string saveDir() { return "sdmc:/config/switchu"; }
+std::string sd() { return "sdmc:"; } std::string res() { return "romfs:"; } std::string saveDir() { return "sdmc:/config/swiisu"; }
 static NsApplicationControlData* control(u64 id, size_t& size) { // caller frees; about 144 KB, too big for the stack
     auto* d = (NsApplicationControlData*)malloc(sizeof(NsApplicationControlData)); u64 n = 0; if (!d) return nullptr;
     std::lock_guard<std::mutex> g(nsLock);
@@ -286,13 +286,13 @@ void backgroundThread() { svcSetThreadCoreMask(CUR_THREAD_HANDLE, 1, 1 << 1); } 
 static std::string self;
 void started(const char* a) { self = a ? a : ""; if (self.rfind("sdmc:", 0) == 0) self = self.substr(5); }
 std::string runningFrom() { return self; }
-std::string relaunch(const std::string& p, const std::string& flag) { if (!envHasNextLoad()) return "This loader cannot restart SwitchU."; std::string n = "sdmc:" + p, a = "\"" + n + "\" " + flag; Result r = envSetNextLoad(n.c_str(), a.c_str()); return R_SUCCEEDED(r) ? "" : err("SwitchU could not restart", r); }
+std::string relaunch(const std::string& p, const std::string& flag) { if (!envHasNextLoad()) return "This loader cannot restart swiiSU."; std::string n = "sdmc:" + p, a = "\"" + n + "\" " + flag; Result r = envSetNextLoad(n.c_str(), a.c_str()); return R_SUCCEEDED(r) ? "" : err("swiiSU could not restart", r); }
 void leaveToHome() { __nx_applet_exit_mode = 1; }
 bool escapeHeld() { for (int i = 0; i < 6; i++) { padUpdate(&pad); if (padGetButtons(&pad) & HidNpadButton_L) return true; svcSleepThread(15000000); } return false; }
 bool panicHeld() { for (int i = 0; i < 6; i++) { padUpdate(&pad); u64 k = padGetButtons(&pad); if ((k & HidNpadButton_L) && (k & HidNpadButton_R)) return true; svcSleepThread(15000000); } return false; }
 std::string fallbackFont() { // the console's own fonts cover Japanese, Korean and the other scripts missing from ours; drawn from in this order
     const std::pair<const char*, PlSharedFontType> f[] = {{"system-font", PlSharedFontType_Standard}, {"system-font-korean", PlSharedFontType_KO}, {"system-font-chinese", PlSharedFontType_ExtChineseSimplified}}; std::string all; bool open = false;
-    for (auto& x : f) { std::string out = std::string("sdmc:/config/switchu/") + x.first + ".ttf"; PlFontData d; if (!exists(out)) { if (!open && !(open = R_SUCCEEDED(plInitialize(PlServiceType_User)))) continue; if (R_FAILED(plGetSharedFontByType(&d, x.second))) continue; std::vector<uint8_t> b((uint8_t*)d.address, (uint8_t*)d.address + d.size); if (!writeFile(out, b)) continue; } all += (all.empty() ? "" : "|") + out; }
+    for (auto& x : f) { std::string out = std::string("sdmc:/config/swiisu/") + x.first + ".ttf"; PlFontData d; if (!exists(out)) { if (!open && !(open = R_SUCCEEDED(plInitialize(PlServiceType_User)))) continue; if (R_FAILED(plGetSharedFontByType(&d, x.second))) continue; std::vector<uint8_t> b((uint8_t*)d.address, (uint8_t*)d.address + d.size); if (!writeFile(out, b)) continue; } all += (all.empty() ? "" : "|") + out; }
     if (open) plExit(); return all;
 }
 }

@@ -9,8 +9,8 @@
 #include <SDL2/SDL.h>
 #endif
 namespace boost {
-const char* kApp = "/switch/boostchu/boostchu.nro"; const char* kPart = "/atmosphere/contents/00FF0000B0057C10";
-static std::string dir() { return plat::sd() + "/config/switchu/boost"; }
+const char* kApp = "/switch/boostsu/boostsu.nro"; const char* kPart = "/atmosphere/contents/00FF0000B0057C10";
+static std::string dir() { return plat::sd() + "/config/swiisu/boost"; }
 static bool text(const std::string& f, std::string& o) { std::vector<uint8_t> b; if (!readFile(f, b)) return false; o.assign(b.begin(), b.end()); return true; }
 static const char* kOther = "/atmosphere/contents/00FF0000636C6BFF/flags/boot2.flag"; bool rival() { return exists(plat::sd() + kOther); }
 bool installed() { return exists(plat::sd() + kPart + "/exefs.nsp"); }
@@ -43,7 +43,7 @@ static bool flag(bool on) { std::string f = plat::sd() + kPart + "/flags"; if (!
 bool keeps() { return config().keep; }
 std::string keep(bool on) { Config c = config(); c.keep = on; if (!save(c) || !flag(on && c.mode != Off)) return "The change could not be saved."; return ""; }
 std::string turn(Mode m) {
-    if (!installed()) return "Boost's background part is not on the SD card. Install SwitchU again, or update it."; if (m != Off && rival()) return "sys-clk is on as well, and two programs would fight over the speed. Open Boostchu to turn sys-clk off."; Config c = config(); c.mode = m; c.now = -1; c.tid = 0; if (m != Off) c.serial++; if (!save(c)) return "The change could not be saved."; flag(c.keep && m != Off); note(std::string("Boost: ") + name(m));
+    if (!installed()) return "Boost's background part is not on the SD card. Install swiiSU again, or update it."; if (m != Off && rival()) return "sys-clk is on as well, and two programs would fight over the speed. Open boostSU to turn sys-clk off."; Config c = config(); c.mode = m; c.now = -1; c.tid = 0; if (m != Off) c.serial++; if (!save(c)) return "The change could not be saved."; flag(c.keep && m != Off); note(std::string("Boost: ") + name(m));
     if (m == Off) {
 #ifndef __SWITCH__
         State s = state(); s.phase = Stopped; s.mode = Off; put(s);

@@ -9,7 +9,7 @@
     void start(const std::string& title, std::function<std::string(Job&)> run, std::function<void(const std::string&)> then) {
         if (job) return; job = std::make_unique<Job>(); job->title = title; job->run = std::move(run); job->then = std::move(then);
         job->th = SDL_CreateThreadWithStackSize(runJob, "job", 1024 * 1024, job.get()); plat::keepAwake(true); note("started: " + title);
-        if (!job->th) { job.reset(); say("SwitchU is out of memory. Start it by holding R on a game."); }
+        if (!job->th) { job.reset(); say("swiiSU is out of memory. Start it by holding R on a game."); }
     }
     void info(const std::string& title, const std::string& text) { Popup p; p.title = title; p.text = text; p.rows = {{"OK", [this] { close(); }}}; show(p); }
     void poll(float dt) {
@@ -33,7 +33,7 @@
     }
     void letter(int d) { View& v = view(); int n = (int)v.items.size(); if (!n) return; auto L = [&](int i) { int c = v.items[i].name.empty() ? 0 : (unsigned char)v.items[i].name[0]; return isalpha(c) ? toupper(c) : 0; }; int i = v.focus, c = L(i); if (d > 0) { while (i < n - 1 && L(i) == c) i++; } else { while (i > 0 && L(i) == c) i--; int k = L(i); while (i > 0 && L(i - 1) == k) i--; } setFocus(i); }
     void settleTime() { bool still = !plat::running().empty() && plat::running()[0] == '/'; // a suspended app keeps counting when it is resumed
-        // time in apps SwitchU started, counted when SwitchU comes back; long gaps are ignored because the console may have slept
+        // time in apps swiiSU started, counted when swiiSU comes back; long gaps are ignored because the console may have slept
         if (st.openId.empty()) return; int64_t d = (int64_t)::time(nullptr) - (int64_t)st.openAt; if (d >= 60 && d < 6 * 3600) st.minutes[st.openId] += int(d / 60); if (d >= 20 && d < 6 * 3600) activity::spent(st.openId, st.openAt, int(d)); if (still) st.openAt = ::time(nullptr); else st.openId.clear(); st.save();
     }
 
@@ -56,7 +56,7 @@
     }
     void tilePicture(int i) {
         Popup q; q.title = "Tile picture"; auto v = pictures(), w = drawings(); { auto c = customFiles(false); v.insert(v.end(), c.begin(), c.end()); } std::string now = st.slots[i].art; auto set = [this, i](const std::string& f) { st.slots[i].art = f; st.slots[i].plain(); st.save(); pops.clear(); beep(880, .7f); if (!f.empty()) startFrame(i); };
-        q.rows.push_back({"Original", [set] { set(""); }, now.empty() ? "Selected" : ""}); for (auto& f : w) { if (now == f) q.focus = (int)q.rows.size(); previewRow(q, f, now == f ? "Selected" : "Flipnotchu", [set, f] { set(f); }); } for (auto& f : v) { if (now == f) q.focus = (int)q.rows.size(); previewRow(q, f, now == f ? "Selected" : "", [set, f] { set(f); }); }
+        q.rows.push_back({"Original", [set] { set(""); }, now.empty() ? "Selected" : ""}); for (auto& f : w) { if (now == f) q.focus = (int)q.rows.size(); previewRow(q, f, now == f ? "Selected" : "flipSU", [set, f] { set(f); }); } for (auto& f : v) { if (now == f) q.focus = (int)q.rows.size(); previewRow(q, f, now == f ? "Selected" : "", [set, f] { set(f); }); }
         if (v.empty() && w.empty()) q.text = "Put .jpg, .png or .gif files in the folder custom on your SD card."; show(q);
     }
     void adjustRows(Popup& p, const Entry& e) { // pictures, sound and look of one game, console or collection
@@ -106,14 +106,14 @@
 
     // ---- accounts, backup ----
     Popup accounts() {
-        Popup p; p.title = "Online accounts"; p.text = "All free. The iiDB key is on your profile at iisu.network, the others are at steamgriddb.com and retroachievements.org. You can also type them in /config/switchu/accounts.ini.";
+        Popup p; p.title = "Online accounts"; p.text = "All free. The iiDB key is on your profile at iisu.network, the others are at steamgriddb.com and retroachievements.org. You can also type them in /config/swiisu/accounts.ini.";
         auto ask = [this](const char* l, std::string Accounts::*f) { std::string v; if (!typeIn(l, v)) return; acc.*f = clean1(v); if (!acc.save()) say("The SD card can't be written"); raP = raPage(); raAsked = false; };
         auto set = [](const std::string& s) { return s.empty() ? std::string("Not set") : std::string("Set"); };
         p.rows.push_back({"iiDB key (iiSU artwork)", [this, ask] { std::string o = acc.iidb; ask("iiDB API key", &Accounts::iidb); if (acc.iidb.empty() || acc.iidb == o) return; std::string k = acc.iidb; start("Checking your key", [k](Job& j) { return online::iidbCheck(k, &j); }, [this](const std::string& e) { say(e.empty() ? "iiDB is connected" : "iiDB: " + e); }); }, set(acc.iidb)}); p.rows.push_back({"SteamGridDB key", [ask] { ask("SteamGridDB API key", &Accounts::sgdb); }, set(acc.sgdb)}); p.rows.push_back({"RetroAchievements name", [ask] { ask("RetroAchievements user name", &Accounts::raUser); }, acc.raUser.empty() ? "Not set" : acc.raUser}); p.rows.push_back({"RetroAchievements key", [ask] { ask("RetroAchievements web API key", &Accounts::raKey); }, set(acc.raKey)});
         p.rows.push_back({"Remove all accounts", [this] { acc = Accounts(); acc.save(); raGames.clear(); raP = raPage(); }, "", true}); p.rebuild = [this] { return accounts(); }; return p;
     }
     Popup backupMenu() {
-        Popup p; p.title = "Backup and restore"; p.text = "Keeps your Home, collections and settings. SwitchU also makes a backup by itself every week. Accounts are not included."; p.rows.push_back({"Back up now", [this] { st.save(); std::string n = makeBackup(); say(n.empty() ? "The backup could not be saved" : "Backup saved"); }});
+        Popup p; p.title = "Backup and restore"; p.text = "Keeps your Home, collections and settings. swiiSU also makes a backup by itself every week. Accounts are not included."; p.rows.push_back({"Back up now", [this] { st.save(); std::string n = makeBackup(); say(n.empty() ? "The backup could not be saved" : "Backup saved"); }});
         for (auto& b : backups()) { std::string n = b; std::string l = n.substr(0, n.size() - 4); for (size_t i = 11; i < l.size(); i++) if (l[i] == '.') l[i] = ':'; p.rows.push_back({"Restore " + l, [this, n] { confirm("Replace your current layout with this backup?", "Restore", [this, n] { st.save(); if (!restoreBackup(n)) { say("This backup could not be read"); return; } st = Store(); st.load(); setLite(); theme(); hx = hy = 0; pageX = 0; pops.clear(); stack.clear(); rebuild(); setTab(0); say("Backup restored"); }); }}); }
         p.rebuild = [this] { return backupMenu(); }; return p;
     }
@@ -137,7 +137,7 @@
         if (!acc.iidb.empty() && !sys) p.rows.push_back({"Wrong game on iiDB? Choose it", [this, id, slot] { pops.pop_back(); auto* q = lib.find(id); if (!q) return; std::string n = q->name, key = acc.iidb; auto could = std::make_shared<std::vector<Match>>(); start("Searching iiDB", [=](Job& j) { return online::iidbSearch(key, n, *could, &j); }, [this, id, slot, could](const std::string& e) { if (e.empty()) whichGame(id, slot, *could); else say(e); }); }});
         if (slot == 0 && e.kind == Kind::Rom && !online::boxArtUrl(e).empty()) p.rows.push_back({"Original box art, no account needed", [this, e] { pops.pop_back(); start("Getting box art", [e](Job& j) { return online::fetchInto(e.id, 0, online::boxArtUrl(e), &j); }, [this, e](const std::string& r) { if (r.empty()) mediaChanged(e.id); say(r.empty() ? "Cover saved" : r); }); }});
         if (slot == 3 && !e.clip.empty()) p.rows.push_back({"Listen", [e] { clip::play(plat::sd() + e.clip); }});
-        p.rows.push_back({"Choose from the SD card", [this, slot, own] { Popup s; s.title = slot == 3 ? "Sounds" : "Pictures"; auto v = slot == 3 ? soundFiles() : pictures(); if (v.empty()) s.text = slot == 3 ? "Put .mp3, .ogg or .wav files in /config/switchu/sounds on your SD card. The first 20 seconds are used." : "Put .jpg or .png files in /config/switchu/pictures on your SD card."; for (auto& x : v) s.rows.push_back({x.substr(x.rfind('/') + 1), [own, x] { own(x); }}); show(s); }});
+        p.rows.push_back({"Choose from the SD card", [this, slot, own] { Popup s; s.title = slot == 3 ? "Sounds" : "Pictures"; auto v = slot == 3 ? soundFiles() : pictures(); if (v.empty()) s.text = slot == 3 ? "Put .mp3, .ogg or .wav files in /config/swiisu/sounds on your SD card. The first 20 seconds are used." : "Put .jpg or .png files in /config/swiisu/pictures on your SD card."; for (auto& x : v) s.rows.push_back({x.substr(x.rfind('/') + 1), [own, x] { own(x); }}); show(s); }});
         if (!f[slot]->empty()) p.rows.push_back({"Remove", [this, id, slot] { clip::hush(); setMedia(id, slot, {}, ""); pops.clear(); mediaChanged(id); }, "", true}); show(p);
     }
     void findNamed(const std::string& id, int slot, std::string name = "", bool typed = false) { // any item, no account
@@ -168,7 +168,7 @@
     Popup iconsMenu() {
         Popup p; p.title = "Console icons"; bool on = pack::ready(); p.text = on ? "iiSU's Starter Pack is in use. The light or dark icons follow your theme." : "Uses iiSU's own console icons from their official Starter Pack. Only the ones for your consoles are kept, about 5 MB.";
         p.rows.push_back({on ? "Download again" : "Download from iiSU", [this] { pops.clear(); getPack(""); }, "24 MB"}); std::string z = pack::zipOnCard(); if (!z.empty()) p.rows.push_back({"Use the zip on the SD card", [this, z] { pops.clear(); getPack(z); }});
-        if (on) p.rows.push_back({"Remove the icons", [this] { pops.clear(); pack::remove(); art::clear(); rebuild(); say("SwitchU's own console tiles are back"); }, "", true}); return p;
+        if (on) p.rows.push_back({"Remove the icons", [this] { pops.clear(); pack::remove(); art::clear(); rebuild(); say("swiiSU's own console tiles are back"); }, "", true}); return p;
     }
     bool needKey() { if (!acc.sgdb.empty()) return false; show(accounts()); say("Add a free SteamGridDB key to search for artwork"); return true; }
     void findArt(const std::string& id, int slot) {
@@ -264,7 +264,7 @@
             [this, bad, n](const std::string&) { if (bad->empty()) savesAgain(*n ? std::to_string(*n) + " copied. Restart into the other system to bring them in." : "The SD card already has the latest saves."); else { savesAgain(); info("Some saves were not copied", *bad); } });
     }
     void bringAll() {
-        auto v = across(); if (v.empty()) { info("Nothing to bring in yet", "Restart into the other system, open SwitchU there and choose Copy all to SD. Then come back here."); return; } Popup p; p.title = "Bring saves in"; p.text = std::to_string(v.size()) + " saves on the SD card came from another system. Identical ones are skipped.";
+        auto v = across(); if (v.empty()) { info("Nothing to bring in yet", "Restart into the other system, open swiiSU there and choose Copy all to SD. Then come back here."); return; } Popup p; p.title = "Bring saves in"; p.text = std::to_string(v.size()) + " saves on the SD card came from another system. Identical ones are skipped.";
         p.rows.push_back({"Only games with no save here", [this, v] { pops.clear(); bringMany(v, false, {}); }}); p.rows.push_back({"All of them, replacing saves here", [this, v] { confirm("Replace saves in " + plat::nandName() + "? Safety copies are made.", "Replace", [this, v] { pops.clear(); bringMany(v, true, {}); }); }, "", true}); show(p);
     }
     int closeness(const SaveCopy& c) { if (c.device) return 3; int n = 0; for (auto& x : plat::saveUsers()) { if (x.first == c.uid) return 3; n += x.second == c.user; } return n == 1 ? 2 : 1; }
@@ -279,7 +279,7 @@
     // ---- setup guide ----
     void setup(int step) {
         Page p; p.key = "setup"; p.cols = 2; p.h = 500; p.sub = "Step " + std::to_string(step + 1) + " of 8"; auto next = [this, step] { setup(step + 1); }; auto opt = [&](const char* t, const char* s, const char* ic, std::function<void()> f, bool on = false) { Card c; c.title = t; c.sub = s; c.icon = ic; c.mark = on; c.go = f; p.cards.push_back(c); };
-        if (step == 0) { p.title = "Welcome to SwitchU"; opt("Light", "Bright and pearly", "sun", [=] { st.light = true; theme(); next(); }, st.light); opt("Dark", "Easier at night", "moon", [=] { st.light = false; theme(); next(); }, !st.light); }
+        if (step == 0) { p.title = "Welcome to swiiSU"; opt("Light", "Bright and pearly", "sun", [=] { st.light = true; theme(); next(); }, st.light); opt("Dark", "Easier at night", "moon", [=] { st.light = false; theme(); next(); }, !st.light); }
         if (step == 1) { p.title = "How do you like to browse?"; opt("Carousel", "One big game at a time", "play", [=] { st.carousel = true; next(); }, st.carousel); opt("Grid", "Many games at once", "apps", [=] { st.carousel = false; next(); }, !st.carousel); }
         if (step == 2) { p.title = "Your Home screen"; opt("Start empty", "Add things yourself with A", "home", next, true); opt("Fill it for me", "Recent games, favorites and consoles", "download", [=] { fillHome(); next(); }); }
         if (step == 3) { p.title = "Emulated games"; opt("Continue", lib.roms.empty() ? "No games in /roms yet" : "Your games were found", "pad", next, true); opt("Create the folders", "Makes one folder per console in /roms", "folder", [=] { int n = 0; for (auto& s : kSystems) n += makeDirs(plat::sd() + "/roms/" + s.id); say(n == (int)kSystems.size() ? "Folders are ready in /roms" : "Some folders could not be made"); next(); }); }

@@ -1,26 +1,26 @@
-// Boostchu: makes the console faster or lets it save its battery, and looks after it meanwhile. The speeds themselves are set by the background part in boost/.
+// boostSU: makes the console faster or lets it save its battery, and looks after it meanwhile. The speeds themselves are set by the background part in boost/.
 #include "boost.hpp"
 #include "kit.hpp"
 #include "tico.hpp"
-class Boostchu : public Kit {
+class boostSU : public Kit {
     boost::Live now; float liveT = 9, shown = 0; int at = 0, seq = 0; bool ready = false; Library lib; Store st; float x0 = 0, y0 = 0; bool was = false, swiped = false; std::vector<std::pair<Rect, int>> spots; boost::Config cfg; boost::State state;
     static constexpr int N = 6;
     const char* home() override { return "bolt"; } bool canvas() override { return stack.size() == 1; } bool lively() override { return std::fabs(shown - now.soc) > .3f; }
-    void begin() override { push([] { Sheet s; s.title = "Boostchu"; return s; }); boost::settle(); fresh(); at = cfg.mode == boost::Fast ? 1 : cfg.mode == boost::Saver ? 2 : 0; tell(); if (!boost::installed()) info("Something is missing", "Boost's background part is not on the SD card. Install SwitchU again, or update it with SwitchU Updater."); }
+    void begin() override { push([] { Sheet s; s.title = "boostSU"; return s; }); boost::settle(); fresh(); at = cfg.mode == boost::Fast ? 1 : cfg.mode == boost::Saver ? 2 : 0; tell(); if (!boost::installed()) info("Something is missing", "Boost's background part is not on the SD card. Install swiiSU again, or update it with swiiSU UPDATER."); }
     void fresh() { cfg = boost::config(); state = boost::state(); now = boost::live(); liveT = 0; }
     void tell() { boost::State s; if (!asks.empty() || !boost::news(s) || s.seq == seq) return; seq = s.seq; std::string x = boost::text(boost::Why(s.why)); if (s.why == boost::Hot && s.soc) x = "The chip reached " + std::to_string(s.soc) + " °C. " + x; boost::told(); fresh(); info(boost::title(boost::Why(s.why)), x); }
     void set(boost::Mode m) {
         auto go = [this, m] { std::string e = boost::turn(m); fresh(); if (!e.empty()) info("Boost could not be turned on", e); else say(m == boost::Off ? "The normal speeds are back" : m == boost::Fast ? "Boost is on. It works while a game or emulator is open" : "Battery saver is on"); };
         if (m != boost::Off && boost::rival()) { ask("sys-clk is on as well", "Two programs would fight over the speed, and only Boost looks after the temperature. sys-clk stays on the SD card and can be turned on again later.", {{"Not now", "", "", "", [this] { asks.pop_back(); }}, {"Turn sys-clk off", "", "", "", [this, m] { asks.pop_back(); std::string e = boost::stopRival(); if (e.empty()) set(m); else info("Boost stays off", e); }}}); return; }
-        std::string f = plat::sd() + "/config/switchu/boost/understood.txt"; if (m != boost::Fast || exists(f)) { go(); return; }
-        ask("Before the first Boost", "The console gets warmer, the fan louder, and the battery empties faster. Boost stays within the limits of the well-known sys-clk, but every overclock is at your own risk. If the console gets too hot, the battery runs low or something crashes, Boost turns itself off and SwitchU explains why.", {{"Not now", "", "", "", [this] { asks.pop_back(); }}, {"Turn Boost on", "", "", "", [this, f, go] { asks.pop_back(); writeSafe(f, "1\n"); go(); }}});
+        std::string f = plat::sd() + "/config/swiisu/boost/understood.txt"; if (m != boost::Fast || exists(f)) { go(); return; }
+        ask("Before the first Boost", "The console gets warmer, the fan louder, and the battery empties faster. Boost stays within the limits of the well-known sys-clk, but every overclock is at your own risk. If the console gets too hot, the battery runs low or something crashes, Boost turns itself off and swiiSU explains why.", {{"Not now", "", "", "", [this] { asks.pop_back(); }}, {"Turn Boost on", "", "", "", [this, f, go] { asks.pop_back(); writeSafe(f, "1\n"); go(); }}});
     }
     void keep() { if (cfg.keep) { std::string e = boost::keep(false); fresh(); say(e.empty() ? "Off after every restart" : e); return; } confirm("Keep it after a restart?", "The present mode then starts together with the console. It is safer to leave this off: after a restart everything is back to normal by itself.", "Keep it on", [this] { std::string e = boost::keep(true); fresh(); say(e.empty() ? "It stays on after a restart" : e); }, false); }
     void act(int i) { at = i; if (i < 3) set(i == 0 ? boost::Off : i == 1 ? boost::Fast : boost::Saver); else if (i == 3) games(); else if (i == 4) keep(); else push([] { return safety(); }); }
     static Sheet safety() {
         Sheet p; p.title = "How it keeps the console safe"; p.sub = "Checked every second, also while you play"; auto row = [&](const char* t, const std::string& s, const char* ic) { p.rows.push_back({t, s, "", ic, nullptr}); };
         row("Too hot", "Chip at " + std::to_string(int(boost::SOC_MAX)) + " °C for five seconds, or " + std::to_string(int(boost::SOC_NOW)) + " °C at once", "sun"); row("Battery", "At " + std::to_string(boost::BATTERY_MIN) + "%, or when the console reports too little power", "bolt"); row("A game or app crashes", "Off right away, also if it wasn't Boost's fault", "info"); row("The speed isn't accepted", "Off after five tries", "refresh"); row("No temperature, or no SD card", "Off: without them it can't look after the console", "search");
-        row("Then", "The normal speeds return at once, and SwitchU tells you why when you are back on Home", "home"); row("After a restart", "Always off, unless you chose otherwise", "power"); row("Limits", "Never above 1785 MHz for the processor and 921 MHz for graphics, less in handheld", "sliders"); p.keys = {}; return p;
+        row("Then", "The normal speeds return at once, and swiiSU tells you why when you are back on Home", "home"); row("After a restart", "Always off, unless you chose otherwise", "power"); row("Limits", "Never above 1785 MHz for the processor and 921 MHz for graphics, less in handheld", "sliders"); p.keys = {}; return p;
     }
     void games() {
         if (ready) { push([this] { return list(); }); return; } struct Got { Library lib; Store st; }; auto g = std::make_shared<Got>();
@@ -52,4 +52,4 @@ class Boostchu : public Kit {
         gfx::text("Boost only works while a game or emulator is open.", 90, 672, 15, th.dim, true);
     }
 };
-int main(int argc, char** argv) { return runTool<Boostchu>(argc, argv, "Boostchu", "1.0.0"); }
+int main(int argc, char** argv) { return runTool<boostSU>(argc, argv, "boostSU", "1.0.0"); }

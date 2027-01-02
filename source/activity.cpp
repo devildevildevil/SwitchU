@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <ctime>
 namespace activity {
-static const char *kLog = "/config/switchu/activity.txt", *kZero = "/config/switchu/activity-reset.txt";
+static const char *kLog = "/config/swiisu/activity.txt", *kZero = "/config/swiisu/activity-reset.txt";
 static std::map<std::string, Zero> zero; static bool got = false;
 static bool plain(const std::string& id) { return !id.empty() && id.find_first_of("\t\n") == std::string::npos; }
 const std::map<std::string, Zero>& zeros(bool again) {
@@ -13,7 +13,7 @@ const std::map<std::string, Zero>& zeros(bool again) {
 bool reset(const Entry& e, uint64_t now) {
     if (!plain(e.id)) return false; zeros(true); Zero& z = zero[e.id]; z.at = now; z.minutes += e.minutes; z.opens += e.opens; std::string s; for (auto& i : zero) s += std::to_string(i.second.at) + " " + std::to_string(i.second.minutes) + " " + std::to_string(i.second.opens) + "\t" + i.first + "\n"; bool ok = writeSafe(plat::sd() + kZero, s); zeros(true); return ok;
 }
-static void line(const std::string& s) { makeDirs(plat::sd() + "/config/switchu"); if (FILE* f = fopen((plat::sd() + kLog).c_str(), "ab")) { fwrite(s.data(), 1, s.size(), f); fclose(f); } }
+static void line(const std::string& s) { makeDirs(plat::sd() + "/config/swiisu"); if (FILE* f = fopen((plat::sd() + kLog).c_str(), "ab")) { fwrite(s.data(), 1, s.size(), f); fclose(f); } }
 void opened(const std::string& id, uint64_t now) { if (plain(id)) line("o " + std::to_string(now) + " 0\t" + id + "\n"); }
 void spent(const std::string& id, uint64_t from, int secs) { if (plain(id) && secs > 0) line("p " + std::to_string(from) + " " + std::to_string(secs) + "\t" + id + "\n"); }
 std::vector<Play> own() {
