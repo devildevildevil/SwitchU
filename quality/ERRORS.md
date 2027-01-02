@@ -32,6 +32,7 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 - Nobody has to turn the HOME Menu on again after an update. A version must be enough for a complete update, also for whoever still uses the old name.
 - Everything the user sets stays until the user no longer wants it. No update of swiiSU, of a pack or of Atmosphere may take it away.
 - Drawings are kept in /custom/flipSU, a folder that other apps leave alone.
+- fileSU reads, renames, moves, copies and deletes. Parts of the system can only be looked at and copied. Deleting asks twice, and before the first use a notice has to be accepted: every change is at the user's own risk.
 
 ## Errors and risks
 | No. | Version | What happened | Cause | Rule |
@@ -165,6 +166,7 @@ Made from `errors.json`. Before every delivery: `python3 quality/check.py`. Noth
 | E127 | Beta 1.7 | A new installation never offered the HOME Menu | The setup guide ended with the Homebrew Menu. Who set swiiSU up again after the update of a pack believed it was complete, and the console kept starting with Nintendo's menu | The last step of the guide turns the HOME Menu on and offers the restart |
 | E128 | Beta 1.5 | swiiSU crashed when a Switch game was opened | The screen is painted once into a kept picture. The graphics memory was full, SDL does not report that, and drawing into such a picture ends the app | Every picture to draw into is made in one place that asks the driver whether it got memory. Without it the screen is painted the plain way |
 | E129 | Beta 1.8 | Everything drawn in flipSU was lost with the settings folder | Drawings lay in /config/swiisu/flipnote, and a pack emptied /config | What the user makes lives in the user's own folder: /custom/flipSU. Earlier drawings move there by themselves, a file with the same name gets a number, and tiles follow |
+| E130 | Beta 1.8 | A file browser could delete the system, or delete by accident | A new app that changes files | guard.cpp says what belongs to the system, and every change asks it for every single file, whatever the screen offers. Deleting asks twice, and the second time A keeps the files. Nothing is ever replaced: the newcomer gets a number. The memory of the console is only read. The notice has to be accepted before the first use |
 
 ## Adding an error
 1. Write a test in `check.py` or `unit.cpp` that fails while the error is there.
