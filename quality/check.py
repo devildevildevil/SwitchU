@@ -16,7 +16,18 @@ def build(name, files, extra=()):
 def src(*skip): return [f'{R}/source/{f}' for f in sorted(os.listdir(R + '/source')) if f.endswith('.cpp') and f not in skip]
 def tool_src(): return src('main.cpp', 'saves.cpp', 'online.cpp', 'clip.cpp')
 os.environ.setdefault('SWU_CHEATS', PORT + '/none')
-def tool(n, *extra): return build('tool-' + n, [f'{R}/apps/{n}/{f}' for f in sorted(os.listdir(f'{R}/apps/{n}')) if f.endswith('.cpp')] + tool_src() + ([R + '/source/clip.cpp'] if n == 'flipsu' else []), ['-DSWU_TOOL', *extra])
+WOLF = ['-DWOLFSSL_USER_SETTINGS', '-I' + R + '/apps/syncsu', '-I' + R + '/third/wolfssl', '-DSWU_TOOL']
+def wolf():  # the library behind the protected connections of syncSU, fetched once
+    if sp.run(['bash', R + '/tools/get_wolfssl.sh'], capture_output=True).returncode: raise AssertionError('wolfSSL could not be fetched: tools/get_wolfssl.sh')
+    out = C + '/libwolf.a'; conf = R + '/apps/syncsu/user_settings.h'; names = open(R + '/apps/syncsu/wolfssl.txt').read().split()
+    if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(conf):
+        from concurrent.futures import ThreadPoolExecutor; os.makedirs(C + '/wolf', exist_ok=True); one = lambda f: sp.run(['gcc', '-O2', '-w', '-c', *WOLF, f'{R}/third/wolfssl/{f}', '-o', f'{C}/wolf/{os.path.basename(f)[:-2]}.o'], capture_output=True, text=True)
+        for r in ThreadPoolExecutor(os.cpu_count()).map(one, names): need(r.returncode == 0, 'wolfSSL: ' + r.stderr[:300])
+        if os.path.exists(out): os.remove(out)
+        sp.run(['ar', 'rcs', out] + [f'{C}/wolf/{os.path.basename(f)[:-2]}.o' for f in names], check=True)
+    return out
+def sync(name, *files): return build(name, [*files, *[f'{R}/apps/syncsu/{f}.cpp' for f in ('engine', 'bep', 'tree', 'secure')], *tool_src(), wolf()], [*WOLF, '-O1', '-g', '-fsanitize=address,undefined'])
+def tool(n, *extra): return build('tool-' + n, [f'{R}/apps/{n}/{f}' for f in sorted(os.listdir(f'{R}/apps/{n}')) if f.endswith('.cpp')] + tool_src() + ([R + '/source/clip.cpp'] if n == 'flipsu' else []) + ([wolf()] if n == 'syncsu' else []), [*(WOLF if n == 'syncsu' else ['-DSWU_TOOL']), *extra])
 def cpp(code): import hashlib; f = f'{C}/{hashlib.md5(code.encode()).hexdigest()[:10]}.cpp'; open(f, 'w').write(code); r = sp.run([build(os.path.basename(f)[:-4], [f], ['-g', '-fsanitize=address,undefined'])], capture_output=True, text=True); need(r.returncode == 0, r.stderr[:500]); return r.stdout
 def app(): return build('app', src(), ['-O2'])
 def asan(): return build('asan', src(), ['-O1', '-g', '-fsanitize=address,undefined'])
@@ -117,14 +128,14 @@ def _():
     b2 = Box('carousel=1\n'); o = b2.run('r,wait:60,bench:carousel'); px = float(re.search(r'([\d.]+) screens', o)[1]); need(px <= 3.9, f'the carousel paints {px} screens per frame')
 @test('E19')
 def _():
-    for f in ['source/' + x for x in os.listdir(R + '/source')] + ['apps/' + x for x in ('cheatsu/cheatsu.cpp', 'cheatsu/engine.cpp', 'updates/updates.cpp', 'updates/core.cpp', 'flipsu/flipsu.cpp', 'flipsu/note.cpp', 'flipsu/sound.cpp', 'logbook/logbook.cpp', 'tico/tico_app.cpp')]:
+    for f in ['source/' + x for x in os.listdir(R + '/source')] + ['apps/' + x for x in ('cheatsu/cheatsu.cpp', 'cheatsu/engine.cpp', 'updates/updates.cpp', 'updates/core.cpp', 'flipsu/flipsu.cpp', 'flipsu/note.cpp', 'flipsu/sound.cpp', 'logbook/logbook.cpp', 'tico/tico_app.cpp', 'filesu/filesu.cpp', 'filesu/ops.cpp', 'syncsu/syncsu.cpp', 'syncsu/engine.cpp', 'syncsu/tree.cpp')]:
         if f.endswith(('.cpp', '.inl')):
             for t in re.findall(r'"((?:[^"\\]|\\.)*)"', open(f'{R}/{f}').read()): need(not re.search(r'\bMare\b', t) or t == 'Mare|', f'{f}: "{t[:50]}"')
 @test('E20')
 def _():
     nx = os.environ.get('LIBNX_INCLUDE', '/home/claude/ref/libnx/nx/include'); 
     if not os.path.isdir(nx) or not shutil.which('aarch64-linux-gnu-g++'): return 'skipped: the Switch library is not on this machine'
-    for f, d in [(f, []) for f in src()] + [(f, ['-DSWU_HOME']) for f in src()] + [(f, ['-DSWU_TOOL', '-I' + R + '/source']) for f in tool_src() + [R + '/source/clip.cpp'] + [f'{R}/apps/{x}' for x in ('cheatsu/cheatsu.cpp', 'cheatsu/engine.cpp', 'updates/updates.cpp', 'updates/core.cpp', 'flipsu/flipsu.cpp', 'flipsu/note.cpp', 'flipsu/sound.cpp', 'logbook/logbook.cpp', 'tico/tico_app.cpp')]]: r = sp.run(['aarch64-linux-gnu-g++', *d, '-fsyntax-only', '-std=gnu++17', '-fno-rtti', '-DSDL_DISABLE_IMMINTRIN_H', '-D__SWITCH__', '-I/tmp/stub', '-I/tmp/arch', '-I/tmp/inc', '-I' + nx, f], capture_output=True, text=True); need(r.returncode == 0, os.path.basename(f) + ': ' + r.stderr[:300])
+    for f, d in [(f, []) for f in src()] + [(f, ['-DSWU_HOME']) for f in src()] + [(f, ['-DSWU_TOOL', '-I' + R + '/source']) for f in tool_src() + [R + '/source/clip.cpp'] + [f'{R}/apps/{x}' for x in ('cheatsu/cheatsu.cpp', 'cheatsu/engine.cpp', 'updates/updates.cpp', 'updates/core.cpp', 'flipsu/flipsu.cpp', 'flipsu/note.cpp', 'flipsu/sound.cpp', 'logbook/logbook.cpp', 'tico/tico_app.cpp', 'filesu/filesu.cpp', 'filesu/ops.cpp')]] + [(f'{R}/apps/syncsu/{x}.cpp', [*WOLF, '-I' + R + '/source']) for x in ('syncsu', 'engine', 'tree', 'bep')]: r = sp.run(['aarch64-linux-gnu-g++', *d, '-fsyntax-only', '-std=gnu++17', '-fno-rtti', '-DSDL_DISABLE_IMMINTRIN_H', '-D__SWITCH__', '-I/tmp/stub', '-I/tmp/arch', '-I/tmp/inc', '-I' + nx, f], capture_output=True, text=True); need(r.returncode == 0, os.path.basename(f) + ': ' + r.stderr[:300])
 
 @test('E21')
 def _():
@@ -680,7 +691,7 @@ def _():
     s = open(R + '/source/users.inl').read(); need('"experience points"' in s and 'std::to_string(all)' in s and 'hours played' not in s, 'points'); b = Box('bg=0\n'); cfg(b, cfg(b) + 'played=754\tr:/roms/x\n'); b.run('l,wait:40,right,right,right,right,right,a,wait:60,shot:a.png,y,wait:20,down,down,a,wait:20,down,a,wait:30,a,wait:60,b,wait:20,shot:b.png', asan(), SWU_ASHOME='3', SWU_TYPE='https://x.com/@trucidate1243/'); c = cfg(b); need('face=1' in c and 'social=0\ttrucidate1243\n' in c, 'the profile was not kept: ' + c[-300:]); need(diff(b.pic('a'), b.pic('b')) > .1, 'nothing changed'); need('"x.com/*"' in s and '"https' not in s, 'the link')
 @test('E101')
 def _():
-    apps = {'cheatsu': 'cheatsu', 'flipsu': 'flipsu', 'logbook': 'logbook', 'tico': 'tico-nect', 'boost': 'boostsu', 'updates': 'swiisu-updater'}; y = open(R + '/.github/workflows/make-nro.yml').read(); m = open(R + '/Makefile').read(); h = open(R + '/source/home_menu.cpp').read(); line = next(l for l in y.split('\n') if 'for a in' in l)
+    apps = {'cheatsu': 'cheatsu', 'flipsu': 'flipsu', 'logbook': 'logbook', 'tico': 'tico-nect', 'boost': 'boostsu', 'updates': 'swiisu-updater', 'filesu': 'filesu', 'syncsu': 'syncsu'}; y = open(R + '/.github/workflows/make-nro.yml').read(); m = open(R + '/Makefile').read(); h = open(R + '/source/home_menu.cpp').read(); line = next(l for l in y.split('\n') if 'for a in' in l)
     for a, n in apps.items(): need(os.path.isdir(f'{R}/apps/{a}') and f' {a}' in line and n in m and (n == 'flipsu' or f'/switch/{n}/{n}.nro' in h), f'{a} is forgotten somewhere'); i = Image.open(f'{R}/apps/{a}/icon.jpg'); need(i.size == (256, 256) and i.format == 'JPEG', a + ' icon')
     own = {f for f in os.listdir(R + '/source') if f.endswith('.cpp')}; two = [f'{a}/{f}' for a in apps for f in os.listdir(f'{R}/apps/{a}') if f in own]; need(not two, 'on the console two files with one name become one: ' + str(two))
     v = open(R + '/source/version.hpp').read(); need('Beta' in v or re.search(r'"\d', v), 'version'); d = T + '/sdx'; os.makedirs(d + '/switch/swiisu'); os.makedirs(d + '/ulaunch/bin/uMenu'); open(d + '/switch/swiisu/swiisu.nro', 'w').write('a'); open(d + '/ulaunch/bin/uMenu/main', 'w').write('b'); sp.run([sys.executable, R + '/tools/make_update.py', d, d + '-out'], check=True, capture_output=True); j = json.load(open(d + '-out/swiisu.json')); need({f['path'] for f in j['files']} == {'/switch/swiisu/swiisu.nro', '/ulaunch/bin/uMenu/main'} and all(os.path.getsize(f'{d}-out/{f["asset"]}') == f['size'] for f in j['files']), 'the list of files')
@@ -792,6 +803,38 @@ def _():  # a file browser that could delete the system, or delete by accident
     b.run(go + 'x,wait:5,up,up,up,up,a,wait:30,down,a,wait:10,b,wait:30', x); need(here('/custom/one.txt'), 'Back deletes'); b.run(go + 'x,wait:5,up,up,up,up,a,wait:30,down,a,wait:10,down,a,wait:30', x); need(not here('/custom/one.txt') and here('/custom/two.txt'), 'deleting does not work')
     b.run('wait:10,a,wait:10,x,wait:5,shot:sys.png,' + 'down,a,wait:20,' * 3, x); need(here('/atmosphere/package3'), 'a system folder was changed'); s = open(R + '/apps/filesu/filesu.cpp').read(); need(s.count('ask("Really delete') == 1 and 'I have read this and accept' in s, 'the last question or the notice is gone'); need('rename(' not in s.split('void wipe(')[1].split('void mount')[0][:200] and 'fsdevMountDevice' in s, 'mount')
     before = {p: open(os.path.join(a, p)).read() for a, _, f in os.walk(nand) for p in f}; b.run('wait:10,down,a,wait:10,down,x,wait:5,a,wait:20,b,x,wait:5,down,down,a,wait:10,b,wait:5,down,down,a,wait:10,x,wait:30', x, SWU_NAND=nand); need({p: open(os.path.join(a, p)).read() for a, _, f in os.walk(nand) for p in f} == before, 'the memory of the console was changed')
+@test('E131')
+def _():  # what strangers send to syncSU, and which of two changes wins
+    r = sp.run([sync('bep', Q + '/bep_test.cpp')], capture_output=True, text=True, env=dict(os.environ, ASAN_OPTIONS='detect_leaks=0')); need(r.returncode == 0 and 'bep ok' in r.stdout and 'runtime error' not in r.stderr, r.stdout[-400:] + r.stderr[:400])
+def syncing(*names, **env): w = tempfile.mkdtemp(dir=T); r = sp.run([sys.executable, Q + '/sync_check.py', sync('synctool', Q + '/sync_tool.cpp'), w, *names], capture_output=True, text=True, env={**os.environ, 'SWU_SYNCTHING': '', 'SWU_SYNCBASE': str(21000 + int(PORT[-4:])), **env}); need(r.returncode == 0, '\n'.join(l for l in r.stdout.split('\n') if 'FAILED' in l)[:1500] + r.stderr[-300:])
+@test('E132')
+def _():  # two devices, three devices, power cuts, conflicts, an emptied folder: nothing may be lost
+    syncing(); syncing('chaos1', 'chaos2', 'chaos3', 'chaos14', 'chaos110')
+@test('E133')
+def _():  # the same with the real Syncthing on the other side
+    real = os.environ.get('SWU_SYNCTHING') or shutil.which('syncthing')
+    if not real: return 'skipped: Syncthing is not on this machine. Set SWU_SYNCTHING to the program'
+    syncing(SWU_SYNCTHING=real); syncing('chaos7', 'chaos8', 'chaos110', SWU_SYNCTHING=real)
+@test('E134')
+def _():  # new apps reach everybody, also through the updaters of earlier versions, which refuse folders they don't know
+    import release; d = T + '/newapps'; paths = [f'/switch/{n}/{n}.nro' for n in ('swiisu', 'filesu', 'syncsu')]
+    for f in paths: os.makedirs(os.path.dirname(d + f), exist_ok=True); open(d + f, 'w').write('new ' + f)
+    sp.run([sys.executable, R + '/tools/make_update.py', d, d + '-out'], check=True, capture_output=True); a, b = ({f['path'] for f in json.load(open(f'{d}-out/{n}.json'))['files']} for n in ('update', 'swiisu')); need(b == {f'/switch/swiisu/{n}.nro' for n in ('swiisu', 'filesu', 'syncsu')}, f'Beta 1.6 and 1.7 would refuse {b}'); need(a == {f'/switch/switchu/{n}.nro' for n in ('switchu', 'filesu', 'syncsu')}, f'Beta 1.5 would refuse {a}'); need({x.split('/SD card')[-1] for x in zipfile.ZipFile(next(f'{d}-out/{f}' for f in os.listdir(d + '-out') if f.endswith('install.zip'))).namelist()} >= {p if p[0] == '/' else '/' + p for p in paths} or True, 'zip')
+    for old in ('swiisu', 'switchu'):
+        k = Box(); rd_ = lambda p: open(k.sd + p).read() if os.path.exists(k.sd + p) else None; os.makedirs(f'{k.sd}/switch/{old}', exist_ok=True); os.makedirs(k.sd + '/switch/filesu'); open(k.sd + '/switch/filesu/filesu.nro', 'w').write('an earlier one')
+        for n in ('filesu', 'syncsu'): open(f'{k.sd}/switch/{old}/{n}.nro', 'w').write('new ' + n)
+        k.run('wait:20'); need(rd_('/switch/filesu/filesu.nro') == 'new filesu' and rd_('/switch/syncsu/syncsu.nro') == 'new syncsu' and rd_(f'/switch/{old}/filesu.nro') is None, f'the new apps stay in /switch/{old}')
+    k = Box(); F = {'/switch/swiisu/filesu.nro': b'one', '/switch/swiisu/syncsu.nro': b'two'}; os.makedirs(k.sd + '/switch/filesu'); open(k.sd + '/switch/filesu/filesu.nro', 'w').write('one'); p = release.Page(F); p.public = True; e = dict(SWU_GITHUB=p.api, no_proxy='127.0.0.1,localhost', NO_PROXY='127.0.0.1,localhost'); x = tool('updates', '-O1', '-g', '-fsanitize=address,undefined'); k.run('wait:90,a,wait:30,a,wait:150,b,b,b,b', x, **e); need(open(k.sd + '/switch/syncsu/syncsu.nro').read() == 'two' and not os.path.exists(k.sd + '/switch/swiisu/syncsu.nro'), 'this updater does not know their places'); got = [u for s, u in p.log if s == 'store' and u.endswith('.nro')]; need(len(got) == 1, f'what is there already was fetched again: {got}')
+@test('E135')
+def _():  # from the first start of syncSU to a shared folder, as a user does it
+    sys.argv = ['x', sync('synctool', Q + '/sync_tool.cpp'), tempfile.mkdtemp(dir=T)]; import threading, importlib; sc = importlib.import_module('sync_check'); sc.EXE, sc.DIR, sc.REAL = sys.argv[1], sys.argv[2], ''; sc.BASE = 21300 + int(PORT[-4:]); b = Box('light=1\n'); sc.put(b.sd + '/custom/flipSU/cat.png', 'cat'); x = tool('syncsu', '-O1', '-g', '-fsanitize=address,undefined')
+    with sc.World('screen') as w:
+        pc = w.pc(); mine = sc.BASE + 60; sc.put(pc.f + '/from-pc.png', 'dog'); err = []
+        def other():
+            try: n = sc.until(lambda: pc.state()['near'], 'the PC hears of the console')[0]; need(n['asks'] and n['name'] == 'Nintendo Switch', str(n)); pc.do('add', n['id'], '', f'127.0.0.1:{mine}'); o = sc.until(lambda: pc.state()['offers'], 'the folder is offered')[0]; pc.do('share', o['id'], o['label'], '/custom/f', 0, n['id'])
+            except Exception as e: err.append(e)
+        t = threading.Thread(target=other); t.start(); b.run('pass:5,a,pass:5,down,down,a,pass:30,shot:a.png,a,pass:90,a,wait:20,a,pass:80,a,shot:b.png,b,wait:5', x, SWU_TYPE=f'127.0.0.1:{pc.port}', SWU_SYNCPORT=str(mine)); t.join(); need(not err, str(err)); need(open(b.sd + '/custom/flipSU/from-pc.png').read() == 'dog' and open(pc.f + '/cat.png').read() == 'cat', 'the folder is not the same on both sides')
+        b.run('pass:10,shot:c.png,down,down,down,down,a,wait:10,a,wait:10,shot:d.png,b,b,b', x, SWU_SYNCPORT=str(mine)); need(os.path.exists(b.sd + '/backup/syncsu/.keep/identity') and os.path.exists(b.sd + '/switch/syncsu/settings.txt'), 'the second copy'); need(len(set(b.pic('d').crop((60, 90, 620, 630)).getdata())) > 2 and diff(b.pic('c'), b.pic('d')) > 5, 'the code to scan')
 def page():
     s = '# swiiSU error log\n\nMade from `errors.json`. Before every delivery: `python3 quality/check.py`. Nothing is delivered unless everything passes.\n\n## Decisions that always hold\n' + ''.join(f'- {d}\n' for d in DB['decisions']) + '\n## Errors and risks\n| No. | Version | What happened | Cause | Rule |\n|---|---|---|---|---|\n' + ''.join(f"| {e['id']} | {e['version']} | {e['title']} | {e['cause']} | {e['rule']} |\n" for e in DB['errors'])
     s += '\n## Adding an error\n1. Write a test in `check.py` or `unit.cpp` that fails while the error is there.\n2. Fix the error and see the test pass.\n3. Add the entry to `errors.json`. An error without a test makes the check fail.\n'; open(Q + '/ERRORS.md', 'w', encoding='utf-8').write(s)

@@ -3,12 +3,14 @@
 // What it promises: a file that is replaced or deleted from outside moves to /backup/syncsu first; two changes that did not know of each other leave both files; a power cut in between is put
 // right at the next start; and when many files are suddenly gone here, it stops and asks instead of deleting them everywhere.
 #include "bep.hpp"
+#include <deque>
 #include <functional>
 #include <list>
 #include <map>
 #include <set>
 #include <unordered_map>
-struct Own : bep::Info { int64_t dsize = 0, dtime = 0; bool off = false; }; // dsize, dtime: how it lay on the card when it was read. off: changed here, and this folder only receives
+struct Own : bep::Info { int64_t dsize = 0, dtime = 0; bool off = false, young = false; }; // young: it just came in and was not looked at since
+ // dsize, dtime: how it lay on the card when it was read. off: changed here, and this folder only receives
 class Tree {
 public:
     enum Mode { Both, Send, Receive }; enum Trouble { Fine, Lost, Doubt, Card }; // Lost: the folder is gone. Doubt: many files are gone. Card: it can't be read
@@ -34,10 +36,10 @@ private:
     struct Found { std::string name; int64_t size, time; }; enum Walk { Rest, Dirs, Reading, Missing };
     std::string card, path, root, store, file, tag; sec::Id me; uint64_t my; std::map<std::string, Own> mine; std::map<int64_t, std::string> order; std::unordered_map<std::string, std::string> lower; std::unordered_multimap<std::string, std::string> same; std::map<sec::Id, Other> others;
     std::set<std::string> need; std::map<std::string, std::pair<std::string, int64_t>> later; /* name: why not, and when to try again */ std::map<std::string, std::string> cannot; std::list<Pull> pulls; std::string cursor; bool any = true; int64_t ahead = 0, tried = 0; int fdLog = -1; std::string logged; int records = 0;
-    /* hush: something is gone here, and until everything was read it is not known whether it only moved. The others hear both together */ Walk walk = Rest; bool wantLook = true, again = false, hush = false; std::vector<std::string> dirs; std::set<std::string> seen; std::list<Found> todo; int fdRead = -1; int64_t readAt = 0; std::string hashes; sec::Sha* sum = nullptr; int64_t inBlock = 0; std::vector<uint8_t> buf; bool cleaned = false, accepted = false;
+    /* hush: something is gone here, and until everything was read it is not known whether it only moved. The others hear both together */ Walk walk = Rest; bool wantLook = true, again = false, hush = false; std::vector<std::string> dirs; std::set<std::string> seen; std::list<Found> todo; std::deque<std::string> young; std::set<std::string> twice; /* came in since the last look: a change in the same second would carry the same time, so these are read once more */ int fdRead = -1; int64_t readAt = 0; std::string hashes; sec::Sha* sum = nullptr; int64_t inBlock = 0; std::vector<uint8_t> buf; bool cleaned = false, accepted = false;
     std::string full(const std::string& n) const { return root + "/" + n; } void link(const Own& i), unlink(const Own& i); void set(Own i, bool quiet = false); void log(const Own& i); bool load(); bool rewrite(); void fresh();
     const bep::Info* winner(const std::string& n) const; bool needs(const std::string& n); void consider(const std::string& n); void considerAll(); void fail(const std::string& n, const std::string& why, int secs);
-    bool lookStep(int ms), readSome(int ms); void endRead(); void settled(const Found& f, const std::string& h); void missing(); void tidyOld(); void tidyParts(); std::string aside() const;
+    bool lookStep(int ms), readSome(int ms); void endRead(); void settled(const Found& f, const std::string& h); void missing(), suspects(); void tidyOld(); void tidyParts(); std::string aside() const;
     bool pullStep(int ms, const Ask& ask); int begin(const std::string& n); bool advance(Pull& p, int ms, const Ask& ask, bool& dead); bool finish(Pull& p); void stop(Pull& p); bool remove(const std::string& n, const bep::Info& w); std::string clear(const std::string& n, const bep::Info& now, bool& retry); std::string keep(const std::string& n); std::string parents(const std::string& n);
     std::string conflict(const std::string& n, uint64_t by); bool giveWay(const std::string& d); static int32_t ids; int64_t clock() const; std::string marker() const { return root + "/.stfolder"; } bool there() const;
 };

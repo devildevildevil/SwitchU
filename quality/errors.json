@@ -29,7 +29,8 @@
   "Nobody has to turn the HOME Menu on again after an update. A version must be enough for a complete update, also for whoever still uses the old name.",
   "Everything the user sets stays until the user no longer wants it. No update of swiiSU, of a pack or of Atmosphere may take it away.",
   "Drawings are kept in /custom/flipSU, a folder that other apps leave alone.",
-  "fileSU reads, renames, moves, copies and deletes. Parts of the system can only be looked at and copied. Deleting asks twice, and before the first use a notice has to be accepted: every change is at the user's own risk."
+  "fileSU reads, renames, moves, copies and deletes. Parts of the system can only be looked at and copied. Deleting asks twice, and before the first use a notice has to be accepted: every change is at the user's own risk.",
+  "syncSU keeps folders the same on the console, the PC and a server, together with Syncthing on the other side. It works while it is open. Folders of the system are never changed by it; screenshots are only sent."
  ],
  "errors": [
   {
@@ -941,6 +942,41 @@
    "title": "A file browser could delete the system, or delete by accident",
    "cause": "A new app that changes files",
    "rule": "guard.cpp says what belongs to the system, and every change asks it for every single file, whatever the screen offers. Deleting asks twice, and the second time A keeps the files. Nothing is ever replaced: the newcomer gets a number. The memory of the console is only read. The notice has to be accepted before the first use"
+  },
+  {
+   "id": "E131",
+   "version": "Beta 1.8",
+   "title": "syncSU listens on the network: anything may arrive there",
+   "cause": "A new app that other devices connect to",
+   "rule": "Every message from outside is read with its limits checked, and three hundred thousand broken ones may not disturb it. Only devices the user said yes to get past the greeting, and who somebody is follows from the key behind the certificate. Of two changes the same one has to win on every device, by the rules of Syncthing"
+  },
+  {
+   "id": "E132",
+   "version": "Beta 1.8",
+   "title": "Synchronizing could lose or delete files",
+   "cause": "A file that is missing here looks like one the user deleted, and an emptied folder like a wish to empty all the others",
+   "rule": "What another device replaces or deletes moves to /backup/syncsu first. Changes that did not know of each other leave both files. A file takes its place only when it is complete and checked, and a cut in between is finished at the next start. When the folder is gone, or more than half of at least ten files, nothing goes out before the user answers. A list that was not closed in peace gets a new number, so the others ask for everything again"
+  },
+  {
+   "id": "E133",
+   "version": "Beta 1.8",
+   "title": "syncSU has to understand the real Syncthing",
+   "cause": "A protocol of somebody else: its current version takes TLS 1.3 only and makes Ed25519 certificates, which the libraries of devkitPro can't do",
+   "rule": "wolfSSL, a fixed version with its checksum. Before a release the tests run against the real program: SWU_SYNCTHING=<program>"
+  },
+  {
+   "id": "E134",
+   "version": "Beta 1.8",
+   "title": "The updater of earlier versions refuses a list with an app it doesn't know",
+   "cause": "Each updater accepts only the folders it was made for, so a list with /switch/filesu would stop the whole update",
+   "rule": "A new app travels in /switch/swiisu (/switch/switchu for Beta 1.5 and before) and moves to its own folder at the next start. From Beta 1.8 on the updater knows by itself where such an app belongs"
+  },
+  {
+   "id": "E135",
+   "version": "Beta 1.8",
+   "title": "Setting up Syncthing is a lot of work on a console",
+   "cause": "IDs of 56 characters, addresses, folder names",
+   "rule": "Devices on the network are found, or come by an address, a page on the phone or a code to scan. Folders are suggested. What is left: choose the device, choose the folder, say yes once on the other side"
   }
  ]
 }
