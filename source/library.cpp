@@ -394,6 +394,7 @@ void modern(std::string& s) {
     std::string o = kOld; swapAll(s, "/switch/" + o + "-flipnote/" + o + "-flipnote.nro", "/switch/flipsu/flipsu.nro"); swapAll(s, "/switch/" + o + "-ce/" + o + "-ce.nro", "/switch/cheatsu/cheatsu.nro"); swapAll(s, "/switch/" + o + "-updates/" + o + "-updates.nro", "/switch/swiisu-updater/swiisu-updater.nro"); swapAll(s, "/switch/" + o + "/" + o + ".nro", kSelf); for (const char* n : {kOld, kOlder}) swapAll(s, std::string("/config/") + n + "/", "/config/swiisu/");
     for (auto& w : kWas) swapAll(s, w.was, w.is);
 }
+bool wentBack() { return exists(plat::sd() + "/config/switchu"); } // to a version with the old name: that folder is the true one then
 std::string formerly(const std::string& path) { if (path == "/ulaunch/bin/uMenu/swiisu") return exists(plat::sd() + "/ulaunch/bin/uMenu/switchu") ? "/ulaunch/bin/uMenu/switchu" : ""; for (auto& w : kWas) if (path == w.is && exists(plat::sd() + w.was)) return w.was; return ""; }
 static bool remade(const std::string& f) { for (const char* n : {"log", "diagnostics.txt", "latest.txt", "wants.txt", "state.txt", "names.cache", "roms.cache"}) if (f.rfind(n, 0) == 0) return true; return false; } // written anew all the time
 static void moveInto(const std::string& from, const std::string& to) { // nothing that is already there is replaced
