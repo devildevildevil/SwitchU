@@ -10,7 +10,17 @@ Siga na ordem e não pule nada. Os nomes entre **negrito** aparecem na tela exat
 | O SD card é novo ou foi formatado | [Parte C](#parte-c---sd-card-novo), depois a Parte B |
 | Algo deu errado | [Parte D](#parte-d---se-algo-der-errado) |
 
-**Serve para:** Switch 1 desbloqueado, firmware 23.0.1, Atmosphère 1.12.2 e emuMMC.
+### Versões mínimas
+| | Mínimo | |
+|---|---|---|
+| **Firmware** | **23.0.1** | Versões anteriores nunca foram testadas e não são suportadas |
+| **Atmosphère** | **1.12.2** | Versões anteriores nunca foram testadas e não são suportadas |
+| **Console** | Switch 1 que já abre o Atmosphère | Não serve para o Switch 2 |
+| **Sistema** | emuMMC | Foi nele que o projeto foi feito e testado |
+
+Para ver as suas: **Configurações do console** > **Console**. O número depois de `AMS` é o do Atmosphère.
+
+> **A Beta 1.5 não funciona na firmware 23.6.0.** A parte que fica por trás do HOME Menu para de funcionar, e o console não chega a nenhum menu. Não atualize a firmware com o SwitchU no lugar do menu: antes, vá em **System** > **HOME Menu** > **Turn off and restart**. O suporte à 23.6.0, que exige no mínimo o Atmosphère 1.12.3, está sendo preparado para a próxima versão.
 
 ---
 

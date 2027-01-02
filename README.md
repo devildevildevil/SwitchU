@@ -12,11 +12,15 @@ Step-by-step installation, in Portuguese: **[COMO INSTALAR.md](COMO%20INSTALAR.m
 
 The project's source is on the branch `source`.
 
-| Works with | |
-|---|---|
-| Console | Nintendo Switch 1 |
-| Firmware | 23.0.1 |
-| Atmosphère | 1.12.2, with emuMMC |
+## Minimum versions
+| | Minimum | |
+|---|---|---|
+| **Firmware** | **23.0.1** | Older ones were never tried and are not supported |
+| **Atmosphère** | **1.12.2** | Older ones were never tried and are not supported |
+| **Console** | Nintendo Switch 1 that already starts Atmosphère | Not for the Switch 2 |
+| **System** | emuMMC | The one it was made and tried on |
+
+> **Beta 1.5 does not work on firmware 23.6.0.** The part behind the HOME Menu stops there, and the console does not reach any menu. Do not update the firmware while SwitchU is your HOME Menu: first **System > HOME Menu > Turn off and restart**. Support for 23.6.0, which itself needs at least Atmosphère 1.12.3, is being prepared for the next version.
 
 ## The apps
 | App | What it does |
