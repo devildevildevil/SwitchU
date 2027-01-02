@@ -24,14 +24,15 @@ static long long read(const std::string& place, Rows& v) { // 0: no complete cop
 }
 static void save(const std::string& place, const Rows& v, long long was) { std::string s = "swiisu keep 1 " + std::to_string(std::max<long long>(was + 1, time(nullptr))) + "\n"; for (auto& r : v) s += std::to_string(r.second.size) + " " + std::to_string(r.second.time) + "\t" + r.first + "\n"; makeDirs(place); writeSafe(place + "/list.txt", s + "end\n"); }
 static bool put(const std::string& from, const std::string& to) { makeDirs(to.substr(0, to.rfind('/'))); std::string t = to + ".tmp"; if (!copyChecked(from, t)) return false; remove(to.c_str()); if (rename(t.c_str(), to.c_str()) == 0) return true; remove(t.c_str()); return false; }
+static bool noCard() { return !exists(plat::sd() + "/switch"); } // taken out or failing: nothing is made in its place
 static bool between() { return exists(plat::sd() + "/config/switchu"); } // the user went back to a version with the old name: that folder is the true one
 int bring() {
-    std::lock_guard<std::mutex> g(mx); if (exists(mark()) || between()) return 0; Rows best, r; long long at = 0; std::string from; for (auto p : kPlaces) { std::string d = plat::sd() + p; long long t = read(d, r); if (t > at && !r.empty() && exists(d + "/files/swiisu.cfg")) { at = t; best = r; from = d; } } if (!at) return 0;
+    std::lock_guard<std::mutex> g(mx); if (noCard() || exists(mark()) || between()) return 0; Rows best, r; long long at = 0; std::string from; for (auto p : kPlaces) { std::string d = plat::sd() + p; long long t = read(d, r); if (t > at && !r.empty() && exists(d + "/files/swiisu.cfg")) { at = t; best = r; from = d; } } if (!at) return 0;
     makeDirs(home()); if (exists(home() + "/swiisu.cfg")) makeBackup(); int n = 0, bad = 0; for (auto& i : best) { std::string f = from + "/files/" + i.first; if (!exists(f)) continue; (put(f, home() + "/" + i.first) ? n : bad)++; }
     if (!bad) writeSafe(mark(), "Made by swiiSU. If this file is missing, the folder was emptied from outside, and swiiSU brings everything back from /switch/swiisu/.keep\n"); note("the settings folder had been emptied: " + std::to_string(n) + " files are back" + (bad ? ", " + std::to_string(bad) + " could not be written" : "")); return n;
 }
 void mirror(bool quick) {
-    std::lock_guard<std::mutex> g(mx); if (!exists(home() + "/swiisu.cfg") || between()) return; bool known = exists(mark()); Rows had[2], now; long long at[2]; for (int i = 0; i < 2; i++) { at[i] = read(plat::sd() + kPlaces[i], had[i]); if (at[i] && !known) return; } // emptied, and not brought back yet: the copy must not follow
+    std::lock_guard<std::mutex> g(mx); if (noCard() || !exists(home() + "/swiisu.cfg") || between()) return; bool known = exists(mark()); Rows had[2], now; long long at[2]; for (int i = 0; i < 2; i++) { at[i] = read(plat::sd() + kPlaces[i], had[i]); if (at[i] && !known) return; } // emptied, and not brought back yet: the copy must not follow
     if (quick && !at[0]) return; if (quick) { for (auto& i : listDir(home())) { struct stat s; if (!i.dir && !skip(i.name) && !stat((home() + "/" + i.name).c_str(), &s) && s.st_size <= 1 << 20) now[i.name] = {(long long)s.st_size, (long long)s.st_mtime}; } } else walk("", now, 0);
     for (int i = 0; i < 2; i++) {
         std::string d = plat::sd() + kPlaces[i]; Rows want = quick ? had[i] : Rows(); if (quick && !at[i]) continue; bool whole = true; int n = 0; if (quick) for (auto r = want.begin(); r != want.end();) if (r->first.find('/') == std::string::npos && !now.count(r->first) && !exists(home() + "/" + r->first)) { remove((d + "/files/" + r->first).c_str()); r = want.erase(r); n++; } else ++r;
@@ -43,7 +44,7 @@ void mirror(bool quick) {
     if (!known) { Rows r; if (read(plat::sd() + kPlaces[0], r)) writeSafe(mark(), "Made by swiiSU. If this file is missing, the folder was emptied from outside, and swiiSU brings everything back from /switch/swiisu/.keep\n"); }
 }
 void one(const char* file) {
-    std::lock_guard<std::mutex> g(mx); if (!exists(mark()) || between()) return; struct stat s; bool here = !stat((home() + "/" + file).c_str(), &s);
+    std::lock_guard<std::mutex> g(mx); if (noCard() || !exists(mark()) || between()) return; struct stat s; bool here = !stat((home() + "/" + file).c_str(), &s);
     for (auto p : kPlaces) { std::string d = plat::sd() + p; Rows r; long long at = read(d, r); if (!at) continue; std::string to = d + "/files/" + file; if (here && put(home() + "/" + file, to)) r[file] = {(long long)s.st_size, (long long)s.st_mtime}; else { remove(to.c_str()); r.erase(file); } save(d, r, at); }
 }
 void stop() { ending = true; }

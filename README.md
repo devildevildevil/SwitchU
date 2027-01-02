@@ -120,7 +120,7 @@ Repeat step 5 with the newer kit, and step 6 if you use the start-up pictures. S
 
 ### Update the pack, Atmosphère or the firmware
 1. Update swiiSU first, and open it once. SwitchU Beta 1.5 and older stop on firmware 23.6.0 before any way back works.
-2. Update the pack. The CNX Updater empties `/config` and deletes the folder of the HOME Menu while it works. In its list *Preservar arquivos do MicroSD*, a mark means **remove**: leave `swiisu`, `ulaunch`, `backup` and `custom` unmarked.
+2. Update the pack. The CNX Updater empties `/config` and deletes the folder of the HOME Menu while it works. In its list of files to preserve, a mark means **remove**: leave `swiisu`, `ulaunch`, `backup` and `custom` unmarked.
 3. Repeat step 5, because a pack puts its own Hekate pictures back. Step 6 only if the pack is still 23.5.0-2: our `package3` belongs to Atmosphère 1.12.2, and a newer firmware does not start with it.
 4. Open swiiSU once from the Album or the Homebrew Menu. It puts your settings back from `/switch/swiisu/.keep` and takes its place as the HOME Menu again; restart when it asks. With another firmware than before it asks first. If it doesn't start, see below and wait for a matching version.
 
