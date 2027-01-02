@@ -58,7 +58,7 @@ void prepare(const Entry& e, uint64_t tid, int once) {
     if (!installed() || rival()) return; Config c = config(); int own = once >= 0 ? once : choice(e.id); if (own < 0 && c.mode == Off && c.now < 0) return; c.now = own; c.tid = own < 0 ? 0 : tid; if (own > Off) c.serial++; save(c); if (own > Off || c.mode != Off) begin();
 }
 void settle() {
-    if (!installed()) return; State s = state(); if (s.phase == Stopped || alive()) return; Why w = leftover(s, reports()); s.phase = Stopped; s.why = w; if (w) { s.seq++; note(std::string("Boost: ") + title(w)); normal(); } put(s); Config c = config(); if (w || !c.keep) { c.mode = Off; c.now = -1; c.tid = 0; save(c); flag(false); } // its last note was never finished
+    if (!installed()) return; { Config c = config(); if (c.keep && c.mode != Off && !alive() && !exists(plat::sd() + kPart + "/flags/boot2.flag")) { flag(true); note("Boost starts with the console again: its flag had been removed from outside"); } } State s = state(); if (s.phase == Stopped || alive()) return; Why w = leftover(s, reports()); s.phase = Stopped; s.why = w; if (w) { s.seq++; note(std::string("Boost: ") + title(w)); normal(); } put(s); Config c = config(); if (w || !c.keep) { c.mode = Off; c.now = -1; c.tid = 0; save(c); flag(false); } // its last note was never finished
 }
 void leaving() { if (!installed()) return; State s = state(); if (s.phase == Stopped) return; s.phase = Idle; put(s); }
 static std::string seenFile() { return dir() + "/told.txt"; }

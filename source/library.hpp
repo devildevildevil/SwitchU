@@ -70,9 +70,9 @@ bool loadRomCache(Library& l);
 void saveRomCache(const Library& l); void loadNames(Library& l); void saveNames(const Library& l);
 // swiiSU in the place of the Homebrew Menu. Reversible: the original is kept and put back.
 extern const char *kSelf, *kMenu, *kKept;
-bool isMain();
+bool isMain(); bool menuLost();
 std::string setMain(bool on); // "" on success, otherwise what to tell the user (nothing was changed)
-bool homeReady(); bool homeTool(const std::string& path); bool homeOn(); void renewHome(); bool homeTooNewForOld(); std::string setHome(bool on); // swiiSU as the real HOME Menu; takes effect after a restart
+bool homeReady(); bool homeTool(const std::string& path); bool homeOn(); void renewHome(); bool homeTooNewForOld(); enum class Lost { No, Back, Ask }; Lost homeLost(); void homeGiveUp(); std::string setHome(bool on); // swiiSU as the real HOME Menu; takes effect after a restart
 bool copyChecked(const std::string& from, const std::string& to);
 void refreshMain();           // after an update, brings the installed copy up to date
 struct Item { std::string name; bool dir; };

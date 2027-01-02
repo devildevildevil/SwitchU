@@ -1,4 +1,4 @@
-# Como instalar o swiiSU (Beta 1.6)
+# Como instalar o swiiSU (Beta 1.7)
 Siga na ordem e não pule nada. Os nomes entre **negrito** aparecem na tela exatamente assim, em inglês.
 
 **Escolha o seu caso:**
@@ -24,7 +24,7 @@ Siga na ordem e não pule nada. Os nomes entre **negrito** aparecem na tela exat
 | 23.5.0 | 1.12.2 | Preparado, ainda não testado num console |
 | 23.6.0 | 1.12.3 | Preparado, ainda não testado num console |
 
-A Beta 1.6 foi testada no PC, com os arquivos reais da Beta 1.5 e o Atmosphère puro. Ela ainda não rodou num console. Se algo der errado, segure **L e R** enquanto o console liga: o menu da Nintendo volta.
+A Beta 1.6 rodou num console com a firmware 23.0.1 e o Atmosphère 1.12.3. A Beta 1.7 foi testada só no PC, e a nova parte do HOME Menu ainda não foi vista num console. Se algo der errado, segure **L e R** enquanto o console liga: o menu da Nintendo volta.
 
 Para ver as suas: **Configurações do console** > **Console**. O número depois de `AMS` é o do Atmosphère.
 
@@ -73,13 +73,13 @@ O **SwitchU agora se chama swiiSU**. Ao atualizar, tudo passa sozinho para os no
 
 **2. Atualize**
 1. Com o Wi-Fi ligado, abra **System** > **swiiSU UPDATER**. No SwitchU ele aparece como **SwitchU Updater**.
-2. Escolha **swiiSU and its apps** (no SwitchU, **SwitchU and its apps**) > **Update to Beta 1.6**. Se quiser atualizar também os outros homebrews, volte uma tela e use **Update everything**.
+2. Escolha **swiiSU and its apps** (no SwitchU, **SwitchU and its apps**) > **Update to Beta 1.7**. Se quiser atualizar também os outros homebrews, volte uma tela e use **Update everything**.
 3. Espere terminar. Nada é trocado antes de todos os arquivos chegarem e serem conferidos.
 4. Escolha **Restart now**, ou **Close and open the new swiiSU** se for essa a opção que aparecer.
 
 Na primeira abertura, tudo passa para os nomes novos, e a parte que fica por trás do HOME Menu também é trocada. Você não precisa ligar nada de novo.
 
-**3. Confira:** em **System** > **System information**, a linha **swiiSU** diz **Beta 1.6**.
+**3. Confira:** em **System** > **System information**, a linha **swiiSU** diz **Beta 1.7**.
 
 Nas próximas versões, basta o passo 2.
 
@@ -153,6 +153,14 @@ Tente nesta ordem. Nada disso mexe em jogos ou saves.
 | O Updater da Beta 1 diz *Try again later* ou pede uma chave | É um limite do GitHub por hora. Espere uma hora e tente de novo. Da Beta 1.1 em diante isso não acontece mais |
 | Suspeito do overclock | Apague a pasta `atmosphere/contents/00FF0000B0057C10` do SD card. O resto continua funcionando |
 
-**Antes de atualizar o Atmosphère, o pacote ou o firmware:** vá em **System** > **HOME Menu** > **Turn off and restart**. Só ligue de novo depois de repetir a cópia do swiiSU.
+### Atualizei o pacote e o swiiSU sumiu
+O CNX Updater limpa o SD card antes de instalar: ele esvazia a pasta `config` e apaga o HOME Menu do swiiSU, sem mostrar isso na lista dele. Da Beta 1.7 em diante, nada se perde:
+1. Abra o Homebrew Menu (pelo Álbum, ou segurando **R** ao abrir um jogo) e abra o **swiiSU** uma vez.
+2. Ele devolve sozinho a sua Home, as imagens, os desenhos e as configurações.
+3. Escolha **Restart now**. O console volta a ligar direto no swiiSU.
+
+A cópia de segurança fica em `switch/swiisu/.keep` e em `backup/swiisu`. Na tela **Preservar arquivos do MicroSD** do CNX, marcar um item significa **remover**: não marque `swiisu`, `ulaunch`, `backup` nem `custom`.
+
+**Antes de atualizar a firmware:** atualize primeiro o swiiSU e abra-o uma vez.
 
 Para eu investigar um problema, mande os arquivos `log.txt`, `log-previous.txt`, `log-tool.txt` e, se existir, `log-crash.txt`, da pasta `config/swiisu` do SD card.

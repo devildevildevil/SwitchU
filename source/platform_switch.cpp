@@ -51,7 +51,7 @@ static void watch(void*) { // counts its own seconds, so sleep mode doesn't look
 }
 #endif
 void keepAwake(bool on) { appletSetAutoSleepDisabled(on); appletSetMediaPlaybackState(on); if (on) appletReportUserIsActive(); }
-std::string err(const char* what, Result r);
+std::string err(const char* what, Result r); void wifiEnd();
 #ifdef SWU_HOME
 bool homeStart(); void homeStop(); AccountUid homeUser(); Result homeSetUser(const AccountUid& u); std::string homeLaunch(uint64_t id); std::string homeNro(const std::string& p, const std::string& args); bool homeSleep(); bool homePower(bool reboot);
 #endif
@@ -84,6 +84,9 @@ bool init() {
 void quit() {
 #ifdef SWU_HOME
     if (watching && !ending) { watching = false; threadWaitForExit(&dog); threadClose(&dog); } homeStop(); // while closing it keeps watch until the very end
+#endif
+#ifndef SWU_HOME
+    wifiEnd(); netStop(); // left open, the console's network service stops when this process ends, and takes the console with it (2162-0002)
 #endif
     accountExit(); if (pdmOk) pdmqryExit(); if (nifmOk) nifmExit(); if (audOk) audctlExit(); if (lblOk) lblExit(); if (psmOk) psmExit(); nsExit(); if (romfsOk) romfsExit();
 }
@@ -196,17 +199,21 @@ bool limitedMemory() { AppletType t = appletGetAppletType(); return t != AppletT
 std::string err(const char* what, Result r) { char b[96]; snprintf(b, sizeof b, "%s (error %04d-%04d)", what, 2000 + R_MODULE(r), R_DESCRIPTION(r)); return b; }
 #ifdef SWU_HOME
 std::string launchTitle(uint64_t id) { return !haveUser ? "Choose a user first." : homeLaunch(id); }
-std::string launchNro(const std::string& p, const std::string& a) { std::string args = "\"sdmc:" + p + "\""; if (a[0] == '"') args = a; else if (!a.empty()) args += " \"sdmc:" + a + "\""; return homeNro(p, args); }
+static std::string gone(const std::string& p) { return exists(sd() + p) ? "" : "“" + p.substr(p.rfind('/') + 1) + "” is no longer on the SD card."; } // the loader ends the whole console with error 2347-0003 when the file is missing
+std::string launchNro(const std::string& p, const std::string& a) { std::string no = gone(p); if (!no.empty()) return no; std::string args = "\"sdmc:" + p + "\""; if (a[0] == '"') args = a; else if (!a.empty()) args += " \"sdmc:" + a + "\""; return homeNro(p, args); }
 #else
 std::string launchTitle(uint64_t id) { Result r = appletRequestLaunchApplication(id, nullptr); return R_SUCCEEDED(r) ? "" : err("The game could not be started", r); }
+static std::string gone(const std::string& p) { return exists(sd() + p) ? "" : "“" + p.substr(p.rfind('/') + 1) + "” is no longer on the SD card."; } // the loader ends the whole console with error 2347-0003 when the file is missing
 std::string launchNro(const std::string& p, const std::string& a) {
-    if (!envHasNextLoad()) return "This loader cannot start other homebrew.";
+    std::string no = gone(p); if (!no.empty()) return no; if (!envHasNextLoad()) return "This loader cannot start other homebrew.";
     std::string n = "sdmc:" + p, args = "\"" + n + "\""; if (a[0] == '"') args = a; else if (!a.empty()) args += " \"sdmc:" + a + "\"";
     Result r = envSetNextLoad(n.c_str(), args.c_str()); return R_SUCCEEDED(r) ? "" : err("The app could not be started", r);
 }
 #endif
 bool leavesAfterLaunch() { return true; }
-bool netStart() { return R_SUCCEEDED(socketInitializeDefault()); }
+static int nets = 0; bool netStart() { if (nets) { nets++; return true; } if (R_FAILED(socketInitializeDefault())) return false; nets = 1; return true; }
+void netStop() { if (nets) socketExit(); nets = 0; }
+std::string firmware() { u32 h = hosversionGet(); char b[16]; snprintf(b, sizeof b, "%u.%u.%u", HOSVER_MAJOR(h), HOSVER_MINOR(h), HOSVER_MICRO(h)); return b; }
 void holdHome(bool on) { if (on) appletBeginBlockingHomeButton(0); else appletEndBlockingHomeButton(); }
 static bool isEmu() { u64 c = 0; if (R_FAILED(splInitialize())) return false; splGetConfig((SplConfigItem)65007, &c); splExit(); return c != 0; }
 static std::string emuPath() { // which emuMMC, from its own settings file
@@ -286,7 +293,7 @@ void backgroundThread() { svcSetThreadCoreMask(CUR_THREAD_HANDLE, 1, 1 << 1); } 
 static std::string self;
 void started(const char* a) { self = a ? a : ""; if (self.rfind("sdmc:", 0) == 0) self = self.substr(5); }
 std::string runningFrom() { return self; }
-std::string relaunch(const std::string& p, const std::string& flag) { if (!envHasNextLoad()) return "This loader cannot restart swiiSU."; std::string n = "sdmc:" + p, a = "\"" + n + "\" " + flag; Result r = envSetNextLoad(n.c_str(), a.c_str()); return R_SUCCEEDED(r) ? "" : err("swiiSU could not restart", r); }
+std::string relaunch(const std::string& p, const std::string& flag) { if (!envHasNextLoad()) return "This loader cannot restart swiiSU."; if (!exists(sd() + p)) return "swiiSU is no longer on the SD card."; std::string n = "sdmc:" + p, a = "\"" + n + "\" " + flag; Result r = envSetNextLoad(n.c_str(), a.c_str()); return R_SUCCEEDED(r) ? "" : err("swiiSU could not restart", r); }
 void leaveToHome() { __nx_applet_exit_mode = 1; }
 bool escapeHeld() { for (int i = 0; i < 6; i++) { padUpdate(&pad); if (padGetButtons(&pad) & HidNpadButton_L) return true; svcSleepThread(15000000); } return false; }
 bool panicHeld() { for (int i = 0; i < 6; i++) { padUpdate(&pad); u64 k = padGetButtons(&pad); if ((k & HidNpadButton_L) && (k & HidNpadButton_R)) return true; svcSleepThread(15000000); } return false; }

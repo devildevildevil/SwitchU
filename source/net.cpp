@@ -30,11 +30,13 @@ static std::string fetch(const std::string& url, const Sink& sink, const std::st
         char b[16384]; DWORD got = 0; size_t all = 0; while (e.empty() && InternetReadFile(u, b, sizeof b, &got) && got) { e = sink((const uint8_t*)b, got); all += got; if (job && job->bytes) { job->total = job->bytes.load(); job->done = int(all); } if (job && job->cancel) e = "Stopped."; } InternetCloseHandle(u); }
     if (c) InternetCloseHandle(c); InternetCloseHandle(n); return e;
 }
+void close() {}
 #else
+static std::mutex m; static bool up = false; void close() { std::lock_guard<std::mutex> g(m); if (up) curl_global_cleanup(); up = false; }
 struct Taker { const Sink* s; std::string bad; }; static size_t put(char* p, size_t a, size_t b, void* o) { auto* t = (Taker*)o; t->bad = (*t->s)((const uint8_t*)p, a * b); return t->bad.empty() ? a * b : 0; }
 static int tick(void* j, curl_off_t, curl_off_t now, curl_off_t, curl_off_t) { if (j && ((Job*)j)->bytes) { ((Job*)j)->total = ((Job*)j)->bytes.load(); ((Job*)j)->done = int(now); } return j && ((Job*)j)->cancel ? 1 : 0; }
 static std::string fetch(const std::string& url, const Sink& sink, const std::string& auth, Job* job, const std::string& body) {
-    static std::mutex m; static bool up = false; { std::lock_guard<std::mutex> g(m); if (!up) { if (!plat::netStart()) return offline; curl_global_init(CURL_GLOBAL_DEFAULT); up = true; } }
+    { std::lock_guard<std::mutex> g(m); if (!up) { if (!plat::netStart()) return offline; curl_global_init(CURL_GLOBAL_DEFAULT); up = true; } }
     Taker take{&sink, ""}; CURL* c = curl_easy_init(); if (!c) return offline; curl_slist* h = nullptr; for (auto& x : headers(auth)) h = curl_slist_append(h, x.c_str()); if (!body.empty()) { h = curl_slist_append(h, "Content-Type: application/json"); curl_easy_setopt(c, CURLOPT_POSTFIELDSIZE, (long)body.size()); curl_easy_setopt(c, CURLOPT_POSTFIELDS, body.c_str()); } long code = 0;
     curl_easy_setopt(c, CURLOPT_URL, url.c_str()); curl_easy_setopt(c, CURLOPT_USERAGENT, "swiiSU/1.0"); curl_easy_setopt(c, CURLOPT_FOLLOWLOCATION, 1L); curl_easy_setopt(c, CURLOPT_MAXREDIRS, 4L); curl_easy_setopt(c, CURLOPT_CONNECTTIMEOUT, 12L); curl_easy_setopt(c, CURLOPT_LOW_SPEED_LIMIT, 200L); curl_easy_setopt(c, CURLOPT_LOW_SPEED_TIME, 15L); curl_easy_setopt(c, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, put); curl_easy_setopt(c, CURLOPT_WRITEDATA, &take); curl_easy_setopt(c, CURLOPT_NOPROGRESS, 0L); curl_easy_setopt(c, CURLOPT_XFERINFOFUNCTION, tick); curl_easy_setopt(c, CURLOPT_XFERINFODATA, job); if (h) curl_easy_setopt(c, CURLOPT_HTTPHEADER, h);

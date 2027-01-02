@@ -5,6 +5,7 @@
 #include "gif.hpp"
 #include "jpeg.hpp"
 #include "receive.hpp"
+#include "keep.hpp"
 #include "keys.hpp"
 #include "activity.hpp"
 #include "art.hpp"
@@ -777,7 +778,14 @@ public:
         if (shot) { int i = runSlot(); if (i >= 0) { hx = st.slots[i].x; hy = st.slots[i].y; pageX = page(); } viewT = focusT = 1; }
         if (plat::limitedMemory()) say("Running with limited memory. Hold {R} while opening a game to start swiiSU fully."); return true;
     }
-    void stop() { if (thumping) plat::buzz(false); dropMoving(); statStop(); report(); if (shot) SDL_DestroyTexture(shot); shot = nullptr; if (scan) { SDL_WaitThread(scan, nullptr); scan = nullptr; } if (job) { job->cancel = true; SDL_WaitThread(job->th, nullptr); job.reset(); } if (aud) SDL_CloseAudioDevice(aud); plat::audioOff(); music::stop(); clip::stop(); if (hd.th) { hd.job.cancel = true; SDL_WaitThread(hd.th, nullptr); hd.th = nullptr; } net::stop(); if (!st.fresh) st.save(); stopSaves(); art::stop(); }
+    void stop() { if (thumping) plat::buzz(false); dropMoving(); statStop(); report(); if (shot) SDL_DestroyTexture(shot); shot = nullptr; if (scan) { SDL_WaitThread(scan, nullptr); scan = nullptr; } if (job) { job->cancel = true; SDL_WaitThread(job->th, nullptr); job.reset(); } if (aud) SDL_CloseAudioDevice(aud); plat::audioOff(); music::stop(); clip::stop(); if (hd.th) { hd.job.cancel = true; SDL_WaitThread(hd.th, nullptr); hd.th = nullptr; } net::stop(); if (!st.fresh) st.save(); stopSaves(); art::stop(); if (keeper) { keep::stop(); SDL_WaitThread(keeper, nullptr); keeper = nullptr; } if (!st.fresh) keep::mirror(!getenv("SWU_SCRIPT")); }
+    SDL_Thread* keeper = nullptr; void keepSoon() { if (!st.fresh && !keeper) keeper = SDL_CreateThreadWithStackSize([](void*) { plat::backgroundThread(); keep::mirror(); return 0; }, "keep", 256 * 1024, nullptr); } // what the user made gets its second copy while nothing else happens
+    void returned(int files, Lost h) { // somebody else emptied the settings or took the HOME Menu away: say so, and never leave it to the user to put things back
+        if (h == Lost::No && !files) return; Popup p; p.title = h == Lost::Ask ? "Put swiiSU back as the HOME Menu?" : "Everything is back"; p.text = files ? "An update of your pack had emptied the settings folder. Your Home, settings and pictures are in place again." : ""; if (h == Lost::Back) p.text += std::string(files ? " " : "") + "It also took swiiSU off the HOME Menu. From the next restart on, the console starts with swiiSU again."; if (h == Lost::Ask) p.text += std::string(files ? " " : "") + "You had turned it on, but its file is gone. If the console did not start with it, leave it off.";
+        if (h == Lost::Back) { p.rows.push_back({"Restart now", [this] { pops.clear(); flushSaves(); healthy(); boost::leaving(); plat::power(true); }}); p.rows.push_back({"Later", [this] { pops.clear(); }}); }
+        else if (h == Lost::Ask) { p.rows.push_back({"Put it back and restart", [this] { std::string r = setHome(true); pops.clear(); if (!r.empty()) { say(r); return; } flushSaves(); healthy(); note("HOME Menu turned on"); boost::leaving(); plat::power(true); }}); p.rows.push_back({"Not now", [this] { pops.clear(); }}); p.rows.push_back({"Leave it off", [this] { homeGiveUp(); pops.clear(); say("You can turn it on again in System"); }}); }
+        else p.rows.push_back({"OK", [this] { pops.clear(); }}); show(p);
+    }
     // Nothing moving? Then don't draw. Saves battery and keeps the console cool.
     bool resting(const Input& in, float dt) {
         bool busy = in.held || in.held != prevHeld || in.touching || wasTouch || scan || leaving || job || toastT > 0 || moving >= 0 || std::fabs(fling) > 20 || viewT < 1 || art::busy() || std::fabs(page() - pageX) > 0; for (auto& p : pops) busy |= p.open < 1; if (Page* c = card()) busy |= c->t < 1; if (car()) busy |= std::fabs(view().scroll - view().focus) > .001f || stT < 1 || stWait < .2f; busy |= framing() || facing() || ordMove >= 0 || (eyeing() && (eye.t < 1 || std::fabs(eye.slide) > .01f)) || thumping || btLook > 0 || wifiOn || padsOn || mapT > 0 || popFling != 0 || !ghosts.empty() || scanWait > 0;
@@ -871,7 +879,7 @@ static int script(App& app, std::string s) {
 #endif
 
 int main(int argc, char** argv) {
-    plat::started(argc > 0 ? argv[0] : nullptr); startedAt(); adoptOldName(); ::note("swiiSU " SWU_VERSION); const bool home = plat::isHome(); int fell = 0;
+    plat::started(argc > 0 ? argv[0] : nullptr); startedAt(); adoptOldName(); ::note("swiiSU " SWU_VERSION); const int back = keep::bring(); const bool home = plat::isHome(); int fell = 0;
     auto giveUp = [](const char* why) { ::note(why); std::string r = setHome(false); healthy(); if (r.empty()) plat::power(true); return r.empty(); }; // Nintendo's menu returns with the restart
     if (home) { fell = crashes(); if (fell >= 3 && giveUp("three failed starts: going back to Nintendo's HOME Menu")) return 0; } // counted before anything can fail
     if (!plat::init()) { ::note("stopped: the system services did not start"); return 1; } ::note(std::string("services ready") + (plat::limitedMemory() ? ", limited memory" : ", full memory")); std::string note;
@@ -880,14 +888,14 @@ int main(int argc, char** argv) {
     if (!home) fell = crashes(); if (fell) ::note("closed by a crash the last " + std::to_string(fell) + " time(s)"); // never leaves the user in a loop
     if (!home && fell >= 2 && exists(plat::sd() + kKept) && plat::launchNro(kKept, "").empty()) { ::note("opened the original Homebrew Menu instead"); healthy(); plat::quit(); return 0; } art::off = fell > 0;
     if (argc > 1 && std::string(argv[1]) == "--restore-menu") { note = setMain(false); if (note.empty()) note = "Back to normal. The original Homebrew Menu is in place."; } else if (!home && plat::runningFrom() == kSelf) refreshMain();
-    renewHome();
+    renewHome(); const Lost lost = home ? Lost::No : homeLost(); if (!home && menuLost()) { std::string e = setMain(true); ::note(e.empty() ? "the Homebrew Menu had been replaced from outside and opens swiiSU again" : "the Homebrew Menu had been replaced from outside: " + e); }
     if (SDL_Init(SDL_INIT_VIDEO | (home ? 0 : SDL_INIT_AUDIO) | SDL_INIT_GAMECONTROLLER) != 0 && SDL_Init(SDL_INIT_VIDEO) != 0) { ::note(std::string("stopped: SDL, ") + SDL_GetError()); plat::quit(); return 1; }
     int w = plat::outputWidth(), h = w * 9 / 16, flags = getenv("SWU_SCRIPT") ? SDL_WINDOW_HIDDEN : 0;
     SDL_Window* win = SDL_CreateWindow("swiiSU", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, flags); int rc = 1;
     if (win && gfx::init(win, w, plat::res(), plat::fallbackFont())) {
         auto app = std::make_unique<App>(); if (!fell) app->veil(); // the game's picture comes before everything else
         SDL_RendererInfo ri = {}; SDL_GetRendererInfo(gfx::ren, &ri); ::note(std::string("screen ready: ") + std::to_string(w) + " wide, " + (ri.name ? ri.name : "?")); for (auto& i : plat::sysinfo()) ::note(i.first + ": " + i.second);
-        { std::string me = plat::sd() + "/switch/swiisu-updater/swiisu-updater.nro"; if (exists(me + ".next")) { bool ok = remove(me.c_str()) == 0 || !exists(me); if (ok) rename((me + ".next").c_str(), me.c_str()); } } boost::settle(); app->start(); app->greet(note); if (fell) app->safe(); rc = 0; ::note("interface ready");
+        { std::string me = plat::sd() + "/switch/swiisu-updater/swiisu-updater.nro"; if (exists(me + ".next")) { bool ok = remove(me.c_str()) == 0 || !exists(me); if (ok) rename((me + ".next").c_str(), me.c_str()); } } boost::settle(); app->start(); app->greet(note); if (fell) app->safe(); else app->returned(back, lost); rc = 0; ::note("interface ready");
 #ifndef __SWITCH__
         if (const char* s = getenv("SWU_SCRIPT")) rc = script(*app, s); else
 #endif
@@ -897,10 +905,10 @@ int main(int argc, char** argv) {
                 uint64_t n = SDL_GetPerformanceCounter(); float gap = (n - seen) / hz; seen = n; if (app->resting(in, gap)) { app->slept(); SDL_Delay(15); continue; }
                 int want = gfx::lite ? std::min(1280, plat::outputWidth()) : plat::outputWidth(); // the handheld screen is 720p: never draw more than it can show
                 if (want != w) { w = want; SDL_SetWindowSize(win, w, w * 9 / 16); gfx::resize(w); }
-                if (!fine && (n - began) / hz > 12) { fine = true; healthy(); } float dt = (n - last) / hz; last = n; app->pace(dt); if (!app->frame(in, std::min(.05f, dt))) break; gfx::endFrame(); if (!shown) { shown = true; ::note("first picture shown"); }
+                if (!fine && (n - began) / hz > 12) { fine = true; healthy(); app->keepSoon(); } float dt = (n - last) / hz; last = n; app->pace(dt); if (!app->frame(in, std::min(.05f, dt))) break; gfx::endFrame(); if (!shown) { shown = true; ::note("first picture shown"); }
             }
         }
         app->stop(); healthy(); ::note("closed normally"); if (home) { plat::closing(); plat::quit(); return rc; } // the console cleans up the graphics itself: with a game already in front, doing it here could wait forever
     } else ::note(std::string("stopped: no picture, ") + SDL_GetError());
-    gfx::quit(); if (win) SDL_DestroyWindow(win); plat::quit(); SDL_Quit(); return rc;
+    gfx::quit(); if (win) SDL_DestroyWindow(win); net::close(); plat::quit(); SDL_Quit(); return rc;
 }

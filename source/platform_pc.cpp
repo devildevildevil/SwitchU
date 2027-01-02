@@ -81,7 +81,7 @@ std::string launchNro(const std::string& p, const std::string& a) {
     return "PC preview: would start " + p.substr(p.rfind('/') + 1) + (a.empty() ? "" : " with " + a.substr(a.rfind('/') + 1)); }
 bool leavesAfterLaunch() { return false; }
 // Two pretend systems in demo_nands/, so the save tool can be tried: <system>/<game>/<user or device>/files
-bool netStart() { return true; } void holdHome(bool) {}
+bool netStart() { return true; } void netStop() {} std::string firmware() { const char* f = getenv("SWU_FIRMWARE"); return f ? f : "PC"; } void holdHome(bool) {}
 static std::string side; static std::string nands() { return env("SWU_NANDS", (sd() + "/demo_nands").c_str()); } static std::string open_; static int commits = 0;
 std::string nandId() { if (side.empty()) side = env("SWU_NAND", "sys"); return side; } std::string nandName() { return nandId() == "sys" ? "Original system (sysMMC)" : "emuMMC (RAW1)"; } bool canSwapNand() { return true; } void swapNand() { side = nandId() == "sys" ? "emuRAW1" : "sys"; }
 static std::map<std::string, std::string> newName; static std::map<std::string, std::vector<uint8_t>> face; static std::vector<std::pair<std::string, std::string>> joined; static std::vector<std::string> gone; // pretend users can be changed too

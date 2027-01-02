@@ -1,5 +1,5 @@
 # swiiSU
-The front end of a Nintendo Switch running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Version: Beta 1.6.** Its six apps are boostSU (overclock), cheatSU (cheats), flipSU (drawing), Activity Logbook, tico-nect (emulators) and swiiSU UPDATER.
+The front end of a Nintendo Switch running Atmosphère: Switch games, emulated games, homebrew and system controls in one place, as the console's own HOME Menu. **Version: Beta 1.7.** Its six apps are boostSU (overclock), cheatSU (cheats), flipSU (drawing), Activity Logbook, tico-nect (emulators) and swiiSU UPDATER.
 
 | Works with | |
 |---|---|
@@ -44,7 +44,8 @@ Formatting erases **everything on it, and emuMMC is on it**. Copy these folders 
 |---|---|
 | `emuMMC` | The whole emuMMC: its games, users and saves. The most important one |
 | `Nintendo` | Installed games of the original system |
-| `config/swiisu` | Your Home, settings, pictures, save copies and flipnotes |
+| `config/swiisu` | Your Home, settings, pictures and flipnotes |
+| `backup/swiisu` | Your save copies, and a small second copy of your settings |
 | `JKSV`, `save` | Other save copies |
 | `roms`, `retroarch`, `switch` | Emulated games, emulators and homebrew |
 | `atmosphere/contents` | Mods and cheats |
@@ -118,10 +119,10 @@ The first version of this file (0.10.0) did stop the console. This one, made in 
 Repeat step 5 with the newer kit, and step 6 if you use the start-up pictures. Settings and Home stay. **Coming from SwitchU, the name up to Beta 1.5**: the first start moves everything from `/config/switchu` to `/config/swiisu`, gives the apps their new folders and removes the old files; there is nothing to do by hand. *Put the previous version back* in the updater also brings the old names back. The part that runs behind the HOME Menu is replaced by itself on the first start, and the next restart uses it.
 
 ### Update the pack, Atmosphère or the firmware
-1. **First: System > HOME Menu > Turn off and restart.** A system part for another version can keep the console from starting. SwitchU Beta 1.5 and older stop on firmware 23.6.0 before any way back works: update to swiiSU first.
-2. Update the pack.
+1. Update swiiSU first, and open it once. SwitchU Beta 1.5 and older stop on firmware 23.6.0 before any way back works.
+2. Update the pack. The CNX Updater empties `/config` and deletes the folder of the HOME Menu while it works. In its list *Preservar arquivos do MicroSD*, a mark means **remove**: leave `swiisu`, `ulaunch`, `backup` and `custom` unmarked.
 3. Repeat step 5, because a pack puts its own Hekate pictures back. Step 6 only if the pack is still 23.5.0-2: our `package3` belongs to Atmosphère 1.12.2, and a newer firmware does not start with it.
-4. Turn the HOME Menu on again. If it doesn't start, see below and wait for a matching version.
+4. Open swiiSU once from the Album or the Homebrew Menu. It puts your settings back from `/switch/swiisu/.keep` and takes its place as the HOME Menu again; restart when it asks. With another firmware than before it asks first. If it doesn't start, see below and wait for a matching version.
 
 ### If the console doesn't start properly
 Try these in order. None of them touches games or saves.
@@ -294,7 +295,7 @@ A save brought into sysMMC is the same one the original firmware uses. The origi
 - Every copy is checked after it is made. Before a save is replaced, a safety copy is kept (listed as *Undo*). If writing fails, the previous save is put back.
 - Only game saves are handled, never system data. Close the game completely first. The game must be installed on the side you bring the save into.
 - **Running custom firmware on sysMMC while online can get a console banned.** Use airplane mode there, and keep a NAND backup.
-- Copies are in `/config/swiisu/saves`.
+- Copies are in `/backup/swiisu/saves`, which packs leave alone.
 
 ## Artwork, sound and achievements
 **X** on a game > *Adjust* (on Home: *Resize and adjust*) sets its cover, wide picture, logo and sound clip. **System > Download artwork** fills in what is missing.

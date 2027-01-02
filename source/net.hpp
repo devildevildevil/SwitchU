@@ -10,6 +10,7 @@ std::string save(const std::string& url, const std::string& file, int64_t size =
 std::string enc(const std::string& s);
 // Small background queue for thumbnails: files appear one by one.
 void start(); void stop();
+void close(); // the very last thing, when no thread uses the network any more
 void want(const std::string& url, const std::string& file); // file: full path on the SD card
 bool arrived(std::string& file);                            // one finished file per call, from the interface thread
 void forget();                                              // drop what is still waiting

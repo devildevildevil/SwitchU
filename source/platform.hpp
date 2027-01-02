@@ -21,7 +21,8 @@ struct SaveInfo { std::string tid, title, uid, user; bool device = false; int64_
 
 namespace plat {
 std::vector<Session> sessions(); // slow with years of play: never on the drawing thread
-bool netStart();
+bool netStart(); void netStop();      // closed before leaving: the loader starts the next app in the same process
+std::string firmware();
 void holdHome(bool on);               // keeps the HOME button from interrupting a save being written
 std::string nandId();                 // "sys", or "emu-..." naming which emuMMC
 std::string nandName();

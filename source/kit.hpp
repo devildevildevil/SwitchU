@@ -3,6 +3,7 @@
 #include "gfx.hpp"
 #include "dee.hpp"
 #include "job.hpp"
+#include "keep.hpp"
 #include "keys.hpp"
 #include "library.hpp"
 #include "net.hpp"
@@ -102,7 +103,7 @@ public:
     bool resting(const Input& in, float dt) { bool busy = in.held != prev || in.held || in.touching || touch0 || job || toastT > 0 || lively() || (!stack.empty() && stack.back().t < 1); for (auto& a : asks) busy |= a.t < 1; if (busy) { still = 0; return false; } still += dt; return still > .8f && std::fmod(still, 1.f) > dt * 1.5f; }
 };
 template <class T> int runTool(int argc, char** argv, const char* name, const char* version) {
-    if (argc > 1) toolArg = argv[1]; if (const char* a = getenv("SWU_ARG")) toolArg = a; plat::started(argc > 0 ? argv[0] : nullptr); startedAt(); adoptOldName(); note(std::string(name) + " " + version); if (!plat::init()) return 1; if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0 && SDL_Init(SDL_INIT_VIDEO) != 0) { plat::quit(); return 1; }
+    if (argc > 1) toolArg = argv[1]; if (const char* a = getenv("SWU_ARG")) toolArg = a; plat::started(argc > 0 ? argv[0] : nullptr); startedAt(); adoptOldName(); note(std::string(name) + " " + version); keep::bring(); if (!plat::init()) return 1; if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0 && SDL_Init(SDL_INIT_VIDEO) != 0) { plat::quit(); return 1; }
     int w = plat::outputWidth(), rc = 1; SDL_Window* win = SDL_CreateWindow(name, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, w * 9 / 16, getenv("SWU_SCRIPT") ? SDL_WINDOW_HIDDEN : 0);
     if (win && gfx::init(win, w, plat::res(), plat::fallbackFont())) {
         { T app; app.open(name); rc = 0;
@@ -115,5 +116,5 @@ template <class T> int runTool(int argc, char** argv, const char* name, const ch
         { Input in; uint64_t last = SDL_GetPerformanceCounter(), seen = last; const float hz = SDL_GetPerformanceFrequency(); while (plat::pump(in)) { uint64_t n = SDL_GetPerformanceCounter(); float g = (n - seen) / hz; seen = n; if (app.resting(in, g)) { SDL_Delay(15); continue; } int want = plat::outputWidth(); if (want != w) { w = want; SDL_SetWindowSize(win, w, w * 9 / 16); gfx::resize(w); } float dt = (n - last) / hz; last = n; if (!app.frame(in, std::min(.05f, dt))) break; gfx::endFrame(); } }
         app.stop(); note("closed normally"); }
     }
-    gfx::quit(); if (win) SDL_DestroyWindow(win); plat::quit(); SDL_Quit(); return rc;
+    keep::mirror(true); gfx::quit(); if (win) SDL_DestroyWindow(win); net::close(); plat::quit(); SDL_Quit(); return rc;
 }

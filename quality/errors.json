@@ -26,7 +26,8 @@
   "Whoever uses an older version can always update to the newest one, also across a change of names, and can go back.",
   "App icons are simple: one sign and the name in the project's own typeface, drawn by tools/make_tool_icons.py.",
   "The pages on GitHub state the minimum versions: firmware 23.0.1 and Atmosphere 1.12.2, and for every newer firmware the Atmosphere it needs.",
-  "Nobody has to turn the HOME Menu on again after an update. A version must be enough for a complete update, also for whoever still uses the old name."
+  "Nobody has to turn the HOME Menu on again after an update. A version must be enough for a complete update, also for whoever still uses the old name.",
+  "Everything the user sets stays until the user no longer wants it. No update of swiiSU, of a pack or of Atmosphere may take it away."
  ],
  "errors": [
   {
@@ -889,6 +890,41 @@
    "title": "After an update, the way back to Nintendo's menu would have done nothing",
    "cause": "The part in use was only recognized when it had the size of the newest one. Beta 1.6 is the first public version that brings a new part, so turning off, L and R and the three failed starts would all have been skipped",
    "rule": "Our part is recognized in every version by size and SHA-256, kept in home-part.txt. The first start after an update or after going back puts the right one in use. Every new part must be known to the version after it"
+  },
+  {
+   "id": "E124",
+   "version": "Beta 1.7",
+   "title": "The update of a pack erased the user's Home, pictures, drawings and keys",
+   "cause": "The CNX Updater (4.2.4, since 3.3.1) cleans the SD card before it installs: it empties /config completely, without showing it in its list, and everything of swiiSU lay there alone",
+   "rule": "Nothing of the user exists only in /config. A second copy lies in /switch/swiisu/.keep, the small files also in /backup/swiisu, copies of game saves in /backup/swiisu/saves. An emptied folder is noticed by the missing keep.txt and filled again before anything else happens"
+  },
+  {
+   "id": "E125",
+   "version": "Beta 1.7",
+   "title": "After the update of a pack the console no longer started with swiiSU",
+   "cause": "The same updater deletes /atmosphere/contents/0100000000001000, where the HOME Menu lies, all boot2.flag files, and brings its own hbmenu.nro",
+   "rule": "What the user turned on stays on until the user turns it off: HOME Menu, Homebrew Menu and Boost at the start are noted and put back. Only when the file alone is gone, or the firmware is another one, swiiSU asks first"
+  },
+  {
+   "id": "E126",
+   "version": "Beta 1.7",
+   "title": "The console crashed when HOME was pressed after leaving swiiSU or tico-nect",
+   "cause": "The network was opened and never closed. Under the Homebrew Menu all apps share one process, so several unclosed clients piled up in the console's network service, which stopped with 2162-0002 and took the console along. That this was the cause follows from the order in the logs, there is no proof inside Nintendo's service",
+   "rule": "Close everything that was opened before leaving, in every app. Never hand the loader a file that is not there: it ends the console with 2347-0003"
+  },
+  {
+   "id": "E127",
+   "version": "Beta 1.7",
+   "title": "A new installation never offered the HOME Menu",
+   "cause": "The setup guide ended with the Homebrew Menu. Who set swiiSU up again after the update of a pack believed it was complete, and the console kept starting with Nintendo's menu",
+   "rule": "The last step of the guide turns the HOME Menu on and offers the restart"
+  },
+  {
+   "id": "E128",
+   "version": "Beta 1.5",
+   "title": "swiiSU crashed when a Switch game was opened",
+   "cause": "The screen is painted once into a kept picture. The graphics memory was full, SDL does not report that, and drawing into such a picture ends the app",
+   "rule": "Every picture to draw into is made in one place that asks the driver whether it got memory. Without it the screen is painted the plain way"
   }
  ]
 }

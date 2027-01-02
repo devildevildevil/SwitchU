@@ -1,4 +1,5 @@
 #include "library.hpp"
+#include "keep.hpp"
 #include "activity.hpp"
 #ifdef SWU_TOOL // the tools keep their own log
 #define LOGFILE "/log-tool.txt"
@@ -166,11 +167,13 @@ static bool install(const std::string& from) { // the menu file is only replaced
     remove(old.c_str()); return true;
 }
 bool isMain() { return isOurs(plat::sd() + kMenu); }
+static const char* kWanted = "/config/swiisu/menu.txt"; // the user chose swiiSU as the Homebrew Menu. Packs bring their own hbmenu.nro
+bool menuLost() { std::string f = plat::sd() + kWanted; if (isMain()) { if (!exists(f)) writeSafe(f, "on\n"); return false; } return exists(f) && isOurs(plat::sd() + kSelf) && !nroTag(plat::sd() + kMenu).empty(); }
 std::string setMain(bool on) {
-    std::string d = plat::sd(); if (on == isMain()) return "";
+    std::string d = plat::sd(); if (!on) { remove((d + kWanted).c_str()); keep::one("menu.txt"); } if (on == isMain()) return "";
     if (on) {
         if (!isOurs(d + kSelf)) return "swiiSU must be at /switch/swiisu/swiisu.nro on the SD card first."; if (nroTag(d + kMenu).empty()) return "No Homebrew Menu was found to keep as a backup.";
-        if (!copyChecked(d + kMenu, d + kKept)) return "The Homebrew Menu could not be backed up. Is the SD card full?"; if (!install(d + kSelf)) return "The change could not be saved. Nothing was replaced."; return "";
+        if (!copyChecked(d + kMenu, d + kKept)) return "The Homebrew Menu could not be backed up. Is the SD card full?"; if (!install(d + kSelf)) return "The change could not be saved. Nothing was replaced."; writeSafe(d + kWanted, "on\n"); keep::one("menu.txt"); return "";
     }
     if (nroTag(d + kKept).empty()) return "The original Homebrew Menu backup is missing. Copy a fresh hbmenu.nro to the SD card instead."; return install(d + kKept) ? "" : "The Homebrew Menu could not be put back. Nothing was changed.";
 }
@@ -404,6 +407,7 @@ void adoptOldName() {
     if (!exists(s + kSelf) && !exists(menu + "swiisu")) return; // the user went back to a version with the old name: only this tool is new, and that version still needs its folders
 #endif
     bool moved = exists(s + "/config/switchu") || exists(s + kWas[0].was); for (const char* k : {"switchu", kOld, kOlder}) moveInto(s + "/config/" + k, n); for (const char* k : {"cheatchu", "ce"}) if (exists(n + "/" + k)) moveInto(n + "/" + k, n + "/cheatsu"); moveInto(n + "/updates/previous/switchu", n + "/updates/previous/swiisu");
+    moveInto(n + "/saves", s + "/backup/swiisu/saves");
     std::string d = plat::saveDir(); for (const char* k : {"switchu", kOld, kOlder}) { std::string f = d + "/" + k + ".cfg"; if (exists(f) && !exists(d + "/swiisu.cfg")) rename(f.c_str(), (d + "/swiisu.cfg").c_str()); }
     std::string live = s + "/atmosphere/contents/0100000000001000/exefs.nsp.before-"; for (const std::string& k : {std::string("switchu"), o}) if (exists(live + k) && !exists(live + "swiisu")) rename((live + k).c_str(), (live + "swiisu").c_str());
     for (auto& w : kWas) { // our own files only
@@ -423,7 +427,7 @@ void oldNameAgain() { // the user puts a version from before the new name back: 
     std::string s = plat::sd(), n = s + "/config/swiisu", o = s + "/config/switchu", d = plat::saveDir(); if (exists(d + "/swiisu.cfg") && !exists(d + "/switchu.cfg")) rename((d + "/swiisu.cfg").c_str(), (d + "/switchu.cfg").c_str());
     for (const std::string& f : {d + "/switchu.cfg", n + "/activity.txt", n + "/activity-reset.txt", n + "/boost/games.txt"}) { std::vector<uint8_t> b; if (!readFile(f, b)) continue; std::string t(b.begin(), b.end()), w = t; for (auto& k : kWas) if (std::string(k.was).find("connect-to-tico") == std::string::npos) swapAll(t, k.is, k.was); if (t != w) writeSafe(f, t); }
     for (auto& w : kWas) { std::string a = n + "/media/" + mediaKey(std::string("h:") + w.is), b = n + "/media/" + mediaKey(std::string("h:") + w.was); if (std::string(w.was).find("connect-to-tico") == std::string::npos && exists(a) && !exists(b)) rename(a.c_str(), b.c_str()); }
-    remove((n + "/home-part.txt").c_str()); moveInto(n + "/cheatsu", n + "/cheatchu"); moveInto(n + "/updates/previous/swiisu", n + "/updates/previous/switchu"); std::string live = s + "/atmosphere/contents/0100000000001000/exefs.nsp.before-"; if (exists(live + "swiisu")) rename((live + "swiisu").c_str(), (live + "switchu").c_str()); moveInto(n, o);
+    remove((n + "/home-part.txt").c_str()); moveInto(s + "/backup/swiisu/saves", n + "/saves"); moveInto(n + "/cheatsu", n + "/cheatchu"); moveInto(n + "/updates/previous/swiisu", n + "/updates/previous/switchu"); std::string live = s + "/atmosphere/contents/0100000000001000/exefs.nsp.before-"; if (exists(live + "swiisu")) rename((live + "swiisu").c_str(), (live + "switchu").c_str()); moveInto(n, o);
 }
 // frame colors per console, upper left to lower right, matching the Starter Pack
 static const struct { const char* id; uint32_t a, b; } kFrames[] = {{"nes", 0xDC2326, 0xDE2A72}, {"snes", 0xF32C4B, 0x9B95E4}, {"n64", 0x2FB652, 0xF83557}, {"gb", 0x88C89C, 0xC8C8C8}, {"gbc", 0xFFCC00, 0xA0E415}, {"gba", 0x6450CD, 0x9FB8E6}, {"nds", 0xFF74A3, 0xA8FCFF}, {"gc", 0x8863FF, 0x95A1FE}, {"mastersystem", 0xE11413, 0xDF6693}, {"megadrive", 0x025FA6, 0xDB2752}, {"gamegear", 0xEE4265, 0x82FFB9}, {"segacd", 0x047BF7, 0x26F586}, {"saturn", 0x5E6A9F, 0xE96C6D}, {"dreamcast", 0xFF8500, 0xFF4C00}, {"psx", 0xA7B5B7, 0xC7ACFE}, {"psp", 0xFF40E4, 0x864BFE}, {"pcengine", 0xE14C48, 0x6178F4}, {"neogeo", 0xD8E48A, 0x657DE2}, {"arcade", 0xF35962, 0x497AF2}};
