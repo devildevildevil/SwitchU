@@ -698,6 +698,7 @@ def _():  # the exact unpack steps of the GitHub build, with the delivered zip l
 
 @test('E121')
 def _():  # from SwitchU to swiiSU and back, and every later release still speaks to Beta 1.5
+    import glob; need(not [f for f in glob.glob(R + '/source/*') + glob.glob(R + '/apps/*/*') + glob.glob(R + '/docs/*') if os.path.isfile(f) and b'iiswiisu' in open(f, 'rb').read().lower()], 'a name that is half old and half new')
     import release; was = {'switchu': 'swiisu', 'switchu-updates': 'swiisu-updater', 'cheatchu': 'cheatsu', 'flipnotchu': 'flipsu', 'boostchu': 'boostsu'}; knows = ('/switch/switchu/', '/switch/cheatchu/', '/switch/flipnotchu/', '/switch/logbook/', '/switch/tico-nect/', '/switch/boostchu/', '/switch/switchu-updates/', '/ulaunch/bin/', '/atmosphere/contents/00FF0000B0057C10/')
     d = T + '/two'; paths = [f'/switch/{n}/{n}.nro' for n in (*was.values(), 'logbook', 'tico-nect')] + ['/ulaunch/bin/uMenu/main', '/ulaunch/bin/uMenu/swiisu', '/atmosphere/contents/00FF0000B0057C10/exefs.nsp']
     for f in paths: os.makedirs(os.path.dirname(d + f), exist_ok=True); open(d + f, 'w').write('new ' + f)
