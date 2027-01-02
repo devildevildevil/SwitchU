@@ -23,7 +23,7 @@ typedef WSAPOLLFD PollFd; static int lastError() { return WSAGetLastError(); } s
 #include <unistd.h>
 #define CLOSE ::close
 #define POLL ::poll
-typedef pollfd PollFd; static int lastError() { return errno; } static bool later(int e) { return e == EAGAIN || e == EWOULDBLOCK || e == EINPROGRESS; } static void free_(int s) { fcntl(s, F_SETFL, fcntl(s, F_GETFL, 0) | O_NONBLOCK); }
+typedef pollfd PollFd; static int lastError() { return errno; } static bool later(int e) { return e == EAGAIN || e == EWOULDBLOCK || e == EINPROGRESS; } static void free_(int s) { fcntl(s, F_SETFL, O_NONBLOCK); }
 #endif
 static const int64_t kOpen = 12ll << 20; static const size_t kOut = 2 << 20; // bytes asked of one device at a time; bytes waiting to leave
 static std::string hide(const std::string& s) { std::string o; char b[4]; for (unsigned char c : s) if (c < 32 || c == '%' || c == '|') { snprintf(b, sizeof b, "%%%02X", c); o += b; } else o += char(c); return o; }

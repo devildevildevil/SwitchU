@@ -6,7 +6,7 @@
 #include "qr.hpp"
 #include "receive.hpp"
 class Sync : public Kit {
-    Engine e; View v; uint32_t polled = 0; std::string shape; bool awake = false, ok = false, wanted = false; sec::Id waiting{}; bool pairing = false; struct { bool on = false; std::string title, text; std::vector<std::string> lines; } card; // card: a page with a code to scan
+    Engine e; View v; uint32_t polled = 0, awakeAt = 0; std::string shape; bool awake = false, ok = false, wanted = false; sec::Id waiting{}; bool pairing = false; struct { bool on = false; std::string title, text; std::vector<std::string> lines; } card; // card: a page with a code to scan
     const char* home() override { return "transfer"; } static uint32_t ticks() { return SDL_GetTicks(); }
     std::string store() const { return plat::sd() + "/switch/syncsu"; }
     void begin() override { net::start(); if (const char* p = getenv("SWU_SYNCPORT")) { e.port = atoi(p); e.lan = e.port + 1; e.world = false; } ok = e.begin(plat::sd(), store()); v = e.view(); stack.clear(); push([this] { return ok ? front() : broken(); }); }
@@ -14,7 +14,7 @@ class Sync : public Kit {
     Sheet broken() { Sheet p; p.title = "syncSU"; p.note = e.why + " Nothing was changed."; return p; }
     // ---- the picture of the engine, three times a second ----
     bool lively() override { return fetch(); } void pulse() override { if (fetch()) show(); } bool intro() const override { return false; }
-    bool fetch() { if (!ok) return false; if (ticks() - polled > 300) { polled = ticks(); v = e.view(); std::string s = digest(); if (s != shape) { shape = s; wanted = true; } bool busy = false; for (auto& f : v.folders) busy |= f.busy; for (auto& d : v.devices) busy &= d.on || v.devices.size() > 1; if (busy != awake) plat::keepAwake(awake = busy); } return wanted; }
+    bool fetch() { if (!ok) return false; if (ticks() - polled > 300) { polled = ticks(); v = e.view(); std::string s = digest(); if (s != shape) { shape = s; wanted = true; } bool busy = false; for (auto& f : v.folders) busy |= f.busy; for (auto& d : v.devices) busy &= d.on || v.devices.size() > 1; if (busy != awake || (busy && ticks() - awakeAt > 5000)) { plat::keepAwake(awake = busy); awakeAt = ticks(); } } /* again and again: another window that closes lets the console sleep */ return wanted; }
     std::string digest() const { std::string s = std::to_string(v.change) + v.ip + speed(); for (auto& d : v.devices) s += d.name + d.state + d.addr; for (auto& f : v.folders) { s += f.state + f.file + std::to_string(f.pct) + "," + std::to_string(f.sums.files) + "," + std::to_string(f.problems.size()) + "," + std::to_string(f.conflicts) + "," + std::to_string(f.missing); for (auto& o : f.others) s += "," + std::to_string(o.second); } for (auto& n : v.around) s += n.addr + n.name; s += std::to_string(v.swept) + std::to_string(v.offers.size()) + std::to_string(v.events.size()); return s; }
     void show() { // the same row stays chosen, also when others came or went above it
         if (!asks.empty() || job || card.on) return; wanted = false; if (pairing && paired()) return; if (stack.empty()) return; Sheet& s = stack.back(); std::string was = s.focus < (int)s.rows.size() ? s.rows[s.focus].title : ""; redo(); Sheet& n = stack.back(); if (!was.empty() && (n.focus >= (int)n.rows.size() || n.rows[n.focus].title != was)) for (size_t i = 0; i < n.rows.size(); i++) if (n.rows[i].title == was) { n.focus = (int)i; break; }

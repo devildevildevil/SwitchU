@@ -28,7 +28,7 @@ def until(f, why, t=60):
 class Su:  # a console, or a PC that runs the same
     n = 0
     def __init__(s, root, name):
-        Su.n += 1; s.port = BASE + Su.n; s.d = f'{root}/{name}'; s.card = s.d + '/card'; s.f = s.card + '/custom/f'; os.makedirs(s.card + '/switch'); os.makedirs(s.card + '/custom'); s.start()
+        Su.n = Su.n % 36 + 1; s.port = BASE + Su.n; s.d = f'{root}/{name}'; s.card = s.d + '/card'; s.f = s.card + '/custom/f'; os.makedirs(s.card + '/switch'); os.makedirs(s.card + '/custom'); s.start()
     def start(s):
         s.p = sp.Popen([EXE, s.card, s.card + '/switch/syncsu', str(s.port), str(BASE + 90)], stdin=sp.PIPE, stdout=sp.PIPE, stderr=open(s.d + '/err.txt', 'a'), text=True, env=dict(os.environ, ASAN_OPTIONS='detect_leaks=0', SWU_SD=s.card, SWU_SAVE=s.d + '/cfg')); s.id = json.loads(s.p.stdout.readline())['me']
     def do(s, c, *a): s.p.stdin.write(c + ' ' + '|'.join(str(x) for x in a) + '\n'); s.p.stdin.flush()
@@ -44,7 +44,7 @@ class Su:  # a console, or a PC that runs the same
     def kill(s): s.p.kill(); s.p.wait()
 class St:  # the real Syncthing
     def __init__(s, root, name):
-        Su.n += 1; s.port = BASE + Su.n; s.gui = s.port + 40; s.home = f'{root}/{name}'; s.f = s.home + '/f'; os.makedirs(s.f); [os.path.exists(s.home + '/config.xml') or sp.run([REAL, 'generate', '--home=' + s.home, x], capture_output=True) for x in ('--no-port-probing', '--no-default-folder')]; x = rd(s.home + '/config.xml'); s.key = re.search('<apikey>([^<]+)', x)[1]; s.id = re.search('<device id="([^"]+)"', x)[1]; x = x.replace('127.0.0.1:8384', f'127.0.0.1:{s.gui}').replace('<listenAddress>default', f'<listenAddress>tcp://0.0.0.0:{s.port}')
+        Su.n = Su.n % 36 + 1; s.port = BASE + Su.n; s.gui = s.port + 40; s.home = f'{root}/{name}'; s.f = s.home + '/f'; os.makedirs(s.f); [os.path.exists(s.home + '/config.xml') or sp.run([REAL, 'generate', '--home=' + s.home, x], capture_output=True) for x in ('--no-port-probing', '--no-default-folder')]; x = rd(s.home + '/config.xml'); s.key = re.search('<apikey>([^<]+)', x)[1]; s.id = re.search('<device id="([^"]+)"', x)[1]; x = x.replace('127.0.0.1:8384', f'127.0.0.1:{s.gui}').replace('<listenAddress>default', f'<listenAddress>tcp://0.0.0.0:{s.port}')
         for k, v in dict(globalAnnounceEnabled='false', localAnnounceEnabled='false', relaysEnabled='false', natEnabled='false', crashReportingEnabled='false', urAccepted='-1', startBrowser='false', reconnectionIntervalS='3', autoUpgradeIntervalH='0').items(): x = re.sub(f'<{k}>[^<]*', f'<{k}>{v}', x)
         open(s.home + '/config.xml', 'w').write(x); s.start()
     def start(s): s.p = sp.Popen([REAL, 'serve', '--home=' + s.home, '--no-browser', '--no-restart', '--no-upgrade'], stdout=open(s.home + '/log.txt', 'a'), stderr=sp.STDOUT); until(lambda: s.ask('GET', 'system/ping'), 'Syncthing starts')
